@@ -67,7 +67,7 @@ The stack is shared and its limits cannot be changed from the tests, so the suit
 
 ## Mapping to the MVP acceptance checklist
 
-| Checklist row ([m6-testing-launch.md](../../initial-docs/dev-guide/m6-testing-launch.md), [acceptance.md](acceptance.md)) | E2E evidence |
+| Checklist row (M6 checklist in the development guide, [acceptance.md](acceptance.md)) | E2E evidence |
 | --- | --- |
 | Join without account, with account, 14 and 16 (success, decline) | `03-join` (decline in the new-adult test; 3DS: gap below) |
 | Cancel at period end, reactivation | `04-members-area` |
