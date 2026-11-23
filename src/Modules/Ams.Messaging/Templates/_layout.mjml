@@ -1,0 +1,30 @@
+<mjml>
+  <mj-head>
+    <mj-title>Asociación Madrileña de Speedcubing</mj-title>
+    <mj-attributes>
+      <mj-all font-family="Helvetica, Arial, sans-serif" />
+      <mj-text font-size="15px" line-height="22px" color="#1f2937" />
+      <mj-button background-color="#2563eb" color="#ffffff" font-size="15px" border-radius="6px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f3f4f6">
+    <mj-section background-color="#111827" padding="16px 24px">
+      <mj-column>
+        <mj-text color="#ffffff" font-size="18px" font-weight="bold" padding="0">
+          <a href="{{ base_url }}" style="color:#ffffff;text-decoration:none;">Asociación Madrileña de Speedcubing</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-wrapper background-color="#ffffff" padding="16px 24px">
+      {{ body }}
+    </mj-wrapper>
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text font-size="12px" line-height="18px" color="#6b7280" align="center">
+          Asociación Madrileña de Speedcubing · <a href="{{ base_url }}" style="color:#6b7280;">{{ base_url }}</a><br />
+          Este correo se ha enviado desde la web de la AMS. © {{ year }}
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

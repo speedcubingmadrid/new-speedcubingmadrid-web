@@ -1,0 +1,9 @@
+Nuevo mensaje desde el formulario de contacto de la web.
+
+Nombre: {{ name }}
+Correo: {{ email }}
+Asunto: {{ subject }}
+
+{{ message }}
+
+Responde a este correo para contestar a la persona que escribe.

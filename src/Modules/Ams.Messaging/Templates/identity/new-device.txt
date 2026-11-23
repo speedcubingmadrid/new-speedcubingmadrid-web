@@ -1,0 +1,8 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Hemos detectado un acceso desde un dispositivo nuevo ({{ user_agent }}) el {{ moment }} (hora de Madrid).
+
+Si has sido tú, no tienes que hacer nada. Si no, cambia tu contraseña en {{ reset_link }} y cierra el resto de sesiones desde tu cuenta.
+
+¿No has sido tú? Cierra todas las sesiones de tu cuenta: {{ close_sessions_link }}
+(El enlace caduca en 24 horas y pide confirmación.)

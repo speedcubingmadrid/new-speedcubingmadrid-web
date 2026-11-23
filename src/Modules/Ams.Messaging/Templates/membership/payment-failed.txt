@@ -1,0 +1,7 @@
+{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}
+
+No hemos podido cobrar la renovación de {{ if is_minor }}la cuota de {{ first_name }}{{ else }}tu cuota de socio{{ end }}. Stripe volverá a intentarlo en los próximos días, pero puedes evitar problemas actualizando la tarjeta ahora.
+
+Entra en la sección «Socio» de tu cuenta y pulsa «Gestionar pago»: {{ base_url }}/cuenta?tab=socio
+
+Si finalmente no se consigue cobrar, la cuota caducará.

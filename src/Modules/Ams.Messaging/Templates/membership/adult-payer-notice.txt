@@ -1,0 +1,7 @@
+Hola, {{ first_name }}.
+
+Ya eres mayor de edad. Hasta ahora tu cuota de socio la paga tu tutor/a y el método de pago sigue a su nombre.
+
+Si quieres que los pagos pasen a ser tuyos, cambia los datos de pago en «Gestionar pago», dentro de la sección «Socio» de tu cuenta. Si prefieres dejarlo como está, no tienes que hacer nada.
+
+Ir a mi cuenta: {{ account_url }}

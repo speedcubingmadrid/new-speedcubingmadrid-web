@@ -1,0 +1,5 @@
+Una persona ha pedido que se eliminen sus datos de la web (solicitud del {{ requested_on }}).
+
+Revísala en el panel de administración, en «Privacidad». Si es socia, hay que dar de baja su cuota antes de borrar la cuenta. La respuesta debe darse sin demora injustificada y, como mucho, en un mes.
+
+Abrir el panel: {{ panel_url }}

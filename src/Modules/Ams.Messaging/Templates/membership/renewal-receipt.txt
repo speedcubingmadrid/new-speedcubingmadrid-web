@@ -1,0 +1,9 @@
+{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}
+
+{{ if is_minor }}La cuota de {{ first_name }} se ha renovado{{ else }}Tu cuota se ha renovado{{ end }}: hemos cobrado {{ amount }} y ahora es válida hasta el {{ period_end }}.
+{{ if has_receipt }}
+Recibo: {{ receipt_url }}
+{{ end }}
+Puedes consultar tus recibos en tu cuenta: {{ account_url }}
+
+¡Gracias por seguir con nosotros!

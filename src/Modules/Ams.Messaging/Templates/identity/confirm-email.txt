@@ -1,0 +1,9 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Gracias por registrarte en la Asociación Madrileña de Speedcubing.
+
+Confirma tu dirección de correo con el siguiente enlace (caduca en 1 hora):
+
+{{ confirm_link }}
+
+Si no has creado esta cuenta, puedes ignorar este mensaje.

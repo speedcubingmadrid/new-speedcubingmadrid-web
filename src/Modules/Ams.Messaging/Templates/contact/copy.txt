@@ -1,0 +1,10 @@
+Hola, {{ name }}:
+
+Hemos recibido tu mensaje y la junta de la Asociación Madrileña de Speedcubing te contestará lo antes posible.
+Esta es una copia de lo que nos has enviado; no se guarda en la web.
+
+Asunto: {{ subject }}
+
+{{ message }}
+
+Si no has escrito tú este mensaje, puedes ignorar este correo.

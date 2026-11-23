@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    <mj-text>Hace más de {{ years }} años que no entras en tu cuenta de la web de la AMS y no tienes ninguna cuota activa. Para proteger tus datos, la borraremos el {{ erase_on }} si no vuelves a entrar antes.</mj-text>
+    <mj-text>Si quieres conservarla, solo tienes que iniciar sesión.</mj-text>
+    <mj-button href="{{ login_url }}">Iniciar sesión</mj-button>
+  </mj-column>
+</mj-section>

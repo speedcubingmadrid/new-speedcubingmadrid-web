@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ name }}:</mj-text>
+    <mj-text>Hemos recibido tu mensaje y la junta de la Asociación Madrileña de Speedcubing te contestará lo antes posible. Esta es una copia de lo que nos has enviado; no se guarda en la web.</mj-text>
+    <mj-text><strong>Asunto:</strong> {{ subject }}</mj-text>
+    <mj-text>{{ message | string.replace "\n" "<br />" }}</mj-text>
+    <mj-text>Si no has escrito tú este mensaje, puedes ignorar este correo.</mj-text>
+  </mj-column>
+</mj-section>

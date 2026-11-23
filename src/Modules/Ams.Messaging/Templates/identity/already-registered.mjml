@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Alguien (quizá tú) ha intentado registrarse con este correo, pero ya existe una cuenta asociada.</mj-text>
+    <mj-text>Puedes acceder desde aquí:</mj-text>
+    <mj-button href="{{ login_link }}">Acceder</mj-button>
+    <mj-text>Si has olvidado la contraseña, puedes restablecerla en <a href="{{ reset_link }}">{{ reset_link }}</a>. Si no has sido tú, no tienes que hacer nada.</mj-text>
+  </mj-column>
+</mj-section>

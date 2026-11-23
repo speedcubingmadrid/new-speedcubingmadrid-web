@@ -1,0 +1,7 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Una persona ha pedido que se eliminen sus datos de la web (solicitud del {{ requested_on }}).</mj-text>
+    <mj-text>Revísala en el panel de administración, en «Privacidad». Si es socia, hay que dar de baja su cuota antes de borrar la cuenta. La respuesta debe darse sin demora injustificada y, como mucho, en un mes.</mj-text>
+    <mj-button href="{{ panel_url }}">Abrir el panel</mj-button>
+  </mj-column>
+</mj-section>

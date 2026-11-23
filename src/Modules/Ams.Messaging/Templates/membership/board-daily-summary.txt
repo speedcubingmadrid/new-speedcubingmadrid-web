@@ -1,0 +1,6 @@
+Resumen de socios de las últimas 24 horas (hasta el {{ date }}):
+
+- Nuevos socios: {{ new_members }}
+- Renovaciones: {{ renewals }}
+- Cuotas terminadas: {{ ended }}
+- Pagos fallidos: {{ payment_failures }}

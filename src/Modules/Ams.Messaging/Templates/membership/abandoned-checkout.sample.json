@@ -1,0 +1,8 @@
+{
+  "first_name": "Ana",
+  "is_minor": false,
+  "account_url": "https://localhost/cuenta?tab=socio",
+  "join_url": "https://localhost/hazte-socio",
+  "checkout_url": "https://localhost/hazte-socio?step=pago",
+  "after_7_days": false
+}

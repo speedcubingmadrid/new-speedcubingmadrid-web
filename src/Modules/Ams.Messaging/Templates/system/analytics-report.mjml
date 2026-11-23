@@ -1,0 +1,26 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Resumen semanal de visitas de la web, del {{ period_start }} al {{ period_end }}. Se calcula a partir de los registros del servidor, sin cookies y con las direcciones IP enmascaradas.</mj-text>
+    <mj-text>
+      <strong>Visitantes únicos:</strong> {{ unique_visitors }}<br />
+      <strong>Peticiones válidas:</strong> {{ total_requests }}
+    </mj-text>
+    {{ if top_pages.size > 0 }}
+    <mj-text>
+      <strong>Páginas más vistas</strong><br />
+      {{ for page in top_pages }}{{ page.path }}: {{ page.hits }}<br />{{ end }}
+    </mj-text>
+    {{ end }}
+    {{ if top_referrers.size > 0 }}
+    <mj-text>
+      <strong>Webs de origen</strong><br />
+      {{ for site in top_referrers }}{{ site.site }}: {{ site.hits }}<br />{{ end }}
+    </mj-text>
+    {{ end }}
+    {{ if report_url }}
+    <mj-text>Informe completo: <a href="{{ report_url }}">{{ report_url }}</a></mj-text>
+    {{ else }}
+    <mj-text>El informe completo (HTML) está en el servidor, en la carpeta de informes de analítica.</mj-text>
+    {{ end }}
+  </mj-column>
+</mj-section>

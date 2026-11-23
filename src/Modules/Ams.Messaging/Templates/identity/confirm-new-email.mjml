@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Has pedido usar esta dirección para acceder a tu cuenta de AMS.</mj-text>
+    <mj-text>Confírmalo con este enlace (caduca en 1 hora):</mj-text>
+    <mj-button href="{{ link }}">Confirmar nuevo correo</mj-button>
+    <mj-text>Si no lo has pedido tú, ignora este mensaje.</mj-text>
+  </mj-column>
+</mj-section>
