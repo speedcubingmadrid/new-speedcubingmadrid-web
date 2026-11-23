@@ -61,3 +61,34 @@ nunit-*.xml
 CLAUDE.md
 initial-docs/
 docs/changelog.md
+
+# Node / Astro / React
+node_modules/
+dist/
+.astro/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Environment and secrets
+.env.*
+!.env.example
+/keys/
+*.age
+
+# Local deploy data
+deploy/data/
+App_Data/
+
+# Coverage outputs
+coverage/
+coverage.*.xml
+*.coverage
+lcov.info
+
+# Local dev status directory shared with the api container (heartbeat, analytics report)
+/.local/
