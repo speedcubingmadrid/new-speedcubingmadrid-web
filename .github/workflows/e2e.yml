@@ -1,0 +1,96 @@
+# End-to-end tests (Playwright, e2e/) against the compose stack in dev mode, built from source on the runner.
+# Smoke subset on pull requests; the full suite nightly and on manual dispatch. Needs no secrets: the .env is generated
+# here with throw-away values. Actions follow the pinning convention of ci.yml (docs/technical/ci-cd.md).
+# INFRA-REVIEW (IR-07): runner time/cost, schedule hour, whether the PR smoke run becomes a required check.
+name: E2E
+
+on:
+  pull_request:
+  schedule:
+    - cron: "30 3 * * *" # nightly, 03:30 UTC
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "smoke = @smoke subset, full = every spec (about 10 minutes)"
+        type: choice
+        options: [full, smoke]
+        default: full
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    # INFRA-REVIEW (IR-07): generous ceiling; the full suite is paced by the server rate limits (about 10 minutes).
+    timeout-minutes: 45
+    env:
+      # Smoke on PRs; full on schedule; the dispatch input decides otherwise.
+      E2E_SUITE: ${{ github.event_name == 'pull_request' && 'smoke' || (github.event.inputs.suite || 'full') }}
+      COMPOSE: docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Generate a throw-away .env (no real secrets)
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "CACHE_PURGE_SECRET=$(openssl rand -hex 16)"
+          } > .env
+
+      - uses: actions/setup-node@v4 # TODO pin SHA
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Build and start the stack (dev mode)
+        # --wait returns when every service with a healthcheck is healthy.
+        run: $COMPOSE up --build -d --wait --wait-timeout 600
+
+      - name: Wait for health through Caddy
+        run: |
+          for _ in $(seq 1 60); do
+            curl -ksf -o /dev/null https://localhost/health/ready && curl -sf -o /dev/null http://localhost:8025/api/v1/info && exit 0
+            sleep 2
+          done
+          echo "The stack did not become healthy" >&2
+          $COMPOSE ps
+          exit 1
+
+      - name: Install the E2E dependencies and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the E2E suite
+        working-directory: e2e
+        env:
+          CI: "1"
+          # Playwright's Chromium instead of the local Edge; the config already ignores HTTPS errors (Caddy internal CA).
+          E2E_BROWSER: chromium
+        run: |
+          if [ "$E2E_SUITE" = "smoke" ]; then npm run test:smoke; else npm test; fi
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4 # TODO pin SHA
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+      - name: Container logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200
+
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down -v --remove-orphans
