@@ -4,7 +4,7 @@ Living documentation of the new Asociación Madrileña de Speedcubing (AMS) web.
 
 | Section | What it answers |
 | --- | --- |
-| [Functional](functional/README.md) | What the system does for visitors, members, guardians and the board |
+| [Functional](functional/README.md) | What the system does for visitors, members, guardians and the board; legal texts: [legal.md](functional/legal.md) |
 | [Technical](technical/README.md) | How it is built, configured, deployed and operated |
 | [Changelog](changelog.md) | What changed and when |
 

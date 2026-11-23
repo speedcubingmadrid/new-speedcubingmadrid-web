@@ -1,0 +1,120 @@
+# Accounts
+
+> Covers the data rules and the e-mail/password flows (M2.4 to M2.6). Profile completion, consents and the member area come in later milestones. Technical details: [identity](../technical/identity.md).
+
+One person has one account. Signing in with e-mail and password is optional per account (children and some members are managed by a guardian or sign in with their WCA account later). All screens and e-mails are in Spanish.
+
+## Data rules visible to users
+
+- **Name and surname:** required, up to 60 characters; letters (any alphabet), spaces, hyphens and apostrophes.
+- **Birth date:** between 1 January 1900 and today.
+- **Email:** up to 254 characters, valid format; stored in lower-case, so capitalisation does not matter.
+- **Password:** 12 to 128 characters. There are no requirements about digits, symbols or capitals (long passphrases are encouraged). Passwords known from data breaches are rejected.
+- **Username:** generated automatically as `name.surname` (first name and first surname, no accents or special characters, lower-case), 3 to 30 characters. If it is taken, a number is added (`name.surname2`). It cannot be changed.
+- **NIF/NIE:** optional for adults, validated (control letter); spaces, hyphens and lower-case are accepted.
+
+## Age brackets
+
+Age is calculated on the Madrid calendar date. Someone born on 29 February celebrates their birthday on 1 March in non-leap years.
+
+| Bracket | Rule |
+| --- | --- |
+| Under 14 | Consents given by the guardian; not shown in the public member list |
+| 14 to 17 (minor) | A guardian is required |
+| 18 or older | Adult; guardian data can be kept or deleted when turning 18 |
+
+## Flows
+
+### Register
+
+1. A three-step form (**Cuenta**, **Datos**, **Consentimientos**):
+   - *Cuenta*: name, surname, e-mail, password.
+   - *Datos*: birth date. If it makes the person under 18, the form asks for the guardian (name and surnames, NIF/NIE, e-mail, optional phone); under 14 it says "tu tutor o tutora debe rellenar este registro contigo y dar los consentimientos".
+   - *Consentimientos*: the data-processing consent is mandatory; Telegram, photos, publishing data and newsletter are optional and start unchecked. Each full text can be opened. At the end the anti-spam check (ALTCHA, a small automatic proof of work: "Verificando que eres humano...") runs and the person presses "Crear cuenta".
+   - Everything the profile needs is therefore collected at registration, even for people who do not use the WCA. If something is missing or could not be saved, the profile alert (below) asks for it later.
+2. The page always says the same thing: **"Te hemos enviado un correo para confirmar tu dirección."** It does not say whether the e-mail already had an account.
+3. New e-mail: an e-mail "Confirma tu correo en AMS" arrives with a link valid for **1 hour**. E-mail that already has an account: its owner receives "Ya tienes una cuenta en AMS" with links to sign in or reset the password.
+4. The account can be used **before** confirming; confirming marks the address as verified (some actions, such as joining, may ask for it).
+
+### Complete-your-profile alert
+
+While the profile is incomplete (birth date missing, guardian data missing for a minor, data-processing consent not granted) or the keep/delete decision of the guardian data is pending after turning 18, every tab of `/cuenta` shows a notice at the top: "Completa tu perfil", the list of what is missing and a button **Completar perfil** that opens `/cuenta/completar`. It does not block anything. After signing in without a specific destination (`returnUrl`), a person with an incomplete profile lands on `/cuenta/completar` instead of `/cuenta`.
+
+### Confirm e-mail
+
+The link opens `/confirmar-correo`, which shows "Correo confirmado" or, if the link is old or already used, "El enlace no es válido o ha caducado. Pide uno nuevo."
+
+### Sign in
+
+- Screen `/acceder`: e-mail, password, checkbox **"Mantener la sesión iniciada"** (30 days instead of 12 hours of inactivity).
+- Wrong e-mail or password: **"Correo o contraseña incorrectos."** (the same message in both cases, also for a locked account).
+- After **3 failed attempts** from the same device/network for the same e-mail, the form shows the anti-spam check and asks to complete it before trying again.
+- After **5 wrong passwords** the account is locked for **15 minutes**; during that time even the right password is refused with the same message.
+- If the visit started on a page that needs an account, the person goes back to it after signing in (`returnUrl`, only site-internal addresses).
+- Signing in from a device not seen before sends an e-mail "Nuevo acceso a tu cuenta de AMS" with the date (Madrid time) and the browser, a link to change the password and a button **"Cerrar todas las sesiones de mi cuenta"** ([see below](#it-was-not-me-close-all-sessions-from-an-e-mail)) if it was not them. The very first device of an account does not trigger it.
+- If the account has two-step verification, after the right password the form asks for the **code** ([see below](#two-step-verification-optional)); the session is created only after it.
+- Too many requests from one network show "Demasiadas peticiones. Inténtalo de nuevo en unos minutos."
+
+### Forgot and reset password
+
+1. `/recuperar`: the person types their e-mail. The page always answers **"Si existe una cuenta con ese correo, te hemos enviado un enlace."**
+2. The e-mail "Restablece tu contraseña de AMS" has a link valid for 1 hour and usable once.
+3. The new password follows the normal rules. When it is saved, **all sessions are closed** everywhere, the account lock is lifted, and an e-mail "Tu contraseña de AMS ha cambiado" is sent.
+
+### My account (signed in)
+
+- **Datos:** change name, surname and contact e-mail. The username does not change. The contact e-mail is where AMS writes to; it can differ from the sign-in e-mail.
+- **Cambiar el correo de acceso:** needs the current password and the new address. A link is sent to the **new** address; the change happens only when it is confirmed there. The **old** address gets "Solicitud de cambio de correo" (so a stranger cannot do this unnoticed) and, when the change completes, "El correo de acceso de tu cuenta ha cambiado". On completion all sessions are closed and the person signs in again with the new address. If the new address already belongs to someone else, the screen shows the same confirmation and that person is told by e-mail.
+- **Cambiar la contraseña:** needs the current password; the other devices are signed out and an e-mail "Tu contraseña de AMS ha cambiado" is sent; the current device stays signed in.
+- **Sesiones:** a list of devices signed in ("Este dispositivo" is marked) with browser and last activity; each can be closed ("Cerrar sesión"), or all others at once ("Cerrar todas las demás sesiones").
+- **Cerrar sesión** ends the current session.
+
+### Two-step verification (optional)
+
+In **Mi cuenta > Acceso > Verificación en dos pasos** any member can turn on a second check at sign-in: a 6-digit code from an authenticator app (Google Authenticator, Aegis, 2FAS, Microsoft Authenticator...). It is optional; the screen recommends it especially to guardians of minors.
+
+1. **Activar:** type the current password. The screen shows a QR code to scan with the authenticator app; if scanning is not possible, the secret key (to type by hand) and a link that opens the app on a phone, then asks for the first 6-digit code.
+2. **Códigos de recuperación:** when the code is right, 10 recovery codes (`XXXX-XXXX-XXXX`) are shown **once** (copy or download). Each works once and replaces the app code if the phone is lost. The person must press "Ya los he guardado".
+3. **Signing in:** after e-mail and password the page asks for "Verificación en dos pasos". The app code or a recovery code is accepted. A wrong code shows "El código no es correcto..."; **5 wrong codes lock the account for 15 minutes** (same lock as passwords). A code can be used only once; if the page waits more than 5 minutes after the password step, it asks for e-mail and password again.
+4. **Generar códigos nuevos** (password and a code needed) replaces the old recovery codes. **Desactivar** (password and a code needed) removes the second step and the recovery codes.
+
+If a member loses the phone and all recovery codes, they cannot sign in and must contact the board (contacto@speedcubingmadrid.org). The board verifies who they are **outside the website** (video call, a known phone number, in person) and, from the person file in the panel (**Seguridad de la cuenta > Restablecer verificación en dos pasos**), removes the second step. The person gets an e-mail ("La junta ha desactivado la verificación en dos pasos de tu cuenta a petición tuya"), is signed out of every device, and can then sign in with e-mail and password only; they can turn the verification on again from **Mi cuenta > Acceso**. If the account is just locked after too many wrong attempts, it unlocks by itself after 15 minutes, or the board can unlock it earlier. See [admin-panel.md](admin-panel.md).
+
+### "It was not me": close all sessions from an e-mail
+
+The e-mails "Nuevo acceso a tu cuenta de AMS", "Tu contraseña de AMS ha cambiado" and "El correo de acceso de tu cuenta de AMS ha cambiado" contain a link **"Cerrar todas las sesiones de mi cuenta"**, valid for **24 hours** and usable **once**. It opens `/cerrar-sesiones`, a page that explains what will happen and shows a button; **just opening the link does nothing**. Pressing **"Cerrar todas las sesiones"** signs the account out everywhere (this device too) without needing to be signed in. The password stays as it was, so the page then suggests changing it. A used or old link shows "El enlace no es válido o ha caducado."
+
+## Sessions
+
+A session lasts 12 hours since the last activity (30 days with "Mantener la sesión iniciada"). Closing a session from the list takes effect immediately on that device.
+
+## Mis datos: copy and erasure
+
+In **Mis datos** (`/cuenta#mis-datos`) every signed-in person can:
+
+- **Download a copy of their data** as JSON or as a PDF. It holds everything the web keeps about the account: sign-in and profile data (NIF, phone, birth date), the guardian data stored about them if they are a minor, the history of consents, membership periods and subscriptions, payments (with the payer name and NIF recorded), open sessions and known devices, a list of the e-mails sent (template, date and status only, never addresses or text), and their deletion requests. It never contains passwords or secrets, nor data of other people. Up to 5 downloads per hour.
+- **Ask for the deletion of their data** with an optional reason (up to 300 characters). The request goes to the board (and the person receives a confirmation e-mail); **nothing is deleted yet**. The page then shows "Tu solicitud de borrado del … está pendiente". Only one request can be open at a time.
+
+What the board does with a request (panel, **Privacidad**): reads it, closes it without erasing if there is a legal reason to keep the data, or erases the account. A person who is still a member must first be terminated by the board; the board confirms an erasure by typing the account's user name and re-confirming their own sign-in. **After an erasure** the person is signed out everywhere, the name, birth date, e-mail, NIF, phone, guardian data and e-mail history are gone, and the account shows as "Cuenta eliminada". Payments are kept without name or NIF (legal accounting retention) and the security log is kept. Delivered e-mails stay in the recipients' mailboxes.
+
+Automatic clean-up: **ex-members are anonymised five years after their last membership period ended**. Accounts that never became members and stay inactive for two years (with a warning e-mail and 30 days of notice) and old e-mail records (90 days) are implemented but **switched off until the board confirms them**. Technical details and open legal questions: [data protection](../technical/data-protection.md).
+
+## Screens (web)
+
+All account screens are in Spanish, are not indexed by search engines and are never cached. They work from 360 px wide, every field has a label and its error is read together with the field.
+
+| Screen | What the person sees |
+| --- | --- |
+| `/acceder` | E-mail, password, "Mantener la sesión iniciada"; links to "Crear una cuenta" and "¿Has olvidado tu contraseña?". After the 3rd failed attempt a "Verificando que eres humano..." check appears and must finish before sending. After signing in the person goes to the page they came from (`returnUrl`, only site-internal addresses) or to `/cuenta`. |
+| `/registro` | Three steps (Cuenta, Datos, Consentimientos; "Siguiente" / "Atrás", the step title gets focus): account fields (password hint: 12 to 128 characters), birth date plus guardian block for minors, consents and the anti-spam check. The answer is always "Revisa tu correo": registering does **not** sign in. |
+| `/recuperar` | E-mail form; always answers "Si existe una cuenta con ese correo, te hemos enviado un enlace." With the link from the e-mail (`?token=`) it shows the new-password form (twice) and, on success, a link to sign in. |
+| `/confirmar-correo` | Opened from the e-mail link: "Correo confirmado", or "Correo de acceso cambiado" (sessions are closed, sign in again), or "El enlace no es válido o ha caducado. Pide uno nuevo." |
+| `/cerrar-sesiones` | Opened from the "it was not me" link of the alert e-mails (`?token=`). Explains and shows the button "Cerrar todas las sesiones"; nothing happens until it is pressed. Then confirms and offers "Cambiar la contraseña". Old or used link: "El enlace no es válido o ha caducado." |
+| `/cuenta` | Not signed in: redirected to `/acceder?returnUrl=/cuenta`. Tabs (the address ends in `#datos`, `#acceso`, `#socio`, `#consentimientos`, `#mis-datos`): **Datos** (username and sign-in e-mail read-only; edit name, surname, contact e-mail), **Acceso** (change sign-in e-mail, change password, two-step verification, open sessions with "Cerrar sesión" per device and "Cerrar todas las demás sesiones", sign out), **Socio** (membership state, period, receipts and payment buttons; see [membership.md](membership.md); the tab can also be opened with `/cuenta?tab=socio`), **Consentimientos** (each text can be read; accept or decline; texts that only the guardian can answer say "Tu tutor/a debe dar este consentimiento"), **Mis datos** (NIF/NIE and phone; guardian data for minors; the keep/delete choice for guardian data after turning 18; "Descargar mis datos (JSON)", "Descargar mis datos (PDF)" and "Solicitar el borrado de mis datos"; see [Mis datos](#mis-datos-copy-and-erasure)). |
+| `/cuenta/completar` | Lists what is still missing (personal data, guardian data, guardian keep/delete decision, required consents) and shows one step at a time. If the person has to sign in again in the middle, they come back to the same step. The profile is complete when the birth date is known, a minor has guardian data and the data-processing consent is granted (NIF and phone are optional here). The birth date is asked in the personal-data step and **can only be set once** (corrections through the board). |
+
+Error messages are short Spanish sentences (for example "La contraseña debe tener al menos 12 caracteres."); too many requests show "Demasiadas peticiones. Inténtalo de nuevo en unos minutos."; a lost connection shows "No hemos podido conectar con el servidor...".
+
+## Panel button for the board
+
+Accounts with the Junta directiva web role (set in the admin panel) see an extra "Admin" button in the user area of the public site. It only links to the admin panel, which has its own sign-in. Other members and visitors never see it. (`GET /api/me` returns `roles` and `showAdminPanel` for the site to decide.)

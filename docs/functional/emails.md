@@ -1,0 +1,45 @@
+# E-mails sent by the website
+
+All e-mails are in Spanish, come from the association's notifications address, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
+
+If a mail cannot be delivered it is retried automatically (up to 5 times over about an hour). Nothing about the content of a delivered mail is kept on the website, only the fact that it was sent.
+
+## Account and security
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Confirma tu correo en AMS | Someone registers (or joins) with that address | The new address |
+| Ya tienes una cuenta en AMS | Someone tries to register with an address that already has an account | The existing account's address |
+| Restablece tu contraseña de AMS | "He olvidado mi contraseña" for a known address (the page answers the same for unknown ones) | The account's address |
+| Tu contraseña de AMS ha cambiado | The password was changed (reset or from the account) | The account's address |
+| Nuevo acceso a tu cuenta de AMS | First login from a new device (not the very first device) | The account's address |
+| Confirma tu nuevo correo en AMS | Someone asks to change the login address | The **new** address |
+| Solicitud de cambio de correo en AMS | The requested new address already belongs to another account | The would-be new address |
+| Solicitud de cambio de correo en tu cuenta de AMS | A change of login address was requested | The **old** address |
+| El correo de acceso de tu cuenta de AMS ha cambiado | The change was confirmed | The old address |
+| Verificación en dos pasos desactivada en tu cuenta de AMS | The board reset the two-step verification of the account at the member request (says what happened, that all sessions were closed, a "si no lo has pedido tú, escribe a contacto@speedcubingmadrid.org" line and the "Cerrar todas las sesiones de mi cuenta" link) | The address of the account |
+
+Links in these mails (confirm, reset) expire after 1 hour and work once. The page that asks for a reset never reveals whether the address has an account.
+
+## Contact form
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| `[Contacto web] <asunto>` | Someone sends the contact form | The board's notifications address; replying goes straight to the visitor |
+| Hemos recibido tu mensaje - Asociación Madrileña de Speedcubing | Same | The visitor, with a copy of the message |
+
+## Membership
+
+Welcome, receipt, renewal notice, payment failed, cancellation, reactivation, end of membership, abandoned checkout, the 18th-birthday notice and the board's daily summary are listed in the "E-mails" section of [membership.md](membership.md).
+
+## Web analytics
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Resumen semanal de visitas de la web | Every Monday at 09:00 (Madrid), once the weekly report exists and the feature is switched on | The board's web notifications address |
+
+It lists the period, unique visitors, valid requests, the five most viewed pages and the top referring websites. The figures come from the server logs, without cookies and with masked IP addresses; the full HTML report stays on the server. Details: [technical/analytics.md](../technical/analytics.md).
+
+## Staging
+
+In staging only addresses on the test allow-list receive mail; everything else is silently skipped (and noted in the logs).

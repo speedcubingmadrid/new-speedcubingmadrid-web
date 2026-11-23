@@ -1,0 +1,37 @@
+# Admin panel: members (board)
+
+Only the board role sees the member screens.
+
+- **Home**: active members, scheduled cancellations, payment pending, joined and ended in the last 30 days, minors.
+- **Members list**: search (name, user name, e-mail, WCA ID), filters (state, origin Stripe/manual/migrated, minor, joined between dates), 50 per page.
+- **Member file**: periods, payments (with origin and method), consents and their history, subscription status. NIF, phone and guardian data stay hidden until the board presses "Ver" and types a reason (3-200 characters); every view is logged.
+- **Historical "member since"**: editable with a reason; if someone else edited the file meanwhile the board is asked to reload.
+- **Manual membership** (cash, transfer, Bizum): payment date, amount and method create a 12-month period. If the person is already a member the action is refused, except to renew in the last 30 days (the new year starts when the current one ends). Optional welcome mail.
+- **Manual termination**: at the end of the period or immediately, with a reason; with a Stripe subscription the board chooses to cancel it (default) or leave it. Optional notice mail.
+- **Resend welcome mail**: at most once per hour per person.
+- **Invitation to renew**: 30 days before a manual membership ends the member gets a mail; paying online then starts charging exactly when the paid year ends.
+- **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited.
+
+## Members' documents
+
+- **Documentos de socios** (board): documents that only members can read, such as accounts and assembly minutes. The board uploads a file (PDF, Word, Excel, OpenDocument, PNG or JPG, up to 20 MB) with a title, a category (Actas, Cuentas, Otros) and the date of the document; the list shows newest first. Each document can be edited (title, category, date) or deleted after a confirmation; to change the file, delete it and upload the new one. Members see them in "Área socios > Documentos de socios" on the public site; people who are only registered, and visitors, never do. Uploads, edits and deletions are audited.
+
+## Confirming identity, signing out, system and history
+
+- **Confirming identity.** Viewing sensitive data (birth date, NIF, phone, guardian) and exporting members require having signed in within the last 15 minutes. When the sign-in is older, the panel shows "Por seguridad, confirma que sigues siendo tú" with "Continuar" and "Cancelar". "Continuar" confirms and the action the board was doing is repeated automatically, with nothing else to press. "Cancelar" leaves things as they were. (With the development login this is instant; with Google sign-in "Continuar" sends the person to Google to sign in again and back to the panel.)
+- **Signing out.** "Salir" ends the session and shows the login screen ("Entrar (desarrollo)" for now) straight away.
+- **Sistema** (board): the scheduled jobs with their schedule, last run (time and result) and next run; when the last nightly backup finished (or a warning when there is no record); the last 100 audit entries (who, action, entity, identifier, time, never sensitive values); a link to the Hangfire dashboard.
+- **Privacidad** (board): requests from members to delete their data (pending / resolved). For each one: read the reason (this is logged), close it without erasing (rejected or handled, with an internal note) or **erase the account** (type the account's user name to confirm; asks to confirm your sign-in again; refused while the person is still a member). See [accounts](accounts.md#mis-datos-copy-and-erasure).
+- **Historial** tab in the person's file: everything recorded about that person (edits, who looked at sensitive data and why, membership actions), newest first, 50 per page.
+
+## Web roles (board)
+
+In the person file, **"Seguridad de la cuenta"** shows whether the person has two-step verification (and how many recovery codes are left), whether the account is locked by failed attempts (and until when) and how many sessions are open, with three buttons. Each asks for a reason (3-200 characters, kept in the audit log) and, if the board member signed in a while ago, to confirm their identity again:
+
+- **Restablecer verificación en dos pasos**, for a person who lost the phone and the recovery codes. **Before using it, check who the person is by another channel** (video call, a phone number already on file, in person). The dialog says so and asks to type the user name of the account. It removes the authenticator and all recovery codes, closes all the sessions of the person and e-mails them ("La junta ha desactivado la verificación en dos pasos de tu cuenta a petición tuya"); they can then sign in with the password only and turn it on again. You cannot use it on your own account.
+- **Desbloquear cuenta**, enabled only while the account is locked (5 wrong passwords or codes lock it for 15 minutes).
+- **Cerrar todas las sesiones**, signs the person out of every device (password and two-step verification stay as they are).
+
+Only the board sees these buttons; content editors cannot use them.
+
+In the person file, "Roles en la web" has two checkboxes, Junta directiva and Editor de contenido, and "Guardar roles". A person with at least one role sees a "Admin" button on the public website (top right, next to the user area); the button only takes them to the panel, where they still sign in with the admin access. The People list shows the roles as chips. Roles are also granted automatically when someone signs in to the panel with the same e-mail as their member account; they are never removed automatically, only here. You cannot remove your own Junta directiva role. Every change is audited (role names only).

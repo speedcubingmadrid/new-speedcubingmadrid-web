@@ -1,0 +1,45 @@
+# CI/CD
+
+## CI (`.github/workflows/ci.yml`)
+
+Runs on pull requests and pushes to `main`. Actions are pinned to full commit SHAs where known (the tag is in the trailing comment); the others carry `# TODO pin SHA` until `.github/scripts/pin-actions.sh` is run (needs `gh`; see [security](security.md#user-side-steps)). Dependabot (`github-actions` ecosystem) then keeps the SHAs current.
+
+| Job | What | Notes |
+| --- | --- | --- |
+| `dotnet` | `setup-dotnet` (version from `global.json`), restore, build, test on `Ams.slnx` | Testcontainers works on `ubuntu-latest` |
+| `web` | Node 24, `npm ci`, lint, typecheck, test, build in `web/`, then starts the built server and runs `scripts/verify-csp.ts` | Skipped when `web/package.json` does not exist; the CSP step fails if an inline script or style is not covered by the page's own CSP |
+| `panel` | Same steps in `panel/` (admin SPA, see [admin panel](admin-panel.md)), plus `npm run check:api`: fails when `src/api/schema.gen.ts` is stale against `panel/openapi/v1.json` (the snapshot itself is guarded by the `dotnet` job's `OpenApiSnapshotTests`) | Skipped when `panel/package.json` does not exist |
+| `terraform` | `terraform fmt -check`, `init -backend=false`, `validate` | Only when files under `infra/` changed |
+
+## E2E workflow (`.github/workflows/e2e.yml`)
+
+A separate workflow, not a job of `ci.yml`: it builds the whole compose stack (several minutes), has its own triggers (nightly schedule, manual dispatch) and its own concurrency group, and `ci.yml` stays fast. One job `e2e` on `ubuntu-latest`:
+
+| Trigger | Suite |
+| --- | --- |
+| `pull_request` | smoke subset (`npm run test:smoke`, tests tagged `@smoke`) |
+| `schedule` (03:30 UTC nightly) | full suite (`npm test`, about 10 minutes because of the server rate limits) |
+| `workflow_dispatch` | input `suite`: `full` (default) or `smoke` |
+
+Steps: generate a throw-away `.env` (random `POSTGRES_PASSWORD` and `CACHE_PURGE_SECRET`, no real secrets; compose also works without it) -> `docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml up --build -d --wait` (dev mode: Stripe simulator, dev admin login, mail to Mailpit) -> wait for `https://localhost/health/ready` and Mailpit -> `npm ci` and `npx playwright install --with-deps chromium` in `e2e/` -> run the suite with `CI=1` (one retry) and `E2E_BROWSER=chromium` -> on failure upload `e2e/playwright-report` and `e2e/test-results` (traces, screenshots) as the artifact `playwright-report` (7 days) and print the last 200 container log lines -> always `down -v`. HTTPS: Caddy uses its internal CA and the suite runs with `ignoreHTTPSErrors` (already in `playwright.config.ts`), so the CA is not installed on the runner. Actions follow the pinning convention of `ci.yml` (`checkout` pinned; `setup-node` and `upload-artifact` carry `# TODO pin SHA` for `pin-actions.sh`). Not run remotely yet; the YAML was only parsed locally (no `actionlint` available). INFRA-REVIEW (IR-07): runner cost, whether the PR smoke run becomes a required check, schedule hour.
+
+## Security workflows
+
+| Workflow / job | What | Gate |
+| --- | --- | --- |
+| `codeql.yml` | CodeQL `security-extended` for C# and JavaScript/TypeScript (no build needed); PRs, `main`, weekly | Results in the Security tab (needs code scanning enabled) |
+| `security.yml` `nuget-vulnerabilities` | `dotnet list package --vulnerable --include-transitive` (JSON output) | Fails on High or Critical |
+| `security.yml` `npm-audit` | `npm audit --omit=dev --audit-level=high` in `web/` and `panel/` | Fails on High and above |
+| `security.yml` `trivy-fs` | Trivy on the repository: vulnerabilities, secrets, misconfiguration (Dockerfiles, compose, Terraform, workflows) | Fails on High/Critical with a fix available |
+| `security.yml` `trivy-images` | Builds the api, web and caddy images as the deploy will and scans them | Same |
+| `security.yml` `workflow-hygiene` | Reports unpinned actions (warning until the repository variable `FAIL_ON_UNPINNED=1`), fails if `security.txt` expires within 30 days, validates the Caddyfile with `caddy validate` | See left |
+| `zap-baseline.yml` | OWASP ZAP baseline (passive scan) against a given HTTPS target; manual or `workflow_call` from the future staging deploy | Fails on High alerts; the target host must be in the repository variable `ZAP_ALLOWED_HOSTS` |
+| `.github/dependabot.yml` | Weekly updates for nuget, npm (`web`, `panel`), github-actions and docker; a `cooldown` of 14 days so only releases at least two weeks old are proposed | Minor and patch updates are grouped |
+
+`security.yml` and `codeql.yml` also run weekly, because new advisories appear without code changes. Local equivalent of the .NET check: `dotnet list Ams.slnx package --vulnerable --include-transitive`.
+
+Repository settings that no workflow can set (branch protection, signed commits, secret scanning, code scanning, private vulnerability reporting) are listed in [security](security.md#user-side-steps).
+
+## Deploy
+
+Not implemented. `deploy.yml` is blocked on the SSH exposure decision (Q-004, IR-06). Planned: images to GHCR tagged with the commit SHA, deploy to the `staging` environment, health check with SHA match, rollback to the previous tag, then the ZAP baseline against staging. Terraform apply only from the protected environment `infra`.
