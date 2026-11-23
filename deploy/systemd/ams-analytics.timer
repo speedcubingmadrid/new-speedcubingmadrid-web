@@ -1,0 +1,10 @@
+# INFRA-REVIEW (IR-08): untested. Monday 07:00 Madrid; the API job mails the summary at 09:00 (AnalyticsReportJob.Cron).
+[Unit]
+Description=Build the AMS analytics report every Monday morning
+
+[Timer]
+OnCalendar=Mon *-*-* 07:00:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target

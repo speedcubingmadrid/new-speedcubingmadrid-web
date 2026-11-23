@@ -1,0 +1,150 @@
+# Production-shaped stack. Dev overrides live in docker-compose.dev.yml.
+# DEFAULTS - pending review. INFRA-REVIEW (IR-01): memory limits, GC heap limit,
+# Postgres tuning, log rotation, read-only/tmpfs sizes. Never validated on the real server.
+name: ams
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    # Caddy + the admin panel build (deploy/docker/caddy.Dockerfile).
+    image: ghcr.io/speedcubingmadrid/ams-caddy:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      MODE: ${MODE:-production}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      - api
+      - web
+    networks: [public, internal]
+    mem_limit: 100m
+    logging: *default-logging
+
+  api:
+    image: ghcr.io/speedcubingmadrid/ams-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DOTNET_gcServer: "0"
+      # INFRA-REVIEW (IR-01): GC heap hard limit (hex bytes, 0x1E000000 = 480 MB)
+      DOTNET_GCHeapHardLimit: "0x1E000000"
+      # Key ring must live on the persistent volume (ModeGuard refuses to start without it outside Development).
+      DataProtection__KeysPath: ${DataProtection__KeysPath:-/keys/dataprotection}
+      MemberDocuments__Path: ${MemberDocuments__Path:-/data/member-documents}
+      # Host status directory (read-only mount below): backup heartbeat for the Sistema page, analytics report for the weekly mail.
+      # INFRA-REVIEW (IR-05, IR-08): the paths must match the scripts (STATUS_DIR in backup-db.sh and analytics-report.sh).
+      Backup__HeartbeatFile: ${Backup__HeartbeatFile:-/data/status/backup-last-success}
+      Analytics__ReportDir: ${Analytics__ReportDir:-/data/status/analytics}
+      # Off by default on the server until the timer runs and the board address is set (Analytics__BoardEmail in .env).
+      Analytics__Enabled: ${Analytics__Enabled:-false}
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-ams};Username=${POSTGRES_USER:-ams};Password=${POSTGRES_PASSWORD:-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal, backend]
+    mem_limit: 600m
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ams_keys:/keys
+      # Members-only documents (files + manifest.json). INFRA-REVIEW: back this volume up with the database.
+      - ams_member_docs:/data/member-documents
+      # Written by the host scripts (backup heartbeat, analytics report); the API only reads. INFRA-REVIEW (IR-05, IR-08).
+      - ${STATUS_DIR:-/opt/ams/status}:/data/status:ro
+    healthcheck:
+      # No curl/wget in the aspnet image: use bash /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *default-logging
+
+  web:
+    image: ghcr.io/speedcubingmadrid/ams-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=256
+      HOST: 0.0.0.0
+      PORT: "4321"
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:8080}
+      PUBLIC_MODE: ${PUBLIC_MODE:-production}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://localhost}
+    depends_on:
+      - api
+    networks: [internal]
+    mem_limit: 350m
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *default-logging
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ams}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-ams}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - max_connections=30
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks: [backend]
+    mem_limit: 600m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+networks:
+  public: {}
+  internal: {}
+  # db is only reachable from api (no published port, no internet route)
+  backend:
+    internal: true
+
+volumes:
+  db_data: {}
+  ams_keys: {}
+  ams_member_docs: {}
+  caddy_data: {}
+  caddy_config: {}
+  caddy_logs: {}
