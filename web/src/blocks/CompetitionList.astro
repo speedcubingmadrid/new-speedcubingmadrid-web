@@ -1,0 +1,33 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'competitionList' }>;
+const { title, items, emptyText } = Astro.props;
+// Items are passed in by the page (later fetched from the API); this block only renders them.
+const fmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<section class="section comps">
+  <div class="container">
+    {title && <h2>{title}</h2>}
+    {items.length === 0 ? (
+      <p>{emptyText ?? 'No hay competiciones próximas.'}</p>
+    ) : (
+      <ul class="grid">
+        {items.map((c) => (
+          <li class:list={['card', { 'card--link': c.href }]}>
+            <h3>{c.href ? <a href={c.href}>{c.name}</a> : c.name}</h3>
+            <p>
+              <time datetime={c.date}>{fmt.format(new Date(`${c.date}T00:00:00Z`))}</time>
+              {c.city && ` · ${c.city}`}
+            </p>
+            {c.href && (
+              <span class="card__more" aria-hidden="true">
+                Ir a la web
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</section>

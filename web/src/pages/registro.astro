@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import RegisterForm from '../components/auth/RegisterForm.tsx';
+
+const text = {
+  title: 'Crear cuenta',
+  intro:
+    'Crea tu cuenta de Speedcubing Madrid. Es gratuita y no te hace socio. En tres pasos dejas también tu perfil listo para cuando quieras hacerte socio.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <RegisterForm client:load />
+    </div>
+  </section>
+</Base>

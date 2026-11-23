@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string",
+      "const": "richText"
+    },
+    "markdown": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    }
+  },
+  "required": [
+    "type",
+    "markdown"
+  ]
+}

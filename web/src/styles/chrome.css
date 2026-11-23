@@ -1,0 +1,522 @@
+/* Site chrome: skip link, staging banner, header, navigation (SiteNav island), user bar, toast, footer.
+   Look replicates the old site (D-061): white header, uppercase Montserrat navigation with a blue underline for the
+   current page, dark mobile menu, dark footer with partner logos. Desktop layout from 75rem, burger menu below. */
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-bg);
+  padding: var(--space-2) var(--space-3);
+}
+.skip-link:focus {
+  left: 0;
+}
+.staging-banner {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  text-align: center;
+  padding: var(--space-2);
+  font-weight: 600;
+}
+
+/* Header: logo only (the link is named by aria-label), navigation, user area. */
+.site-header {
+  position: relative;
+  z-index: 30;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header__inner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+}
+.brand {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  line-height: 0;
+}
+.brand img {
+  display: block;
+  width: 4.25rem;
+  height: auto;
+}
+@media (min-width: 75rem) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+  /* Shadow appears as the page scrolls (scroll-driven animation, CSS only; browsers without it keep the border). */
+  @supports (animation-timeline: scroll()) {
+    .site-header {
+      animation: header-shadow linear both;
+      animation-timeline: scroll();
+      animation-range: 0 80px;
+    }
+    @keyframes header-shadow {
+      from {
+        box-shadow: 0 0 0 rgb(15 35 40 / 0%);
+      }
+      to {
+        box-shadow: 0 4px 16px rgb(15 35 40 / 16%);
+      }
+    }
+  }
+  .site-header__inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 var(--space-3);
+    padding-block: var(--space-3);
+  }
+  .brand img {
+    width: 5.5rem;
+  }
+}
+
+/* Main navigation */
+.nav {
+  min-width: 0;
+}
+.nav ul,
+.userbar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav__list,
+.userbar__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.nav__list {
+  gap: 0;
+}
+@media (min-width: 75rem) {
+  .nav__list {
+    flex-wrap: nowrap;
+  }
+}
+.nav__item,
+.userbar__item {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+/* One shape for every entry (plain links, parent links, caret buttons, dropdown toggles) so they all line up. */
+.nav a:not(.btn),
+.nav__toggle,
+.userbar a:not(.btn),
+.userbar .nav__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-heading);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav a:not(.btn):hover,
+.nav__toggle:hover,
+.userbar a:not(.btn):hover,
+.userbar .nav__toggle:hover {
+  color: var(--color-primary);
+}
+.nav a[aria-current='page'],
+.userbar a[aria-current='page'],
+.nav__toggle[data-current='true'] {
+  border-bottom-color: var(--color-primary);
+}
+.nav__panel {
+  display: flex;
+  align-items: center;
+}
+.nav__burger {
+  display: none;
+}
+.nav__dd {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.nav__caret {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.4em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.nav__toggle--caret {
+  padding-inline: 0.15rem 0.4rem !important;
+}
+.nav__toggle--caret .nav__caret {
+  margin-left: 0;
+}
+.nav__item > a:has(+ .nav__toggle--caret) {
+  padding-right: 0.15rem;
+}
+.nav__sub {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 14rem;
+  padding: var(--space-1) 0 !important;
+  background: var(--color-bg);
+  border-top: 3px solid var(--color-primary);
+  box-shadow: var(--shadow-md);
+}
+.nav__dd--open > .nav__sub {
+  display: block;
+}
+@media (hover: hover) and (min-width: 75.01rem) {
+  .nav__dd:hover > .nav__sub {
+    display: block;
+  }
+}
+.nav__sub a:not(.btn) {
+  display: flex !important;
+  width: 100%;
+  min-height: 2.75rem;
+  border-bottom: 0 !important;
+}
+.nav__sub a:not(.btn):hover {
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+}
+
+/* User area: Acceder / Registro, Hazte socio, Mi cuenta, Área socios, Admin. Space is reserved against layout shift. */
+.userbar {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 2.75rem;
+}
+.userbar__list {
+  justify-content: flex-end;
+  gap: 0 var(--space-1);
+}
+.userbar__item > span[aria-hidden] {
+  color: var(--color-muted);
+}
+.userbar .btn {
+  min-height: 2.5rem;
+  margin-left: var(--space-2);
+  padding-inline: 1.1rem;
+  font-size: 0.8125rem;
+}
+.userbar .userbar__panel {
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  min-height: 2.5rem;
+}
+.userbar .nav__sub {
+  left: auto;
+  right: 0;
+}
+.userbar__skeleton span {
+  display: block;
+  width: 9rem;
+  height: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+@media (min-width: 75rem) {
+  .nav {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .userbar {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .nav__panel {
+    justify-content: flex-start;
+  }
+}
+
+/* Mobile and tablet: logo and "Menú" button on one row, user area below, then the dark menu panel. */
+@media (max-width: 74.99rem) {
+  .nav {
+    display: contents;
+  }
+  .userbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-border);
+  }
+  .nav--js .nav__burger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 2px solid var(--color-heading);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--color-heading);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .nav__burger-icon {
+    width: 1.1rem;
+    height: 2px;
+    background: currentColor;
+    box-shadow:
+      0 -5px 0 currentColor,
+      0 5px 0 currentColor;
+  }
+  .nav--js:not(.nav--open) .nav__panel {
+    display: none;
+  }
+  .nav__panel {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: block;
+    margin-inline: calc(var(--space-3) * -1);
+    background: var(--color-menu);
+  }
+  .nav__list {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  .nav__item {
+    flex-wrap: wrap;
+    border-top: 1px solid rgb(255 255 255 / 12%);
+  }
+  .nav .nav__item > a:not(.btn),
+  .nav .nav__toggle:not(.nav__toggle--caret) {
+    flex: 1;
+    min-height: 3.25rem;
+    padding: 0 var(--space-3);
+    border-bottom: 0;
+    border-left: 4px solid transparent;
+    color: var(--color-menu-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+  }
+  .nav .nav__item > a:not(.btn):hover {
+    color: var(--color-primary-contrast);
+  }
+  .nav a[aria-current='page'] {
+    border-left-color: var(--color-primary);
+    background: rgb(255 255 255 / 6%);
+    color: var(--color-primary-contrast);
+  }
+  /* Submenus are always expanded in the panel, so the caret buttons are redundant. */
+  .nav__panel .nav__toggle--caret,
+  .nav__panel .nav__toggle .nav__caret {
+    display: none;
+  }
+  .nav__panel .nav__sub {
+    display: block;
+    position: static;
+    flex-basis: 100%;
+    min-width: 0;
+    border: 0;
+    background: rgb(0 0 0 / 18%);
+    box-shadow: none;
+  }
+  .nav__panel .nav__sub a:not(.btn) {
+    min-height: 3rem;
+    padding-left: var(--space-5);
+    color: var(--color-menu-text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .nav__panel .nav__sub a:not(.btn):hover {
+    background: transparent;
+    color: var(--color-primary-contrast);
+  }
+  .nav__panel :focus-visible {
+    outline-color: var(--color-primary-contrast);
+  }
+  .userbar__list {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 30rem) {
+  .userbar a:not(.btn),
+  .userbar .nav__toggle {
+    padding-inline: 0.45rem;
+  }
+}
+
+/* Toast */
+.toast-region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--space-4);
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-3);
+  pointer-events: none;
+}
+.toast {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 5px solid var(--color-orange);
+  border-radius: var(--radius);
+  background: var(--color-heading);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-md);
+  font-weight: 600;
+}
+
+/* Footer: dark band; partner associations (logos on white tiles), then three columns that stack on mobile. */
+.site-footer {
+  margin-top: 0;
+  background: var(--color-dark);
+  color: var(--color-dark-text);
+  font-size: 0.9rem;
+}
+.site-footer::before {
+  content: '';
+  display: block;
+  height: 6px;
+  background: var(--cube-stripe);
+}
+.site-footer a {
+  color: var(--color-dark-text);
+  text-underline-offset: 0.2em;
+}
+.site-footer a:hover {
+  color: var(--color-orange);
+}
+.site-footer :focus-visible {
+  outline-color: var(--color-dark-text);
+}
+.site-footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-footer h2 {
+  margin: 0 0 var(--space-3);
+  color: var(--color-dark-text);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+}
+.partners {
+  padding-block: var(--space-5) var(--space-4);
+  text-align: center;
+}
+.partners__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+.partners__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s;
+}
+.partners__link img {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .partners__link:hover {
+    transform: translateY(-3px);
+  }
+}
+.footer-cols {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+  padding-block: var(--space-4) var(--space-5);
+  border-top: 1px solid rgb(255 255 255 / 18%);
+}
+@media (min-width: 48rem) {
+  .footer-cols {
+    grid-template-columns: 1.3fr 1fr 1.2fr;
+  }
+}
+.footer-cols li {
+  margin-bottom: var(--space-2);
+}
+.footer-cols .muted-on-dark {
+  margin: 0 0 var(--space-3);
+  color: var(--color-dark-muted);
+}
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-start: -0.75rem;
+}
+.footer-social li {
+  margin: 0;
+}
+/* Icon-only links, as on the old site: white glyphs, 44px touch target, orange on hover. */
+.footer-social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.social-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.site-footer .footer-dona {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.3rem 1.2rem;
+  border-radius: var(--radius);
+  background: var(--color-orange);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.site-footer .footer-dona:hover {
+  background: var(--color-orange-hover);
+  color: var(--color-ink);
+}

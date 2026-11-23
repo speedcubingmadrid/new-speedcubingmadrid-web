@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import PlaceholderNotice from '../../components/PlaceholderNotice.astro';
+import { loadBlog } from '../../lib/blog-content';
+import { categoryPath, formatDateEs, readingMinutes, renderPostBody } from '../../lib/blog';
+
+const { slug } = Astro.params;
+const { posts, categories } = await loadBlog();
+const post = posts.find((p) => p.slug === slug);
+if (!post) return Astro.rewrite('/404');
+const categoryName = categories.find((c) => c.slug === post.category)?.name ?? post.category;
+const minutes = readingMinutes(post.body);
+---
+
+<Base
+  title={`${post.title} - Speedcubing Madrid`}
+  description={post.excerpt}
+  ogImage={post.cover}
+  ogType="article"
+  articlePublished={post.date}
+>
+  {post.placeholder && <PlaceholderNotice kind="placeholder" />}
+  <section class="section">
+    <div class="container article-wrap">
+      <article>
+        <header>
+          <h1>{post.title}</h1>
+          <p class="meta">
+            <time datetime={post.date}>{formatDateEs(post.date)}</time> ·
+            <a href={categoryPath(post.category)}>{categoryName}</a> · {minutes} min de lectura
+          </p>
+          {post.cover && (
+            <img
+              class="cover"
+              src={post.cover}
+              alt={post.coverAlt}
+              width={post.coverWidth}
+              height={post.coverHeight}
+              decoding="async"
+            />
+          )}
+        </header>
+        <div class="prose" set:html={renderPostBody(post)} />
+        <p class="back">
+          <a href="/blog">&larr; Volver al blog</a>
+        </p>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .article-wrap {
+    max-width: 46rem;
+  }
+  .meta {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  .cover {
+    width: 100%;
+    margin-bottom: var(--space-4);
+  }
+  .back {
+    margin-top: var(--space-5);
+    font-weight: 700;
+  }
+</style>

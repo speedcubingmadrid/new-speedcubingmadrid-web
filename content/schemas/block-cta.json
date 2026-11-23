@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string",
+      "const": "cta"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "primary": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "unavailable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "href"
+      ]
+    },
+    "secondary": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "unavailable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "href"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "title",
+    "primary"
+  ]
+}

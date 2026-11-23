@@ -1,0 +1,176 @@
+/* Design tokens. The look replicates the association's current site (speedcubingmadrid.org, D-061): white header with
+   uppercase Montserrat navigation, blue banners, red / green / brown colour bands, orange buttons, dark footer.
+   Colours were measured on the rendered old site and darkened only where needed for WCAG AA (see
+   docs/technical/web-frontend.md, Design system). Every text/background pair used is asserted by
+   src/styles/tokens.test.ts: add new pairs there. Only 6-digit hex colours in this block are parsed by that test. */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #f4f6f8;
+  --color-tint: #eaf3fc; /* very light blue */
+  --color-heading: #3c3950; /* old site: headings and navigation */
+  --color-text: #46525e; /* body text: the old #5f727f, darkened for comfortable reading */
+  --color-muted: #5a6b77;
+  --color-border: #d5d9e0;
+  --color-primary: #0076de; /* old #007ae5 darkened (4.27 -> 4.5:1 with white): header button, banners, focus */
+  --color-primary-dark: #005fb8; /* hover */
+  --color-primary-contrast: #ffffff;
+  --color-brand: #294b97; /* exact logo blue: theme-color, decorative */
+  --color-link: #a05e00; /* old orange #ff9900 darkened to AA on white and grey */
+  --color-link-hover: #804a00;
+  --color-banner: #0076de; /* page title banners (old site: photo with blue overlay) */
+  --color-banner-end: #1f5fb0;
+  --color-red-band: #ea1212; /* old site red section; white text is 4.57:1 */
+  --color-green-card: #4aaa00; /* old competition cards; dark text on it */
+  --color-ink: #0a0a0a;
+  --color-orange: #ff9900; /* old orange: buttons with dark text, accents (never as text on white) */
+  --color-orange-hover: #ffb340;
+  --color-brown-band: #7f4c4c; /* old "Te interesa ayudarnos" band */
+  --color-orange-on-brown: #ffa21a; /* heading colour on the brown band (large text, 3:1) */
+  --color-dark: #0f2328; /* old footer */
+  --color-dark-text: #ffffff;
+  --color-dark-muted: #b8c7d0;
+  --color-menu: #232235; /* mobile menu panel (old site: dark) */
+  --color-menu-text: #c5cfdf;
+  --color-warning-bg: #fff3c4;
+  --color-warning-text: #4a3b00;
+  --color-danger: #c01f24;
+  --color-danger-bg: #fdecee;
+  --color-success: #2b7a35;
+  --color-success-bg: #e8f6ed;
+  /* Photo overlays (banners and home hero): colour at --overlay-alpha over the photo. tokens.test.ts asserts white text
+     is AA even over a pure white pixel. */
+  --overlay-alpha: 0.72;
+  --overlay-home: #0a3563;
+  --overlay-speedcubing: #5a0f12;
+  --overlay-contacto: #0f2328;
+  --overlay-blog: #5a3200;
+  --overlay-eventos: #174a0c;
+  --color-field-bg: #eceef1; /* contact form box */
+
+  /* Cube sticker colours, as measured in the logo. DECORATIVE ONLY (stripes, dots): never as text, never as a
+     background for text (yellow, orange and white fail contrast with white text). */
+  --cube-blue: #294b97;
+  --cube-red: #e0252a;
+  --cube-green: #3a9c46;
+  --cube-yellow: #ddda47;
+  --cube-orange: #eda93b;
+  --cube-white: #eeeeec;
+  --cube-stripe: linear-gradient(
+    90deg,
+    var(--cube-blue) 0 16.66%,
+    var(--cube-red) 0 33.33%,
+    var(--cube-green) 0 50%,
+    var(--cube-yellow) 0 66.66%,
+    var(--cube-orange) 0 83.33%,
+    var(--cube-white) 0 100%
+  );
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --radius: 0.2rem; /* the old site uses 3px corners everywhere */
+  --radius-pill: 999px;
+  --content-width: 73.75rem; /* 1180px, as the old site (1170 + gutters) */
+  --shadow-sm: 0 1px 3px rgb(15 35 40 / 12%);
+  --shadow-md: 0 6px 20px rgb(15 35 40 / 18%);
+
+  /* Montserrat everywhere (D-061); the fallbacks only show until the font file arrives. */
+  --font-heading:
+    'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-sans:
+    'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  /* Fluid scale: 15px base on a 360 px phone, 16px from tablets up (Montserrat is wide). */
+  --text-sm: 0.85rem;
+  --text-base: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+  --text-lg: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+  --text-xl: clamp(1.4rem, 1.05rem + 1.4vw, 2.25rem);
+  --text-2xl: clamp(1.9rem, 1.1rem + 3.2vw, 3.5rem);
+  --header-height: 7.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 8rem; /* anchors do not hide under the sticky header */
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-bg);
+  overflow-wrap: break-word;
+}
+a {
+  color: var(--color-link);
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--color-link-hover);
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-heading);
+  margin-block: 0 var(--space-3);
+}
+h1,
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+}
+h2 {
+  font-size: var(--text-xl);
+}
+h3 {
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+h4 {
+  font-size: var(--text-lg);
+}
+p {
+  margin-block: 0 var(--space-3);
+}
+strong {
+  font-weight: 700;
+  color: var(--color-heading);
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

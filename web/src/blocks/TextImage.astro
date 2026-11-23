@@ -1,0 +1,17 @@
+---
+import type { Block } from './schemas';
+import { renderMarkdown } from '../lib/markdown';
+type Props = Extract<Block, { type: 'textImage' }>;
+const { title, markdown, image, imagePosition } = Astro.props;
+const html = renderMarkdown(markdown);
+---
+
+<section class="section">
+  <div class:list={['container', 'text-image', { 'text-image--left': imagePosition === 'left' }]}>
+    <div class="prose">
+      <h2>{title}</h2>
+      <Fragment set:html={html} />
+    </div>
+    {image && <img src={image.src} alt={image.alt} loading="lazy" />}
+  </div>
+</section>

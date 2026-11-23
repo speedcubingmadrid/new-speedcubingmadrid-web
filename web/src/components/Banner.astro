@@ -1,0 +1,17 @@
+---
+import BannerImage from './BannerImage.astro';
+// Page title banner: a photo behind a dark overlay with the page's <h1> in white (the old site's look). The overlay
+// colour and its alpha are tokens asserted for AA against a worst-case white photo in styles/tokens.test.ts.
+interface Props {
+  title: string;
+  image: 'speedcubing' | 'contacto' | 'blog' | 'eventos';
+}
+const { title, image } = Astro.props;
+---
+
+<div class={`banner banner--${image}`}>
+  <BannerImage name={image} />
+  <div class="container banner__inner">
+    <h1>{title}</h1>
+  </div>
+</div>

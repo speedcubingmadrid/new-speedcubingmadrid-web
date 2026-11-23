@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageRenderer from '../../blocks/PageRenderer.astro';
+import { getPage } from '../../lib/content';
+
+// Legal pages are block pages `content/pages/legal-<slug>.json` (BORRADOR until U-11).
+// Allow-list so only the known legal slugs resolve (anything else: 404).
+const LEGAL_SLUGS = ['aviso-legal', 'privacidad', 'datos-socios', 'cookies', 'condiciones-cuota'];
+const { slug } = Astro.params;
+const page = slug && LEGAL_SLUGS.includes(slug) ? await getPage(`legal-${slug}`) : null;
+if (!page) return Astro.rewrite('/404');
+---
+
+<Base title={page.title} description={page.description}>
+  <PageRenderer blocks={page.blocks} title={page.title} />
+</Base>
