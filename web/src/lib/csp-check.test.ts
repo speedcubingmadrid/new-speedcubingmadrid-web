@@ -16,6 +16,15 @@ describe('inlineBlocks', () => {
       { kind: 'script', content: 'let a = 1;' },
     ]);
   });
+
+  it('skips non-executable data blocks such as JSON-LD', () => {
+    const html =
+      '<script type="application/ld+json">{"@type":"Organization"}</script><script type="text/javascript">a()</script><script>b()</script>';
+    expect(inlineBlocks(html)).toEqual([
+      { kind: 'script', content: 'a()' },
+      { kind: 'script', content: 'b()' },
+    ]);
+  });
 });
 
 describe('directive', () => {

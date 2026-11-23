@@ -8,13 +8,22 @@ export interface InlineBlock {
   content: string;
 }
 
-/** Inline (no `src`) <script> and <style> elements of an HTML document. */
+/** True for a <script> `type` the browser executes (none, a JavaScript MIME type or `module`). */
+function isExecutableScript(attrs: string): boolean {
+  const type = /\stype\s*=\s*["']?([^"'\s>]*)/i.exec(attrs)?.[1]?.trim().toLowerCase();
+  return !type || type === 'module' || /^(text|application)\/(x-)?(java|ecma)script$/.test(type);
+}
+
+/**
+ * Inline (no `src`) <script> and <style> elements of an HTML document. Data blocks such as
+ * `<script type="application/ld+json">` are skipped: they are never executed, so script-src does not apply.
+ */
 export function inlineBlocks(html: string): InlineBlock[] {
   const blocks: InlineBlock[] = [];
   for (const m of html.matchAll(/<(script|style)((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/gi)) {
     const tag = m[1]?.toLowerCase() as 'script' | 'style';
     const attrs = m[2] ?? '';
-    if (tag === 'script' && /\ssrc\s*=/i.test(attrs)) continue;
+    if (tag === 'script' && (/\ssrc\s*=/i.test(attrs) || !isExecutableScript(attrs))) continue;
     blocks.push({ kind: tag, content: m[3] ?? '' });
   }
   return blocks;
