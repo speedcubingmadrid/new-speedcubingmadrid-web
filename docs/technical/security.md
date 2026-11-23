@@ -100,12 +100,12 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | ProblemDetails without internals | done | `SecurityHeadersTests` |
 | Stripe hosted checkout (SAQ A) | done | [stripe](stripe.md): the site only redirects to Stripe |
 | Protected `main`, signed commits (Q-008) | user | steps below |
-| CodeQL | done (needs code scanning enabled) | `.github/workflows/codeql.yml` |
+| CodeQL | done (needs code scanning enabled; skipped while the repo is private) | `.github/workflows/codeql.yml` |
 | Dependabot | done | `.github/dependabot.yml` |
 | `dotnet list package --vulnerable`, `npm audit` | done | `security.yml` jobs `nuget-vulnerabilities`, `npm-audit` |
 | Secret scanning + push protection | user | steps below; Trivy also scans for secrets |
 | Trivy (images + config) | done | `security.yml` jobs `trivy-fs`, `trivy-images` |
-| Pinned action SHAs | partial | checkout and paths-filter pinned; the rest `# TODO pin SHA`, run `.github/scripts/pin-actions.sh` |
+| Pinned action SHAs | partial | checkout, paths-filter and trivy-action (v0.36.0, after the March 2026 tag compromise) pinned; the rest `# TODO pin SHA`, run `.github/scripts/pin-actions.sh` |
 | ZAP baseline after staging deploy | prepared | `zap-baseline.yml` (manual / `workflow_call`; no target yet) |
 | `security.txt` + `SECURITY.md` | done | `deploy/Caddyfile`, `SECURITY.md` |
 | Board alerts (spikes, lockouts, admin login, exports, role changes, 5xx, webhooks) | done in the job; 3 hooks pending in Identity/Membership | `SecurityAlertTests`; table above |

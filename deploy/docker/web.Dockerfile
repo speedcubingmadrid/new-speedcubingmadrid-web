@@ -21,6 +21,10 @@ LABEL org.opencontainers.image.source="https://github.com/speedcubingmadrid/new-
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
+# The runtime only needs `node`: drop the bundled npm/npx/corepack (smaller attack surface; their own dependencies
+# were the only High findings in the image scan).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./package.json

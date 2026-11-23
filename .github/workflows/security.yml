@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: aquasecurity/trivy-action@0.28.0 # TODO pin SHA
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (Trivy v0.70.0)
         with:
           scan-type: fs
           scan-ref: .
@@ -62,6 +62,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+          trivyignores: .trivyignore.yaml # accepted findings, each scoped by path with a reason
 
   trivy-images:
     # Builds the three images exactly as the deploy will and scans them (OS packages and application libraries).
@@ -74,13 +75,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Build ${{ matrix.image }}
         run: docker build -f deploy/docker/${{ matrix.image }}.Dockerfile -t ams-${{ matrix.image }}:ci .
-      - uses: aquasecurity/trivy-action@0.28.0 # TODO pin SHA
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (Trivy v0.70.0)
         with:
           image-ref: ams-${{ matrix.image }}:ci
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+          trivyignores: .trivyignore.yaml
 
   workflow-hygiene:
     runs-on: ubuntu-latest

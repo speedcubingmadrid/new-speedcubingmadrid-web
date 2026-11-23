@@ -27,7 +27,7 @@ Steps: generate a throw-away `.env` (random `POSTGRES_PASSWORD` and `CACHE_PURGE
 
 | Workflow / job | What | Gate |
 | --- | --- | --- |
-| `codeql.yml` | CodeQL `security-extended` for C# and JavaScript/TypeScript (no build needed); PRs, `main`, weekly | Results in the Security tab (needs code scanning enabled) |
+| `codeql.yml` | CodeQL `security-extended` for C# and JavaScript/TypeScript (no build needed); PRs, `main`, weekly | Results in the Security tab (needs code scanning enabled). Skipped while the repository is private: code scanning on private repos needs GitHub Advanced Security |
 | `security.yml` `nuget-vulnerabilities` | `dotnet list package --vulnerable --include-transitive` (JSON output) | Fails on High or Critical |
 | `security.yml` `npm-audit` | `npm audit --omit=dev --audit-level=high` in `web/` and `panel/` | Fails on High and above |
 | `security.yml` `trivy-fs` | Trivy on the repository: vulnerabilities, secrets, misconfiguration (Dockerfiles, compose, Terraform, workflows) | Fails on High/Critical with a fix available |
@@ -35,6 +35,8 @@ Steps: generate a throw-away `.env` (random `POSTGRES_PASSWORD` and `CACHE_PURGE
 | `security.yml` `workflow-hygiene` | Reports unpinned actions (warning until the repository variable `FAIL_ON_UNPINNED=1`), fails if `security.txt` expires within 30 days, validates the Caddyfile with `caddy validate` | See left |
 | `zap-baseline.yml` | OWASP ZAP baseline (passive scan) against a given HTTPS target; manual or `workflow_call` from the future staging deploy | Fails on High alerts; the target host must be in the repository variable `ZAP_ALLOWED_HOSTS` |
 | `.github/dependabot.yml` | Weekly updates for nuget, npm (`web`, `panel`), github-actions and docker; a `cooldown` of 14 days so only releases at least two weeks old are proposed | Minor and patch updates are grouped |
+
+Accepted Trivy findings live in `.trivyignore.yaml` (repository root), used by both Trivy jobs. Each entry is scoped to the file or binary it applies to, states the reason, and points to an `INFRA-REVIEW` row or carries an `expired_at` date so it comes back. Current entries: Caddy runs as root (IR-14), and a `golang.org/x/net` advisory inside the upstream Caddy binary (expires 2027-01-31). The web image removes the bundled npm/npx/corepack, which the runtime does not use. Local run: `docker run --rm -v "$PWD:/repo:ro" -w /repo aquasec/trivy:0.70.0 fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml .`
 
 `security.yml` and `codeql.yml` also run weekly, because new advisories appear without code changes. Local equivalent of the .NET check: `dotnet list Ams.slnx package --vulnerable --include-transitive`.
 
