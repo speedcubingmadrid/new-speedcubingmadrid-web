@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+    <ProjectReference Include="..\Ams.Messaging\Ams.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ams.Api.IntegrationTests" />
+  </ItemGroup>
+</Project>
+
+

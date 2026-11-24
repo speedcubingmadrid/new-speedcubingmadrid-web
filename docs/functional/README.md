@@ -2,16 +2,22 @@
 
 What the system does, from the point of view of the people who use it. Files are added as features are built.
 
-| Document | Status | Added in |
-| --- | --- | --- |
-| _public-site.md_ — pages, navigation, how to add content | planned | M1 |
-| _events.md_ — competitions list and refresh | planned | M1 |
-| _accounts.md_ — registration, login, profile, sessions | planned | M2 |
-| _emails.md_ — every automatic email: when, to whom | planned | M2 (extended later) |
-| _membership.md_ — join flow, states, renewal, cancellation | planned | M3 |
-| _admin-panel.md_ — screens and what each role sees | planned | M4 |
-| _public-members-list.md_ — `/socios` rules | planned | M4 |
+| Document | Content | Status | Added in |
+| --- | --- | --- | --- |
+| [accounts.md](accounts.md) | Account data rules, age brackets, register/confirm/login/lockout/recovery, email & password change, sessions | partial (screens in M2.8) | M2 |
+| [consents.md](consents.md) | Consents, guardian data, profile complete, keep or delete at 18 (texts are drafts, U-11) | done | M2 |
+| [contact.md](contact.md) | Contact form: fields, limits, what happens to the message | done | M1 |
+| [legal.md](legal.md) | Every legal text (aviso legal, privacy, cookies, member data, fee terms, consents): where it lives, status, placeholders (U-11) | drafts written | B7 |
+| [public-site.md](public-site.md) | Current pages and what is still placeholder | partial | M1 |
+| [blog.md](blog.md) | Blog: list, categories (path filter, empty hidden), post page, RSS, how to edit a post | done (placeholder posts, U-08) | M1 |
+| [parents-guide.md](parents-guide.md) | Parents' guide page: index, collapsible questions, deep links, PDF, how to paste the real text | done (placeholder text, U-09) | M1 |
+| [events.md](events.md) | Events page: what it shows, refresh schedule, Madrid definition (Q-010) | done | M1 |
+| [emails.md](emails.md) | Every automatic e-mail: when, to whom (account, contact; membership in membership.md) | done | M2 (extended later) |
+| [membership.md](membership.md) | "Hazte socio" wizard, thank-you page, Mi cuenta → Socio (states, receipts, portal) | web done (M3.7/M3.8); renewal/cancellation e-mails later | M3 |
+| [admin-panel.md](admin-panel.md) | Screens and what each role sees (member parts) | partial (members) | M4 |
+| [public-members-list.md](public-members-list.md) | Public `/socios` list rules | done (API) | M4 |
+| _public-members-list.md_ | `/socios` rules | planned | M4 |
 
-When a document is created, replace the italic name with a link and set the status to `done`.
+When a document is created, replace the italic name with a link and set the status.
 
 Back to [docs index](../README.md).

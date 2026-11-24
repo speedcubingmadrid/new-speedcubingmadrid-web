@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Gracias por registrarte en la Asociación Madrileña de Speedcubing.</mj-text>
+    <mj-text>Confirma tu dirección de correo con el siguiente enlace (caduca en 1 hora):</mj-text>
+    <mj-button href="{{ confirm_link }}">Confirmar correo</mj-button>
+    <mj-text>Si no has creado esta cuenta, puedes ignorar este mensaje.</mj-text>
+  </mj-column>
+</mj-section>

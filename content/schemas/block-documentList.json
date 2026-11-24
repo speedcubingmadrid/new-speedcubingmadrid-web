@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string",
+      "const": "documentList"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "items": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "href": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "format": {
+            "type": "string",
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "title",
+          "href"
+        ]
+      }
+    }
+  },
+  "required": [
+    "type",
+    "items"
+  ]
+}

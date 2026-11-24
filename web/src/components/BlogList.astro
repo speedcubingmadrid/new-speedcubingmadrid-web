@@ -1,0 +1,149 @@
+---
+import PlaceholderNotice from './PlaceholderNotice.astro';
+import Banner from './Banner.astro';
+import {
+  categoryPath,
+  formatDateEs,
+  postPath,
+  type BlogCategory,
+  type CategoryWithCount,
+  type Post,
+} from '../lib/blog';
+
+interface Props {
+  heading: string;
+  intro?: string;
+  posts: Post[];
+  /** Categories that have posts (empty ones are already removed). */
+  categories: CategoryWithCount[];
+  allCategories: BlogCategory[];
+  activeCategory?: string;
+}
+const { heading, intro, posts, categories, allCategories, activeCategory } = Astro.props;
+const names = new Map(allCategories.map((c) => [c.slug, c.name]));
+const showNotice = posts.some((p) => p.placeholder);
+---
+
+<Banner title={heading} image="blog" />
+{showNotice && <PlaceholderNotice kind="placeholder" />}
+<section class="section">
+  <div class="container">
+    {intro && <p>{intro}</p>}
+    <nav aria-label="Categorías del blog" class="blog-filter">
+      <ul>
+        <li>
+          <a href="/blog" class="chip" aria-current={activeCategory ? undefined : 'page'}>
+            Todas
+          </a>
+        </li>
+        {categories.map((c) => (
+          <li>
+            <a
+              href={categoryPath(c.slug)}
+              class="chip"
+              aria-current={activeCategory === c.slug ? 'page' : undefined}
+            >
+              {c.name} <span class="count">({c.count})</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <p class="rss">
+      <a href="/blog/rss.xml">Suscríbete por RSS</a>
+    </p>
+    {posts.length === 0 ? (
+      <p>Todavía no hay entradas.</p>
+    ) : (
+      <ul class="grid blog-grid">
+        {posts.map((p) => (
+          <li>
+            <article class="card post-card">
+              {p.cover && (
+                <img
+                  src={p.cover}
+                  alt={p.coverAlt}
+                  width={p.coverWidth}
+                  height={p.coverHeight}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <h2>
+                <a href={postPath(p.slug)}>{p.title}</a>
+              </h2>
+              <p class="meta">
+                <time datetime={p.date}>{formatDateEs(p.date)}</time> ·{' '}
+                <a href={categoryPath(p.category)}>{names.get(p.category) ?? p.category}</a>
+              </p>
+              <p>{p.excerpt}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</section>
+
+<style>
+  .blog-filter ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+    margin: var(--space-3) 0;
+  }
+  .chip {
+    display: inline-block;
+    padding: var(--space-1) var(--space-3);
+    border: 2px solid var(--color-heading);
+    border-radius: var(--radius);
+    color: var(--color-heading);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .chip:hover {
+    background: var(--color-surface);
+  }
+  .chip[aria-current='page'] {
+    background: var(--color-heading);
+    color: var(--color-primary-contrast);
+  }
+  .count {
+    font-size: var(--text-sm);
+  }
+  .post-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .post-card > :not(img) {
+    margin-inline: var(--space-4);
+  }
+  .post-card img {
+    margin-bottom: var(--space-3);
+  }
+  .post-card h2 {
+    font-size: var(--text-lg);
+    margin: var(--space-2) var(--space-4);
+    letter-spacing: 0.02em;
+  }
+  .post-card h2 a {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+  .post-card > p:last-child {
+    margin-bottom: var(--space-4);
+  }
+  .meta {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    margin: 0 0 var(--space-2);
+  }
+  .rss {
+    font-size: var(--text-sm);
+  }
+</style>

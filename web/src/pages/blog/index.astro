@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import BlogList from '../../components/BlogList.astro';
+import { loadBlog } from '../../lib/blog-content';
+import { visibleCategories } from '../../lib/blog';
+
+const { posts, categories } = await loadBlog();
+---
+
+<Base
+  title="Blog - Speedcubing Madrid"
+  description="Noticias, tutoriales y crónicas de competiciones de la Asociación Madrileña de Speedcubing."
+>
+  <BlogList
+    heading="Blog"
+    posts={posts}
+    categories={visibleCategories(categories, posts)}
+    allCategories={categories}
+  />
+</Base>

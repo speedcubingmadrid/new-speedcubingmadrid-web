@@ -1,0 +1,14 @@
+{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}
+
+{{ if is_minor }}{{ first_name }} ya es socio/a{{ else }}Ya eres socio/a{{ end }} de la Asociación Madrileña de Speedcubing. Hemos recibido el pago de {{ amount }}.
+
+La cuota cubre desde el {{ period_start }} hasta el {{ period_end }}.
+{{ if has_receipt }}
+Recibo: {{ receipt_url }}
+{{ end }}{{ if has_confirm_link }}
+Todavía no has confirmado tu correo. Hazlo con este enlace (caduca en 1 hora):
+{{ confirm_email_url }}
+{{ end }}
+Puedes ver el estado de la cuota y tus recibos en tu cuenta: {{ account_url }}
+
+¡Gracias por formar parte de la AMS!

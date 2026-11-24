@@ -1,0 +1,85 @@
+{
+  "slug": "speedcubing",
+  "title": "Speedcubing y la asociación",
+  "description": "Qué es el speedcubing, qué es la WCA, qué hace la Asociación Madrileña de Speedcubing y quiénes somos.",
+  "blocks": [
+    {
+      "type": "textImage",
+      "title": "¿Qué hacemos?",
+      "markdown": "La Asociación Madrileña de Speedcubing fue creada con el objetivo de promover el desarrollo de la práctica del speedcubing en la Comunidad de Madrid. Nuestra actividad se centra en organizar competiciones oficiales, talleres y actividades diversas centradas en el speedcubing.\n\nConsulta también la [lista de socios](/socios) y cómo [hacerte socio](/hazte-socio).",
+      "imagePosition": "left"
+    },
+    {
+      "type": "cards",
+      "title": "¿Qué ofrecemos?",
+      "items": [
+        {
+          "title": "Material",
+          "text": "Aportamos displays, cronómetros, tapacubos y el resto del material necesario para organizar una competición oficial de calidad."
+        },
+        {
+          "title": "Difusión",
+          "text": "Promovemos y damos difusión a los eventos y al speedcubing en general a través de nuestras redes sociales."
+        },
+        {
+          "title": "Respaldo",
+          "text": "Ayudamos a los organizadores y a la comunidad con el respaldo de una entidad jurídica."
+        }
+      ]
+    },
+    {
+      "type": "textImage",
+      "title": "¿Qué es el speedcubing?",
+      "markdown": "El speedcubing es la práctica de resolver el cubo de Rubik y sus variantes en el menor tiempo posible. Existen miles de rompecabezas derivados del famoso «cubo mágico» inventado por Ernő Rubik en 1974.\n\nLa WCA (World Cube Association) es el organismo responsable de regular las competiciones oficiales desde 2004. Esta asociación sin ánimo de lucro reconoce como oficiales 17 modalidades distintas. [Averigua más sobre la WCA y las competiciones oficiales](https://www.worldcubeassociation.org/).\n\nMás información para familias en la [guía para padres y madres](/guia-padres).",
+      "imagePosition": "right"
+    },
+    {
+      "type": "richText",
+      "markdown": "## World Cube Association\n\nLa **WCA** es la organización responsable de garantizar la oficialidad de los resultados de los campeonatos de speedcubing que se celebran por todo el mundo. Esta organización almacena en su base de datos todos los resultados que han sido aprobados como oficiales y en los que se ha asegurado que las condiciones en las que se han realizado son las exigidas por el reglamento de competición y el resto de normativas de la WCA. Para asegurar el cumplimiento de la normativa, la WCA tiene asignado el rol de Delegado WCA a personas distribuidas por todo el mundo, quienes se trasladan a los campeonatos y avalan que en ellos se cumplen todas las condiciones necesarias para calificar los resultados obtenidos como oficiales.\n\nEn lo que a la organización de las competiciones se refiere, la WCA deja en manos de terceros la gestión de estos eventos, quienes de manera voluntaria adquieren las responsabilidades que conlleva esta labor. Debido a que un campeonato oficial requiere de material específico, como los Stackmat, displays, cronómetros de mano o tapacubos, en numerosos países existen asociaciones que ayudan a estas personas a organizar las competiciones o a asumir la gestión de estos eventos. En Madrid, la asociación destinada a este propósito es la Asociación Madrileña de Speedcubing, que colabora en la organización de múltiples competiciones avaladas por la WCA."
+    },
+    { "type": "notice", "kind": "placeholder" },
+    {
+      "type": "team",
+      "title": "Junta directiva (nombres de ejemplo)",
+      "members": [
+        { "name": "Persona Ejemplo Uno", "role": "Presidencia" },
+        { "name": "Persona Ejemplo Dos", "role": "Vicepresidencia" },
+        { "name": "Persona Ejemplo Tres", "role": "Secretaría" },
+        { "name": "Persona Ejemplo Cuatro", "role": "Tesorería" },
+        { "name": "Persona Ejemplo Cinco", "role": "Vocal" },
+        { "name": "Persona Ejemplo Seis", "role": "Vocal" }
+      ]
+    },
+    {
+      "type": "team",
+      "title": "Equipo de Comunicación (nombres de ejemplo)",
+      "members": [
+        {
+          "name": "Persona Ejemplo Siete",
+          "role": "Líder",
+          "wcaId": "2000EJEM01"
+        },
+        { "name": "Persona Ejemplo Ocho", "role": "Miembro" },
+        { "name": "Persona Ejemplo Nueve", "role": "Miembro" }
+      ]
+    },
+    {
+      "type": "team",
+      "title": "Equipo de Software (nombres de ejemplo)",
+      "members": [
+        {
+          "name": "Persona Ejemplo Diez",
+          "role": "Líder",
+          "wcaId": "2000EJEM02"
+        },
+        { "name": "Persona Ejemplo Once", "role": "Miembro" }
+      ]
+    },
+    {
+      "type": "cta",
+      "title": "¿Te interesa ayudarnos?",
+      "text": "Como organización sin ánimo de lucro, la AMS funciona al 100 % con las aportaciones de socios y donaciones, que nos ayudan a crecer y a traer mejores competiciones a Madrid. Como socio tendrás un descuento mínimo del 15 % en las competiciones de la AMS, acceso al grupo de Telegram de socios y avisos por correo de las competiciones en Madrid.",
+      "primary": { "label": "¡Hazte socio!", "href": "/hazte-socio" }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'cards' }>;
+const { title, items } = Astro.props;
+---
+
+<section class="section cards-band">
+  <div class="container">
+    {title && <h2>{title}</h2>}
+    <ul class="grid">
+      {items.map((item) => (
+        <li class:list={['card', { 'card--link': item.href }]}>
+          {item.image && <img src={item.image.src} alt={item.image.alt} loading="lazy" />}
+          <h3>
+            {item.href ? (
+              <a href={item.href} data-unavailable={item.unavailable ? '' : undefined}>
+                {item.title}
+              </a>
+            ) : (
+              item.title
+            )}
+          </h3>
+          {item.text && <p>{item.text}</p>}
+          {item.href && (
+            <span class="card__more" aria-hidden="true">
+              Saber más
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,25 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'sponsors' }>;
+const { title, items } = Astro.props;
+---
+
+<section class="section">
+  <div class="container">
+    {title && <h2>{title}</h2>}
+    <ul class="grid">
+      {items.map((s) => (
+        <li class="card card--sponsor">
+          {s.logo && <img src={s.logo.src} alt={s.logo.alt} loading="lazy" />}
+          {s.href ? (
+            <a href={s.href} rel="noopener noreferrer">
+              {s.name}
+            </a>
+          ) : (
+            s.name
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

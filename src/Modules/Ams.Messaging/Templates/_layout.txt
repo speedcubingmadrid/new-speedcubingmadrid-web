@@ -1,0 +1,6 @@
+{{ body }}
+
+--
+Asociación Madrileña de Speedcubing
+{{ base_url }}
+Este correo se ha enviado desde la web de la AMS.

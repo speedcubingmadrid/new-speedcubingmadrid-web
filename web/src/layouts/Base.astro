@@ -1,0 +1,158 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/blocks.css';
+import '../styles/chrome.css';
+import SiteNav from '../components/SiteNav.tsx';
+import { DEFAULT_OG_IMAGE, friends, social } from '../lib/site';
+import SocialIcon from '../components/SocialIcon.astro';
+import { jsonLdScript } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string | undefined;
+  /** Personal / transactional pages: `noindex` and no referrer (tokens travel in URLs). */
+  noindex?: boolean;
+  /** Open Graph type: `website` by default, `article` for blog posts. */
+  ogType?: 'website' | 'article';
+  /** `YYYY-MM-DD`, emitted as `article:published_time` for articles. */
+  articlePublished?: string;
+  /** JSON-LD structured data (rendered as a non-executable data block). */
+  jsonLd?: Record<string, unknown>;
+}
+const {
+  title,
+  description = '',
+  ogImage,
+  noindex = false,
+  ogType = 'website',
+  articlePublished,
+  jsonLd,
+} = Astro.props;
+const staging = process.env.PUBLIC_MODE === 'staging';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImageUrl = new URL(ogImage || DEFAULT_OG_IMAGE, Astro.site).toString();
+
+const legal = [
+  { label: 'Aviso legal', href: '/legal/aviso-legal' },
+  { label: 'Privacidad', href: '/legal/privacidad' },
+  { label: 'Cookies', href: '/legal/cookies' },
+];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0076de" />
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical.toString()} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Blog - Speedcubing Madrid"
+      href="/blog/rss.xml"
+    />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical.toString()} />
+    <meta property="og:locale" content="es_ES" />
+    {articlePublished && <meta property="article:published_time" content={articlePublished} />}
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {(staging || noindex) && <meta name="robots" content="noindex" />}
+    {noindex && <meta name="referrer" content="no-referrer" />}
+    {jsonLd && <script type="application/ld+json" set:html={jsonLdScript(jsonLd)} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Saltar al contenido
+    </a>
+    {staging && (
+      <div class="staging-banner" role="status">
+        Web en pruebas
+      </div>
+    )}
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Inicio — Asociación Madrileña de Speedcubing">
+          <img
+            src="/brand/logo-208.png"
+            srcset="/brand/logo-208.png 1x, /brand/logo-512.png 2.5x"
+            width="88"
+            height="95"
+            alt=""
+          />
+        </a>
+        <SiteNav client:load currentPath={Astro.url.pathname} />
+      </div>
+    </header>
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <section class="partners" aria-labelledby="partners-title">
+          <h2 id="partners-title">Asociaciones amigas</h2>
+          <ul class="partners__list">
+            {friends.map((f) => (
+              <li>
+                <a class="partners__link" href={f.href} target="_blank" rel="noopener noreferrer">
+                  <img src={f.logo} width="64" height="64" alt={f.name} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div class="footer-cols">
+          <div>
+            <p class="muted-on-dark">&copy; Asociación Madrileña de Speedcubing</p>
+            <a href="#" class="footer-dona" data-unavailable>
+              Dona
+            </a>
+          </div>
+          <nav aria-label="Información legal">
+            <h2>Información</h2>
+            <ul>
+              {legal.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+              <li>
+                <a href="/contacto">Contáctanos</a>
+              </li>
+            </ul>
+          </nav>
+          <div>
+            <h2>Síguenos</h2>
+            <ul class="footer-social" aria-label="Redes sociales">
+              {social.map((s) => (
+                <li>
+                  <a href={s.href} rel="noopener noreferrer me" aria-label={s.name} title={s.name}>
+                    <SocialIcon name={s.name} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <script>
+      import { installToastLinks } from '../lib/client/toast';
+      installToastLinks();
+    </script>
+  </body>
+</html>

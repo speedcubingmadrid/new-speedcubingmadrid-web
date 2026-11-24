@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import ThankYou from '../../components/membership/ThankYou.tsx';
+
+const text = { title: 'Gracias' };
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <ThankYou client:load />
+    </div>
+  </section>
+</Base>

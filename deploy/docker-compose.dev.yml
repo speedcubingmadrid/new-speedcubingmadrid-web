@@ -1,0 +1,72 @@
+# Local development override. Usage:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml up --build
+# INFRA-REVIEW (IR-01): dev defaults only; not used on the server.
+services:
+  caddy:
+    image: ams-caddy:dev
+    build:
+      context: ..
+      dockerfile: deploy/docker/caddy.Dockerfile
+    environment:
+      SITE_ADDRESS: localhost
+      MODE: development
+
+  api:
+    image: ams-api:dev
+    build:
+      context: ..
+      dockerfile: deploy/docker/api.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # App:Mode only accepts Staging|Production (the .NET environment is a separate setting). Local = Staging:
+      # Stripe test keys only and the mail allow-list is active.
+      App__Mode: Staging
+      App__PublicBaseUrl: https://localhost
+      # All mail goes to Mailpit (http://localhost:8025); only these test domains pass the staging allow-list.
+      Mail__Transport: Smtp
+      Mail__SmtpHost: mailpit
+      Mail__SmtpPort: "1025"
+      Mail__AllowList: "@example.com,@example.org,@test.local"
+      # Contact form mails for the board go to a test address so they pass the allow-list and show up in Mailpit.
+      Contact__To: contacto@example.org
+      # Board daily membership summary (empty = skipped). A test address so it passes the allow-list.
+      Membership__BoardEmail: contacto@example.org
+      # Dev-only HMAC key so ALTCHA challenges survive API restarts (never use this value outside local dev).
+      Altcha__HmacKey: local-dev-only-altcha-key-not-a-secret
+      # local dev only: fake Stripe checkout and portal pages under /api/dev/stripe (refused when App__Mode=Production)
+      Stripe__Simulator: "true"
+      AdminAuth__DevLogin: "true" # local dev only: /api/dev/admin-login
+      # Weekly analytics summary mail (to Mailpit); the report is produced by deploy/scripts/analytics-report.sh (docs/technical/analytics.md).
+      Analytics__Enabled: "true"
+      Analytics__BoardEmail: contacto@example.org
+    volumes:
+      # Local stand-in for /opt/ams/status: write the sample heartbeat / report into <repo>/.local/status (git-ignored).
+      - ${STATUS_DIR:-../.local/status}:/data/status:ro
+
+  web:
+    image: ams-web:dev
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+    environment:
+      PUBLIC_MODE: development
+      PUBLIC_SITE_URL: https://localhost
+
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks: [internal]
+    mem_limit: 100m
+
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    profiles: ["tools"]
+    # Needs a Stripe TEST key in STRIPE_API_KEY. Forwards webhooks to the API.
+    command: listen --api-key ${STRIPE_API_KEY:-sk_test_xxx} --forward-to http://api:8080/webhooks/stripe
+    networks: [internal]

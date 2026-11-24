@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>No hemos podido cobrar la renovación de {{ if is_minor }}la cuota de {{ first_name }}{{ else }}tu cuota de socio{{ end }}. Stripe volverá a intentarlo en los próximos días, pero puedes evitar problemas actualizando la tarjeta ahora.</mj-text>
+    <mj-button href="{{ base_url }}/cuenta?tab=socio">Gestionar el pago</mj-button>
+    <mj-text>En la sección «Socio» de tu cuenta, pulsa «Gestionar pago». Si finalmente no se consigue cobrar, la cuota caducará.</mj-text>
+  </mj-column>
+</mj-section>

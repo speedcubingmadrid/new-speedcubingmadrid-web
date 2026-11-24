@@ -1,0 +1,7 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola,</mj-text>
+    <mj-text>Alguien ha pedido usar esta dirección como correo de acceso de una cuenta de AMS, pero ya está asociada a otra cuenta.</mj-text>
+    <mj-text>Si no has sido tú, no tienes que hacer nada.</mj-text>
+  </mj-column>
+</mj-section>

@@ -1,0 +1,7 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>Hemos cancelado la baja programada: {{ if is_minor }}la cuota de {{ first_name }}{{ else }}tu cuota de socio{{ end }} seguirá renovándose automáticamente.</mj-text>
+    <mj-text>Puedes ver el estado en <a href="{{ account_url }}">tu cuenta</a>.</mj-text>
+  </mj-column>
+</mj-section>

@@ -1,0 +1,5 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Se ha solicitado cambiar el correo de acceso de tu cuenta a otra dirección. El cambio solo se aplicará cuando se confirme desde la nueva dirección.
+
+Si no has sido tú, cambia tu contraseña en {{ reset_link }}.

@@ -1,0 +1,6 @@
+[
+  { "slug": "tutoriales", "name": "Tutoriales", "description": "Aprende a resolver cubos y puzzles." },
+  { "slug": "anuncios-ams", "name": "Anuncios AMS", "description": "Novedades de la asociación." },
+  { "slug": "competiciones", "name": "Competiciones", "description": "Crónicas y resultados." },
+  { "slug": "eventos", "name": "Eventos", "description": "Actividades y encuentros." }
+]

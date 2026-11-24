@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import ContactForm from '../components/ContactForm.tsx';
+import Banner from '../components/Banner.astro';
+
+// Cacheable: the page is static; the island posts to the API client-side.
+const text = {
+  title: 'Contacto',
+  description:
+    'Escríbenos: dudas sobre hacerte socio, la liga, las competiciones o cualquier otra cosa.',
+  intro:
+    'Para cualquier cuestión, comentario o sugerencia general relacionada con la AMS, contáctanos por el formulario o escríbenos directamente.',
+  emailLabel: 'Correo de contacto',
+  email: 'contacto@speedcubingmadrid.org',
+  faqTitle: 'Preguntas frecuentes',
+};
+// FAQ copy taken from the old WordPress site (D-057); the age answers follow the new statutes (they replace the
+// old "mayor de 14 años" answer).
+const faq = [
+  {
+    q: '¿Qué edad hay que tener para hacerse socio?',
+    a: 'Cualquier edad. Las personas menores de 18 años se hacen socias con los datos de su tutor o tutora legal.',
+  },
+  {
+    q: '¿Y si soy menor de 14 años?',
+    a: 'Tu tutor o tutora legal da los consentimientos en tu nombre. Los menores de 14 años no tienen derecho a voto en la asamblea.',
+  },
+  {
+    q: '¿Cuánto cuesta hacerse socio?',
+    a: 'La cuota es de 10 € al año. Con ella, además de apoyar a la comunidad, obtendrás beneficios como descuentos en competiciones oficiales y actividades exclusivas para socios.',
+  },
+  {
+    q: '¿Necesito ser socio para competir?',
+    a: 'No. Cualquier persona puede participar en las competiciones; los socios tienen descuento.',
+  },
+  {
+    q: '¿Quieres una competición de speedcubing en tu ciudad?',
+    a: 'Te animamos a organizarla tú mismo: nosotros te ayudamos. En el blog encontrarás mucha información y herramientas de utilidad. Si tienes ganas y crees tener un local dispuesto a colaborar, contacta con nosotros mediante el formulario de esta página y te ayudaremos a dar forma al proyecto. ¡Anímate!',
+  },
+  {
+    q: '¿Qué es la WCA?',
+    a: 'La WCA (World Cube Association) es el organismo mundial encargado de regular las competiciones de speedcubing. Puedes conocer más sobre ella en nuestro blog o en la web de la WCA: www.worldcubeassociation.org.',
+  },
+  {
+    q: '¿Cómo puedo participar en competiciones oficiales?',
+    a: 'En la página de Eventos verás las competiciones que se van a celebrar. Para inscribirte, solo tienes que pulsar en el enlace y seguir las instrucciones que aparecerán en la web de la WCA.',
+  },
+  {
+    q: '¿Cómo de rápido tengo que ser para poder competir?',
+    a: 'Cualquier persona puede competir en una competición oficial de speedcubing, no importa el tiempo que tardes.',
+  },
+  {
+    q: '¿Hay categorías para diferentes edades?',
+    a: 'Todos los eventos que regula la WCA son mixtos, es decir, no se hacen distinciones de sexo ni edad.',
+  },
+];
+---
+
+<Base title={text.title} description={text.description}>
+  <Banner title={text.title} image="contacto" />
+  <section class="section">
+    <div class="container">
+      <p>{text.intro}</p>
+      <p>
+        {text.emailLabel}: <a href={`mailto:${text.email}`}>{text.email}</a>
+      </p>
+      <ContactForm client:load />
+    </div>
+  </section>
+  <section class="section">
+    <div class="container faq">
+      <h2>{text.faqTitle}</h2>
+      {faq.map((item) => (
+        <details>
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</Base>

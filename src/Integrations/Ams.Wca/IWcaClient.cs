@@ -1,0 +1,19 @@
+namespace Ams.Wca;
+
+public interface IWcaClient
+{
+    /// <summary>All upcoming competitions of a country (every page), cancelled ones skipped.</summary>
+    Task<IReadOnlyList<WcaCompetition>> GetUpcomingCompetitionsAsync(
+        string countryIso2, DateOnly start, CancellationToken cancellationToken) =>
+        GetUpcomingCompetitionsAsync(countryIso2, start, includeCancelled: false, cancellationToken);
+
+    /// <summary>
+    /// All competitions of a country starting on or after <paramref name="start"/>. Order is not guaranteed.
+    /// Cancelled competitions (<c>cancelled_at</c> set) are returned only when <paramref name="includeCancelled"/>.
+    /// </summary>
+    Task<IReadOnlyList<WcaCompetition>> GetUpcomingCompetitionsAsync(
+        string countryIso2, DateOnly start, bool includeCancelled, CancellationToken cancellationToken);
+
+    /// <summary>One competition by WCA id, or null when it does not exist (404).</summary>
+    Task<WcaCompetition?> GetCompetitionAsync(string id, CancellationToken cancellationToken);
+}

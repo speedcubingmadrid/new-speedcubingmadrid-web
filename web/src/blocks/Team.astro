@@ -1,0 +1,30 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'team' }>;
+const { title, members } = Astro.props;
+---
+
+<section class="section">
+  <div class="container">
+    {title && <h2>{title}</h2>}
+    <ul class="grid">
+      {members.map((m) => (
+        <li class="card">
+          {m.photo && <img src={m.photo.src} alt={m.photo.alt} loading="lazy" />}
+          <h3>{m.name}</h3>
+          <p>{m.role}</p>
+          {m.wcaId && (
+            <p>
+              <a
+                href={`https://www.worldcubeassociation.org/persons/${m.wcaId}`}
+                rel="noopener noreferrer"
+              >
+                {m.wcaId}
+              </a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

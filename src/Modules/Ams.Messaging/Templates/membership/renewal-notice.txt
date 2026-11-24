@@ -1,0 +1,7 @@
+{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}
+
+{{ if auto_charge }}{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} termina el {{ period_end }} y se renovará automáticamente{{ if has_amount }} con un cargo de {{ amount }}{{ end }}, con la misma tarjeta.
+
+Si prefieres no renovar, puedes programar la baja o cambiar la tarjeta desde tu cuenta (botón «Gestionar pago»): {{ account_url }}{{ else }}{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} termina el {{ period_end }} y no se renovará sola.
+
+Si quieres seguir siendo socio/a{{ if has_amount }} (la cuota es de {{ amount }} al año){{ end }}, puedes renovarla aquí: {{ join_url }}{{ end }}

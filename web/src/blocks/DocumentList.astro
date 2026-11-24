@@ -1,0 +1,22 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'documentList' }>;
+const { title, items } = Astro.props;
+---
+
+<section class="section">
+  <div class="container">
+    {title && <h2>{title}</h2>}
+    <ul class="doc-list">
+      {items.map((d) => (
+        <li class="doc">
+          <a class="doc__link" href={d.href}>
+            {d.title}
+            {d.format && ` (${d.format})`}
+          </a>
+          {d.description && <p>{d.description}</p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

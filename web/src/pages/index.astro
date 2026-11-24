@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import PageRenderer from '../blocks/PageRenderer.astro';
+import { getPage } from '../lib/content';
+import { organizationJsonLd } from '../lib/seo';
+
+const page = await getPage('inicio');
+if (!page) return new Response('Not found', { status: 404 });
+---
+
+<Base
+  title={page.title}
+  description={page.description}
+  ogImage={page.ogImage}
+  jsonLd={organizationJsonLd(Astro.site?.toString() ?? 'http://localhost:4321')}
+>
+  <PageRenderer blocks={page.blocks} title={page.title} />
+</Base>

@@ -1,0 +1,75 @@
+#cloud-config
+# INFRA-REVIEW (IR-04): hardening defaults (ufw, fail2ban, swap, users, ssh). Never run on a real server.
+timezone: ${timezone}
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+  - ufw
+  - fail2ban
+  - ca-certificates
+  - curl
+  - gnupg
+  - age
+  - awscli
+
+users:
+  - name: deploy
+    groups: [docker]
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${deploy_ssh_public_key}
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-ams-hardening.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: /etc/sysctl.d/99-ams.conf
+    permissions: "0644"
+    content: |
+      vm.swappiness=10
+  - path: /etc/fail2ban/jail.d/ams.local
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled = true
+
+runcmd:
+  # Docker (official repository). Avoid the dollar-brace sequence in this template (Terraform interpolation).
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - [sh, -c, 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list']
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - systemctl enable --now docker
+  # 2 GB swap
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - [sh, -c, 'echo "/swapfile none swap sw 0 0" >> /etc/fstab']
+  - sysctl --system
+  # Firewall. 22 stays allowed in ufw so a temporary Lightsail firewall rule can work (Q-004);
+  # the Lightsail firewall (Terraform) keeps it closed from the outside.
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  # Directories
+  - mkdir -p /opt/ams/deploy /opt/ams/data /opt/ams/keys /opt/ams/backups
+  - chown -R deploy:deploy /opt/ams
+  - chmod 700 /opt/ams/keys
+  - systemctl restart ssh
+  - systemctl enable --now fail2ban

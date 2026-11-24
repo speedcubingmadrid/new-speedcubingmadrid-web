@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import CompleteProfile from '../../components/account/CompleteProfile.tsx';
+
+const text = {
+  title: 'Completar perfil',
+  intro: 'Te faltan algunos datos. Complétalos paso a paso.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <CompleteProfile client:load />
+    </div>
+  </section>
+</Base>

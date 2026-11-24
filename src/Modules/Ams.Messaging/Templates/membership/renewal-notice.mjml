@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    {{ if auto_charge }}<mj-text>{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} termina el {{ period_end }} y se renovará automáticamente{{ if has_amount }} con un cargo de {{ amount }}{{ end }}, con la misma tarjeta.</mj-text>
+    <mj-text>Si prefieres no renovar, puedes programar la baja o cambiar la tarjeta desde <a href="{{ account_url }}">tu cuenta</a> (botón «Gestionar pago»).</mj-text>{{ else }}<mj-text>{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} termina el {{ period_end }} y no se renovará sola.</mj-text>
+    <mj-text>Si quieres seguir siendo socio/a{{ if has_amount }} (la cuota es de {{ amount }} al año){{ end }}, puedes renovarla con este botón:</mj-text>
+    <mj-button href="{{ join_url }}">Renovar la cuota</mj-button>{{ end }}
+  </mj-column>
+</mj-section>

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Weekly cookieless analytics: a pinned GoAccess container reads the Caddy access logs (IP already masked by Caddy) and
+# writes report.html + summary.json to $STATUS_DIR/analytics. The API job `analytics-report` mails the summary.
+# INFRA-REVIEW (IR-08): UNTESTED on the real server. Verify the image pin (digest), the log volume name, the timer hour
+# and that the status directory is readable by the API container (uid 1654).
+#
+# Environment (from /opt/ams/deploy/.env or the systemd unit):
+#   STATUS_DIR        host directory shared (read-only) with the API container (default /opt/ams/status)
+#   LOG_VOLUME        docker volume holding the Caddy logs (default ams_caddy_logs: compose project "ams" + volume "caddy_logs")
+#   GOACCESS_IMAGE    pinned GoAccess image (default allinurl/goaccess:1.9.4)
+set -euo pipefail
+
+STATUS_DIR="${STATUS_DIR:-/opt/ams/status}"
+LOG_VOLUME="${LOG_VOLUME:-ams_caddy_logs}"
+GOACCESS_IMAGE="${GOACCESS_IMAGE:-allinurl/goaccess:1.9.4}"
+OUT_DIR="$STATUS_DIR/analytics"
+
+mkdir -p "$OUT_DIR"
+# The API container runs as another uid: the files must be world-readable (nothing personal in them: masked IPs, no queries).
+chmod 755 "$STATUS_DIR" "$OUT_DIR"
+
+tmp="$(mktemp -d "$OUT_DIR/.tmp.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+chmod 755 "$tmp"
+
+echo "[analytics] running GoAccess over the Caddy logs"
+# The container runs as root (the Caddy log files are root-only) and makes the outputs world-readable itself.
+# access*.log = the live file plus the rotated ones (Caddy keeps 5 x 10 MB, see deploy/Caddyfile).
+# --no-query-string: URLs without query (tokens never reach a report). --ignore-crawlers: bots out of the numbers.
+docker run --rm \
+  -v "$LOG_VOLUME:/logs:ro" \
+  -v "$tmp:/out" \
+  --entrypoint sh \
+  "$GOACCESS_IMAGE" \
+  -c 'goaccess /logs/access*.log --log-format=CADDY --no-query-string --ignore-crawlers --no-progress -o /out/report.html -o /out/summary.json && chmod 644 /out/report.html /out/summary.json'
+
+# Rename last, summary after the report: the API job reads summary.json, so the report is already in place by then.
+mv -f "$tmp/report.html" "$OUT_DIR/report.html"
+mv -f "$tmp/summary.json" "$OUT_DIR/summary.json"
+echo "[analytics] done: $OUT_DIR/report.html"

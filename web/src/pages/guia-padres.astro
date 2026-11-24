@@ -1,0 +1,237 @@
+---
+import Base from '../layouts/Base.astro';
+import PlaceholderNotice from '../components/PlaceholderNotice.astro';
+import { loadGuide, publicFileExists } from '../lib/guide-content';
+import { renderFragment } from '../lib/guide';
+
+// Content: content/guia-padres.md (`##` = block, `###` = question). See docs/functional/parents-guide.md.
+const guide = await loadGuide();
+// The PDF link is only offered when the file is actually served (never a silent 404).
+const pdfAvailable = guide.pdf ? publicFileExists(guide.pdf) : false;
+
+const text = {
+  credit: "Traducción y adaptación del Parents' Guide de la UK Cube Association, con su permiso.",
+  tocLabel: 'Índice de la guía',
+  tocTitle: 'Índice',
+  pdfLink: 'Descargar la guía en PDF',
+  pdfSoon: 'PDF disponible próximamente',
+  copy: 'Copiar enlace',
+  copied: 'Enlace copiado',
+};
+---
+
+<Base title={`${guide.title} - Speedcubing Madrid`} description={guide.description}>
+  {guide.placeholder && <PlaceholderNotice kind="placeholder" />}
+  <section class="section">
+    <div class="container guide">
+      <h1>{guide.title}</h1>
+      {guide.introMarkdown && <div class="prose" set:html={renderFragment(guide.introMarkdown)} />}
+      <p class="credit">{text.credit}</p>
+      <p class="pdf">
+        {pdfAvailable && guide.pdf ? (
+          <a class="btn btn--secondary" href={guide.pdf}>
+            {text.pdfLink}
+          </a>
+        ) : (
+          <span class="pdf-soon">{text.pdfSoon}</span>
+        )}
+      </p>
+
+      <nav class="toc card" aria-labelledby="guide-toc-title">
+        <h2 id="guide-toc-title">{text.tocTitle}</h2>
+        <ol>
+          {guide.blocks.map((block) => (
+            <li>
+              <a href={`#${block.id}`}>{block.title}</a>
+              {block.questions.length > 0 && (
+                <ul>
+                  {block.questions.map((q) => (
+                    <li>
+                      <a href={`#${q.id}`} data-guide-link>
+                        {q.question}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      {guide.blocks.map((block) => (
+        <section class="block" aria-labelledby={block.id}>
+          <h2 id={block.id}>{block.title}</h2>
+          {block.introMarkdown && (
+            <div class="prose" set:html={renderFragment(block.introMarkdown)} />
+          )}
+          {block.questions.map((q) => (
+            <details class="card qa" id={q.id}>
+              <summary>
+                <h3>{q.question}</h3>
+              </summary>
+              <div class="prose" set:html={renderFragment(q.answerMarkdown)} />
+              <p class="qa-actions">
+                <button
+                  type="button"
+                  class="copy-link"
+                  data-copy-id={q.id}
+                  aria-label={`${text.copy}: ${q.question}`}
+                  hidden
+                >
+                  {text.copy}
+                </button>
+              </p>
+            </details>
+          ))}
+        </section>
+      ))}
+      <p class="sr-only" role="status" id="guide-status" data-copied-text={text.copied}></p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Progressive enhancement: without JS every question is a native <details> and the TOC links
+  // jump to the anchors; with JS deep links open the target and "copy link" buttons appear.
+  function openFromHash(scroll: boolean): void {
+    const raw = location.hash.slice(1);
+    if (!raw) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(raw);
+    } catch {
+      return;
+    }
+    const target = document.getElementById(id);
+    if (target instanceof HTMLDetailsElement) {
+      target.open = true;
+      if (scroll) {
+        target.scrollIntoView({ block: 'start' });
+        target.querySelector('summary')?.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  async function copy(url: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = url;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        // Fallback for browsers without the async clipboard API (execCommand is deprecated but universal).
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        area.remove();
+      }
+    }
+  }
+
+  const status = document.getElementById('guide-status');
+  const message = status?.dataset.copiedText ?? '';
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-copy-id]').forEach((button) => {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const url = `${location.origin}${location.pathname}#${button.dataset.copyId ?? ''}`;
+      if ((await copy(url)) && status) {
+        status.textContent = '';
+        // Re-set on the next tick so repeated copies are announced again.
+        setTimeout(() => {
+          status.textContent = message;
+        }, 50);
+      }
+    });
+  });
+
+  // Clicking a TOC link for the hash that is already in the URL does not fire `hashchange`.
+  document.querySelectorAll<HTMLAnchorElement>('a[data-guide-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      setTimeout(() => openFromHash(true), 0);
+    });
+  });
+  window.addEventListener('hashchange', () => openFromHash(true));
+  openFromHash(true);
+</script>
+
+<style>
+  .guide {
+    max-width: 52rem;
+  }
+  .credit {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  .pdf-soon {
+    display: inline-block;
+    padding: var(--space-2) var(--space-3);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-muted);
+  }
+  .toc {
+    margin-block: var(--space-4);
+  }
+  .toc h2 {
+    margin-top: 0;
+    font-size: var(--text-lg);
+  }
+  .toc ul {
+    font-size: var(--text-sm);
+  }
+  .block {
+    margin-top: var(--space-5);
+    scroll-margin-top: var(--space-4);
+  }
+  .qa {
+    margin-bottom: var(--space-2);
+    scroll-margin-top: var(--space-4);
+  }
+  .qa summary {
+    cursor: pointer;
+    list-style-position: outside;
+  }
+  .qa summary h3 {
+    display: inline;
+    font-size: var(--text-base);
+    font-weight: 600;
+    margin: 0;
+  }
+  .qa summary:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 4px;
+  }
+  .qa:target {
+    border-color: var(--color-primary);
+  }
+  .qa-actions {
+    margin: var(--space-2) 0 0;
+  }
+  .copy-link {
+    font: inherit;
+    font-size: var(--text-sm);
+    background: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

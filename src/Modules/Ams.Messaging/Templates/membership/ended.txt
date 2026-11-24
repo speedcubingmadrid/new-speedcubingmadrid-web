@@ -1,0 +1,5 @@
+{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}
+
+{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} terminó el {{ end_date }}. Gracias por haber formado parte de la AMS.
+
+Cuando quieras volver, puedes hacerlo aquí: {{ join_url }}

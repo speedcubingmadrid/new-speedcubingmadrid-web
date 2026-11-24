@@ -1,0 +1,7 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>Hemos programado la baja de {{ if is_minor }}la cuota de {{ first_name }}{{ else }}tu cuota de socio{{ end }}. No se volverá a cobrar{{ if has_end_date }} y seguirá activa hasta el {{ end_date }}{{ end }}.</mj-text>
+    <mj-text>Si ha sido un error, puedes deshacerlo antes de esa fecha desde «Gestionar pago» en <a href="{{ account_url }}">tu cuenta</a>.</mj-text>
+  </mj-column>
+</mj-section>

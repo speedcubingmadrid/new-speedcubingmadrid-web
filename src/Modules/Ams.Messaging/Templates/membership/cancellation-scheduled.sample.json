@@ -1,0 +1,9 @@
+{
+  "first_name": "Ana",
+  "is_minor": false,
+  "account_url": "https://localhost/cuenta?tab=socio",
+  "join_url": "https://localhost/hazte-socio",
+  "checkout_url": "https://localhost/hazte-socio?step=pago",
+  "has_end_date": true,
+  "end_date": "20 de noviembre de 2027"
+}

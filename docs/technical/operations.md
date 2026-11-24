@@ -1,0 +1,81 @@
+# Operations
+
+> **Status: the scripts below are defaults and have NOT been tested on real infrastructure** (INFRA-REVIEW IR-05). The local restore drill (M6.5) is recorded at the end of this file; the server drill is pending.
+
+## Database backup
+
+`deploy/scripts/backup-db.sh`, run nightly at 04:00 (Europe/Madrid) by `deploy/systemd/ams-backup.timer` / `.service`:
+
+1. `pg_dump -Fc` through `docker compose exec db`, encrypted with `age` (public recipient `AGE_RECIPIENT`).
+2. The Data Protection key ring (`/opt/ams/keys`) is archived and encrypted separately. Losing it makes encrypted fields unreadable.
+3. Both files are uploaded to the bucket under `backups/`.
+4. Local and remote files older than 30 days are pruned.
+5. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (`STATUS_DIR`, default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success (INFRA-REVIEW IR-05: keep the script `STATUS_DIR` and the compose mount in sync; create the directory on the server, cloud-init does not).
+
+Required environment: `AGE_RECIPIENT`, `BUCKET_NAME`, AWS access key variables, optionally `COMPOSE_FILE`, `BACKUP_DIR`, `KEYS_DIR`, `STATUS_DIR`. The age private key is kept offline by two board members.
+
+Install on the server:
+
+```bash
+sudo cp deploy/systemd/ams-backup.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ams-backup.timer
+```
+
+### Heartbeat locally
+
+The dev compose mounts `<repo>/.local/status` (git-ignored) instead. Write a sample heartbeat and read it through the API (needs a signed-in board admin, e.g. the dev login):
+
+```bash
+mkdir -p .local/status && date -u +%FT%TZ > .local/status/backup-last-success
+# sign in at https://localhost/api/dev/admin-login (role board), then:
+curl -k -b <cookie-jar> https://localhost/api/admin/system   # "backupLastSuccess": "...", "backupConfigured": true
+```
+
+Or open the "Sistema" page of the panel. The parsing (`AdminSystemEndpoints.ReadHeartbeat`) is covered by `HostFilesTests`.
+
+## Weekly analytics report
+
+`deploy/scripts/analytics-report.sh` + `deploy/systemd/ams-analytics.{service,timer}` (Mondays 07:00 Madrid) build the GoAccess report from the Caddy access log into `$STATUS_DIR/analytics`; the API job `analytics-report` (Mondays 09:00) mails the summary when `Analytics__Enabled=true`. Install like the backup timer (`sudo cp deploy/systemd/ams-analytics.* /etc/systemd/system/`, `systemctl enable --now ams-analytics.timer`). Untested on the server (INFRA-REVIEW IR-08). Everything about it: [analytics.md](analytics.md).
+
+## Restore
+
+```bash
+deploy/scripts/restore-db.sh <db-backup.dump.age> <age-identity-file>
+```
+
+Asks for confirmation (type the database name), stops the API, runs `pg_restore --clean --if-exists`, starts the API. Restore the key ring from `keys-*.tar.age` separately if needed.
+
+## Alerts
+
+- `deploy/scripts/disk-alert.sh`: exits non-zero when `/` is above 75 % (stub, no notification channel yet).
+- CPU / status-check alarms: see `infra/terraform/alarms.tf` (provider support unverified, Q-005).
+- Memory above 80 %: planned `MemoryWatchdog` in the API.
+- Lightsail automatic snapshots: daily, 7 days (to enable manually).
+
+## Restore drill (local, M6.5)
+
+Done on 2026-11-21 on the developer machine against the running local stack, to prove the procedure and the key-ring dependency. **Not** the server drill: `age` was not installed on this machine, so the encryption layer, the bucket download and `restore-db.sh` itself (which is tied to the compose `db` service) were not exercised. The same `pg_restore` flags as the script were used.
+
+| Step | What was run | Time |
+| --- | --- | --- |
+| 1. Dump (read-only) | `docker exec ams-db-1 pg_dump -U ams -d ams -Fc > db.dump` (the command in `backup-db.sh` minus `age`); 144 KB, 14 members, 16 accounts | 0.3 s |
+| 2. Key ring | `docker cp ams-api-1:/keys/dataprotection/. <scratch>/keys/` (the `ams_keys` volume; one key file) | under 1 s |
+| 3. Throwaway server | `docker run --rm --name ams-drill-pg -e POSTGRES_USER=ams -e POSTGRES_PASSWORD=<throwaway> -e POSTGRES_DB=ams -p 127.0.0.1:55432:5432 postgres:17` | about 6 s to be really ready |
+| 4. Restore | `docker exec -i ams-drill-pg pg_restore -U ams -d ams --clean --if-exists --no-owner < db.dump` | 0.9 s |
+| 5. Check data | row counts in the restored DB equal the source (`membership.members` 14, `identity.accounts` 16) | instant |
+| 6. Decrypt | small throwaway console program (not in the repo): `DataProtectionProvider.Create(<keys copy>, SetApplicationName("Ams"))` and the real purposes `Ams.Membership.members.{nif,phone,guardian_*}`, `Ams.Membership.payments.payer_nif`, `Ams.Identity.credentials.totp_secret` | 1 s |
+
+Result: all 22 encrypted values found in the restored copy decrypted (0 failures; a NIF has the expected shape). Negative control: the same cipher text with an empty key ring is refused (`CryptographicException`), so the key ring is the only thing that matters and the dump alone is useless. The CI-level guard of the same property is `EncryptedConvertersTests.A_restored_key_ring_decrypts_old_data_and_a_fresh_one_does_not`. The throwaway container, the dump and the key copy were deleted afterwards.
+
+Lessons:
+
+- `pg_isready` returns true while the image's init server is still up; the first `pg_restore` right after it failed with "server closed the connection". Wait for the second "ready to accept connections" line in the logs (or retry). This only affects a freshly created empty container, not the production restore into the existing `db` service.
+- `restore-db.sh` restores into the live `db` service and stops the API first. For drills on the server use a second database or a throwaway container as above, never the live one.
+- Application name is part of the key: the ring only decrypts when the app name is `Ams` (set in `HostComposition`). A different name fails.
+
+Still to do on the real server (needs Q-004 / U-02 / U-05):
+
+- Run `backup-db.sh` for real: `age` installed, `AGE_RECIPIENT` set, bucket key, retention, heartbeat file visible in Sistema.
+- Download the latest `db-*.dump.age` and `keys-*.tar.age` from the bucket, decrypt with the offline identity held by two board members, restore into a scratch DB and repeat steps 5 and 6 with the restored key ring; record the time.
+- Confirm an off-host copy exists (bucket lives in the same Lightsail account; decide on a second copy, INFRA-REVIEW IR-05).
+- Re-run the drill every quarter and after any change to the key ring location or the app name.

@@ -1,0 +1,54 @@
+# OWASP ZAP baseline (passive scan) against a deployed environment. Manual only: there is no staging target yet.
+# Once the staging deploy workflow exists, call this workflow from it (workflow_call) with the staging URL.
+# Only scan hosts you own: the target must be https:// and match the repository variable ZAP_ALLOWED_HOSTS
+# (comma-separated host names, e.g. staging.example.org).
+name: ZAP baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Base URL to scan (https://, a host listed in ZAP_ALLOWED_HOSTS)"
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the target
+        env:
+          TARGET: ${{ inputs.target }}
+          ALLOWED: ${{ vars.ZAP_ALLOWED_HOSTS }}
+        run: |
+          case "$TARGET" in https://*) ;; *) echo "::error::target must start with https://"; exit 1;; esac
+          host=$(printf '%s' "$TARGET" | sed -E 's|^https://([^/:]+).*|\1|')
+          printf '%s' "$ALLOWED" | tr ',' '\n' | grep -qxF "$host" || { echo "::error::$host is not in ZAP_ALLOWED_HOSTS"; exit 1; }
+      - name: ZAP baseline scan
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          mkdir -p zap && chmod 777 zap
+          # -I: warnings do not fail the run; the gate below fails on High alerts only. Pin the image tag/digest (INFRA-REVIEW).
+          docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$TARGET" -I -J report.json -r report.html
+      - name: Fail on High alerts
+        run: |
+          high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' zap/report.json)
+          echo "High alerts: $high"
+          [ "$high" -eq 0 ]
+      - uses: actions/upload-artifact@v4 # TODO pin SHA
+        if: always()
+        with:
+          name: zap-report
+          path: zap/report.*
+          retention-days: 30

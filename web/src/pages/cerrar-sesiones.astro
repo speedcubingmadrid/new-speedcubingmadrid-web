@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import CloseSessions from '../components/auth/CloseSessions.tsx';
+
+// GET only renders the confirmation button; the sessions are closed by the POST the button sends.
+const token = Astro.url.searchParams.get('token') ?? '';
+const text = { title: 'Cerrar todas las sesiones' };
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <CloseSessions client:load token={token} />
+    </div>
+  </section>
+</Base>

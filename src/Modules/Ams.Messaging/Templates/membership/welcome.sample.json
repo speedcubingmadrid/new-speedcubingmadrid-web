@@ -1,0 +1,14 @@
+{
+  "first_name": "Ana",
+  "is_minor": false,
+  "account_url": "https://localhost/cuenta?tab=socio",
+  "join_url": "https://localhost/hazte-socio",
+  "checkout_url": "https://localhost/hazte-socio?step=pago",
+  "amount": "10,00 €",
+  "period_start": "20 de noviembre de 2026",
+  "period_end": "20 de noviembre de 2027",
+  "has_receipt": true,
+  "receipt_url": "https://pay.stripe.test/receipts/abc",
+  "has_confirm_link": true,
+  "confirm_email_url": "https://localhost/confirmar-correo?token=abc"
+}

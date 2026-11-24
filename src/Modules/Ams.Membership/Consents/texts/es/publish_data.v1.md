@@ -1,0 +1,3 @@
+> **BORRADOR — pendiente de texto legal (U-11).** Este texto es provisional y no tiene validez jurídica.
+
+Consiento que mi nombre y apellidos, mi WCA ID (si lo tengo) y las fechas de mi cuota (desde y hasta cuándo soy socio o socia) aparezcan en el listado público de socios de la web de la AMS. Nunca se publican mi fecha de nacimiento, correo, teléfono ni NIF. Solo aparecen las personas socias de 14 años o más; si soy menor de 14 años no aparezco aunque lo consienta mi tutor o tutora. Es opcional y puedo retirar este consentimiento en cualquier momento desde «Mi cuenta», pestaña «Consentimientos»; dejaré de aparecer en el listado en cuanto se actualice (hasta una hora).

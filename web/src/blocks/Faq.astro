@@ -1,0 +1,18 @@
+---
+import type { Block } from './schemas';
+import { renderMarkdown } from '../lib/markdown';
+type Props = Extract<Block, { type: 'faq' }>;
+const { title, items } = Astro.props;
+---
+
+<section class="section">
+  <div class="container faq">
+    {title && <h2>{title}</h2>}
+    {items.map((item) => (
+      <details>
+        <summary>{item.question}</summary>
+        <div class="prose" set:html={renderMarkdown(item.answerMarkdown)} />
+      </details>
+    ))}
+  </div>
+</section>

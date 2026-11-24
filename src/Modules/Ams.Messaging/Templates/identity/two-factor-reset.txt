@@ -1,0 +1,8 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+La junta ha desactivado la verificación en dos pasos de tu cuenta a petición tuya. Se han cerrado todas las sesiones abiertas y ya puedes entrar con tu correo y tu contraseña. Si quieres, vuelve a activarla desde Mi cuenta, en Acceso.
+
+Si no lo has pedido tú, escribe cuanto antes a contacto@speedcubingmadrid.org.
+
+¿No has sido tú? Cierra todas las sesiones de tu cuenta: {{ close_sessions_link }}
+(El enlace caduca en 24 horas y pide confirmación.)

@@ -1,0 +1,269 @@
+/* Form and account-page styles (uses tokens.css). Look: grey box with a dark border like the old contact form. Works from 360 px. */
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+  padding: var(--space-4);
+  border: 2px solid var(--color-heading);
+  border-radius: var(--radius);
+  background: var(--color-field-bg);
+}
+@media (max-width: 30rem) {
+  .form {
+    padding: var(--space-3);
+  }
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+.field > label,
+.field__label {
+  color: var(--color-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.field input:not([type='checkbox']),
+.field select,
+.field textarea {
+  width: 100%;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 0;
+  border-color: var(--color-primary);
+}
+.field textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  border-width: 2px;
+}
+.field__hint,
+.field__counter {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+.field__error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+}
+.field--check {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: var(--space-2);
+}
+.field--check input {
+  margin-top: 0.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.field--check .field__hint,
+.field--check .field__error {
+  grid-column: 2;
+}
+.form button[disabled],
+.btn-button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.alert {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-primary);
+  background: var(--color-tint);
+  color: var(--color-heading);
+  max-width: 40rem;
+}
+.alert--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+.alert--success {
+  border-color: var(--color-success);
+  color: var(--color-success);
+  background: var(--color-success-bg);
+}
+.altcha {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+}
+.altcha p {
+  margin: 0;
+}
+.form-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+.tabs [role='tab'] {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-heading);
+}
+.tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.account-section {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.account-section > h2 {
+  margin: 0;
+}
+.readonly-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.readonly-list dt {
+  font-weight: 600;
+}
+.readonly-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.session-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.session-list li {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.consent {
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-orange);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  background: var(--color-surface);
+}
+.consent .prose {
+  font-size: var(--text-sm);
+  max-height: 14rem;
+  overflow: auto;
+}
+@media (max-width: 30rem) {
+  .readonly-list {
+    grid-template-columns: 1fr;
+  }
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+.steps [aria-current='step'] {
+  font-weight: 700;
+  color: var(--color-heading);
+  border-bottom: 3px solid var(--color-primary);
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.profile-alert {
+  margin-bottom: var(--space-4);
+}
+.profile-alert ul {
+  margin: var(--space-2) 0;
+}
+.confirm-dialog {
+  max-width: 32rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.confirm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Two-step verification (account > Acceso) */
+.totp-qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid var(--color-border, #ccc);
+}
+
+.totp-secret {
+  display: inline-block;
+  padding: 0.4rem 0.6rem;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.4rem 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+}
+
+/* Links inside the grey form box use the darker link colour (AA on the box background). */
+.form a,
+.consent a {
+  color: var(--color-link-hover);
+}

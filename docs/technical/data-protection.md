@@ -1,0 +1,113 @@
+# Data protection
+
+What personal data the system holds, how it is protected, how a person gets a copy ("Mis datos"), how erasure and retention work, and which legal questions are still open. Code: `src/Modules/Ams.Membership/Privacy/`, `src/Modules/Ams.Identity/Privacy/`, `src/Modules/Ams.Messaging/Application/MessagingApi.cs`, `src/Integrations/Ams.Pdf/`. Public texts drafted from this page: [legal texts](../functional/legal.md). Related: [data-model](data-model.md), [auditing and logging](auditing-and-logging.md), [payments fiscal data](payments-fiscal-data.md), [membership admin](membership-admin.md), [security](security.md).
+
+## Principles
+
+- **Minimise**: optional data is optional (NIF and phone for adults), mail content is blanked after delivery, IPs are never stored raw (SHA-256 hash only).
+- **Encrypt what identifies**: field-level encryption (ASP.NET Data Protection, one purpose per column) for NIF, phone, birth date, guardian data, payer NIF, TOTP secret and the e-mail log; the key ring lives **outside the database** (`DataProtection:KeysPath`, volume `ams_keys`, backed up separately, see [operations](operations.md)). Encrypted columns cannot be filtered in SQL (Q-002), so age rules run in memory.
+- **No sensitive value in logs**: `[Sensitive]` properties are masked by the Serilog policy, messages carry ids and counts only. An integration test runs the data flows with every log level on and asserts that none of the test values appears (see below).
+- **Audit without values**: audit rows keep field names, reasons and counts, never the values (see [auditing and logging](auditing-and-logging.md)); append-only by database trigger.
+
+## Data inventory
+
+| Table | Personal data | Sensitivity | At rest | Retention | Export | Erasure |
+| --- | --- | --- | --- | --- | --- | --- |
+| `identity.accounts` | first/last name, username, contact e-mail, WCA id, country, avatar, **birth date** | high (birth date, minors) | birth date encrypted | until erasure; ex-members 5 y after last period | yes | anonymised (`erased.<hex>`, "Cuenta eliminada", rest null), row kept, `deleted_at` set |
+| `identity.credentials` | login e-mail, password hash, security stamp, **TOTP secret** | high | TOTP encrypted, password hashed (PBKDF2-SHA512, 210 000) | until erasure | login e-mail and flags only (no secrets) | deleted |
+| `identity.sessions`, `known_devices` | IP hash, user agent, device id | medium | hashed IP | sessions idle 31 days are not listed; deleted with the account | created/seen/user agent | deleted |
+| `identity.email_tokens` | token hash, new e-mail | medium | token SHA-256 | expire in 1 h, 24 h | no | deleted |
+| `identity.external_logins`, `account_roles`, `guardianships` | WCA link, web roles, guardian links | low | plain | until erasure | yes | deleted |
+| `membership.members` | **NIF, phone, guardian name/NIF/e-mail/phone**, Stripe customer id, level, source | high (minors, tutors) | NIF, phone, guardian data encrypted | until erasure | yes (incl. guardian data) | row deleted |
+| `membership.consents` | type, answer, text version, date, who answered, guardian flag, IP hash | medium | IP hashed | kept as proof of lawful processing; IP hash nulled on erasure | yes (also those given for others) | kept, `ip_hash` nulled |
+| `membership.membership_periods`, `subscriptions` | dates, Stripe ids, board end reason | low | plain | kept (no personal data besides the free-text reason) | yes | `end_reason` nulled |
+| `membership.payments` | amounts, receipt number/URL, Stripe ids, **payer name, payer NIF** | high (fiscal) | payer NIF encrypted | fiscal retention, see open questions | yes | **kept**; payer name, payer NIF and receipt URL nulled |
+| `membership.stripe_events` | raw webhook body (names, e-mails) | medium | plain jsonb | archive only | no | payloads of the person's customer/account blanked to `{}` |
+| `membership.deletion_requests` | reason (free text), handler e-mail | medium | reason encrypted | kept as proof of accountability | yes | reason nulled |
+| `membership.retention_notices` | account id + date (warning sent, erased marker) | low | plain | kept | no | kept |
+| `messaging.email_log` | recipients, subject, reply-to, template model | high while queued | all four encrypted | content blanked after delivery; rows older than 90 days blanked (rule to confirm) | metadata only (template, category, status, dates) | blanked, queued mails skipped |
+| `audit.audit_log` | actor id and e-mail (board), IP, user agent, field names/reasons | medium | plain, append-only | kept (security and accountability) | not exported | kept |
+| member documents (files) | none personal by design (board uploads) | low | volume | n/a | no | n/a |
+| Hangfire (`hangfire.*`) | job arguments are ids only | low | plain | Hangfire defaults | no | n/a |
+
+The public list (`GET /api/members/public`) shows first name, last name, WCA id and the dates of the period of people who are active, **14 or older**, and have the `publish_data` consent granted; never birth dates, e-mail or NIF; people without a known birth date are never shown ([public list](../functional/public-members-list.md)).
+
+## Access by role
+
+- **Content editors** reach no member data: every `/api/admin/**` endpoint except the four panel-session ones (`/me`, `/csrf`, `/logout`, `/reauth`) requires the `board` policy. `AdminDataAccessTests` reads the routing table of the running host and asserts this for every endpoint (so a new endpoint is checked automatically) and calls each one as a content editor (403) and anonymously (401).
+- **Sensitive reads** (reveal NIF/phone/guardian/birth date) and **exports** need `recent_auth` (sign-in younger than 15 min, 403 `reauth_required` otherwise), a reason of 3-200 characters, and write `sensitive.view` / `members.exported` audit rows (columns and filters, never values). Exports leave the sensitive columns off by default and carry metadata (who, when, filters).
+- **Consents** are separate per purpose, dated, versioned (text version), record who pressed the button, and are answered by the guardian below 14 (`given_by_guardian`). They are an append-only history.
+
+## "Mis datos": export
+
+`GET /api/me/export` (signed-in member, never acting-as; 5 per hour per account, `privacy-export` limiter, `Privacy:ExportPerHour`) answers the account's own data only:
+
+- JSON (default, `Content-Disposition: attachment`, `no-store`): `schemaVersion`, `generatedAt`, `identity` (account, login flags, roles, sessions summary, known devices, external logins, guardianships), `membership` (profile with NIF/phone, **guardian data**, consents history, consents given for others, periods, subscriptions, payments with payer data, payments made for others), `emails` (template, category, status, dates; no address, subject or body), `deletionRequests`.
+- `?format=pdf`: the same JSON rendered as a PDF (`IStructuredPdfRenderer`, Spanish labels in `PersonalDataPdf`).
+- Not exported: password hash, TOTP secret, tokens, IP hashes, other people's data, the raw audit log.
+- Every export writes `account.data_exported` (format only).
+- Errors: 400 `format_invalid`, 401, 404 `not_found` (erased), 429 `rate_limited`.
+
+### PDF library and licence
+
+`QuestPDF 2026.7.3` (NuGet, published well over two weeks before use) in the `Ams.Pdf` integration project (central package management). **Licence**: QuestPDF "Community" licence, free for non-profit organisations, individuals, open-source projects and companies under 1 M USD revenue; the code sets `QuestPDF.Settings.License = LicenseType.Community`. The AMS is a non-profit association, so the Community licence applies; **if the association ever exceeds the thresholds or the licence terms change, buy a licence or swap the renderer** (the interface is two methods). QuestPDF bundles its fonts and native Skia binaries, so no system fonts are needed in the API image. Fallback if the licence is ever a problem: PDFsharp/MigraDoc (MIT) behind the same interface.
+
+## Deletion request and erasure
+
+```mermaid
+flowchart LR
+    M[Member: POST /api/me/deletion-request] --> R[(deletion_requests: open)]
+    R --> B[Mail to Membership:BoardEmail + confirmation to the member]
+    R --> P[Panel: Privacidad]
+    P -->|close without erasing| H[handled: rejected / handled]
+    P -->|terminate membership first if member| T[board terminates the membership]
+    T --> E[POST /api/admin/privacy/accounts/id/erase]
+    E --> X[AccountErasureService]
+    X --> C[request closed as erased]
+```
+
+- `POST /api/me/deletion-request {reason?}` (reason up to 300 characters, encrypted): 202 `{status:"open", id, requestedAt}`; 409 `already_requested` (one open request per account, partial unique index); audit `deletion_request.created`; mails `membership/deletion-request-board` (no personal data, link to the panel) to `Membership:BoardEmail` (skipped and logged when empty) and `membership/deletion-request-received` to the member. `GET /api/me/deletion-request` returns `{status: "none"|"open", id, requestedAt}`.
+- Board (all `board`): `GET /api/admin/deletion-requests?status=open|handled|all` (no reason in the list), `GET /api/admin/deletion-requests/{id}` (reads the reason and writes `sensitive.view`), `POST /api/admin/deletion-requests/{id}/resolve {outcome: "rejected"|"handled", note}` (409 `not_open`).
+- **Erasure**: `POST /api/admin/privacy/accounts/{id}/erase {confirm, reason}` needs `recent_auth`, the **typed confirmation** (`confirm` must equal the account's user name, else 400 `confirmation_mismatch`) and a reason (400 `reason_required`). Refusals: 404 `not_found` (unknown or already erased), 409 `cannot_erase_self` (the admin's own linked account), 409 `membership_active` (the person is a current member or has a live subscription: terminate the membership first from the member file). The response lists counts only. An open deletion request of the account is closed as `erased`.
+- `AccountErasureService` order: payments detached, consents IP hash, period reasons and request reasons nulled, raw Stripe payloads blanked, `members` row deleted, `email_log` rows blanked (queued ones become `skipped`), **then** Identity (sessions revoked first so open cookies stop at once, then sessions/tokens/devices/roles/logins/guardianships/credentials deleted, account row anonymised and soft-deleted), erased marker, public list cache dropped, audit `account.erased` (counts, source, reason). Every step is idempotent, Identity runs last: a failure in the middle is repaired by running it again.
+- **Kept on purpose**: the anonymised account row (ids in other modules stay valid), membership periods and subscriptions, **payments with amounts, dates, receipt numbers and Stripe ids but without payer name, payer NIF and receipt link** (fiscal retention, D-046), consents (without IP hash), and the whole audit log (append-only).
+- Not done by the system: deleting the customer at **Stripe** (Stripe keeps its own records for its legal obligations); if the person asks for it, delete the customer in the Stripe dashboard (user-side step). Mail already delivered stays in the recipients' mailboxes.
+
+## Retention jobs
+
+Hangfire, Europe/Madrid, idempotent, capped per run, counts only in the logs, dry-run supported. Section `Privacy` ([configuration](configuration.md)).
+
+| Rule | Status | Job | Flag (default) | Notes |
+| --- | --- | --- | --- | --- |
+| Ex-members anonymised 5 years after the **last period ended** | **confirmed** by the board | `privacy-retention` 03:15 | `Privacy:Retention:ExMembers:Enabled` (**true**), `Years` (5), `DryRun` (**true** by default, D-055), `MaxPerRun` (100) | Same erasure as above (`source: retention_ex_member`). Skipped: accounts with a web role, a live subscription, or any period reaching past the cutoff. Anonymisation is irreversible: it only counts until the board reviews a dry run and sets `DryRun=false`. |
+| Accounts inactive for 2 years | **to confirm** | `privacy-retention` | `Privacy:Retention:InactiveAccounts:Enabled` (**false**), `Years` (2), `GraceDays` (30), `DryRun`, `MaxPerRun` | Only accounts with no period, payment or subscription (members follow the rule above) and no web role. First run mails `membership/inactive-account-notice` once and records a `retention_notices` row; after the grace period, and if the person did not come back, the account is erased (`source: retention_inactive`). |
+| E-mail log content 90 days | **to confirm** | `email-log-retention` 03:30 | `Privacy:Retention:EmailLog:Enabled` (**false**), `Days` (90), `DryRun`, `BatchSize` | Blanks recipients/subject/reply-to/model of non-queued rows older than the period (`scrubbed_at`); rows stay (template, status, dates, deduplication keys). |
+| Server/container logs 90 days | **to confirm**, infrastructure | Docker log rotation | n/a | Not application code: set `max-size`/`max-file` in compose (INFRA-REVIEW) or the log driver retention. Application logs carry no personal data by design. |
+
+Hangfire storage and `stripe_events` payloads have no retention rule yet (see open questions).
+
+## Test of "no sensitive data in logs"
+
+`SensitiveLogsTests` hosts the API with a capturing Serilog sink (`ILogEventSink` registered in DI), **Verbose level for application, ASP.NET Core and EF Core commands**, and runs: sign-up with password, confirmation token, failed and good login, profile with NIF/phone/birth date, guardian data, consents, a rejected profile write, JSON and PDF export, deletion request, password change, password recovery, a payment with payer name/NIF, board reveal, sensitive export and erasure. It then asserts that none of the NIFs, phones, birth dates (two formats), guardian name/e-mail, passwords, tokens, payer data, deletion reason, e-mail address and names appears in any log event (message, properties or exception), and checks that application and EF command events really went through the sink (positive controls).
+
+## Tests
+
+`tests/Ams.Api.IntegrationTests/Privacy/`: `PersonalDataExportTests` (contents per module, secrets absent, other accounts absent, guardian data, valid PDF, audit, 401/400, rate limit), `DeletionRequestTests` (recorded, encrypted reason, audit, board and member mails through a recording `IEmailService`, duplicates, board list/detail/resolve, roles), `ErasureTests` (anonymised fields, sessions gone, payments kept with personal fields detached, consents/periods/mail/Stripe payloads, audit kept, `recent_auth`, confirmation, self and active-membership guards, idempotence), `RetentionJobTests` (5-year rule idempotent with exclusions, dry run, flags off by default, inactive warning then erasure after grace, e-mail log), `AdminDataAccessTests`, `SensitiveLogsTests`. Unit tests: `PrivacyTests` in `Ams.Membership.Tests`.
+
+## Open questions (legal retention, for the advisor)
+
+1. **How long must payment rows be kept with the payer's identity?** Today the payer name/NIF are removed together with the account (5 years after the last period, or on request). If the law (accounting 6 years, tax 4-5 years, associations' books) needs the payer identity for longer, raise `ExMembers:Years` for payments only or keep a minimal ledger identity; also decide whether erasure on request may drop the payer identity before that term.
+2. **Does an erasure request override fiscal retention?** The implementation keeps the payment amounts and receipt numbers and detaches personal fields; the advisor must confirm this satisfies art. 17(3)(b) GDPR for the association.
+3. **Consents after erasure**: kept without IP hash as proof of lawful processing; confirm.
+4. **Inactive accounts: 2 years and a 30-day warning** and **logs 90 days** are not confirmed by the board (flags off).
+5. **`stripe_events` raw payloads and Hangfire history**: no age-based purge yet; propose 90 days for processed events.
+6. **Stripe customer deletion** on erasure is manual (user-side).
+7. **Audit log** keeps the board's e-mail and IPs forever (append-only): confirm that is acceptable or define a purge procedure run by the database owner.
+8. **Backups** (30 days) still contain erased data until they rotate: state it in the privacy policy.
+9. **Guardian accounts (phase 1)**: when guardianships exist, decide whether the guardian's own export includes the ward's data.
+10. **Legal basis of membership data (B7)**: the forms ask a mandatory `data_processing` consent to join; the drafts present the basis as the membership relationship (art. 6.1.b) and legal obligation (6.1.c), with consent only for the optional items. Confirm, and whether the mandatory consent should stay (art. 7(4) GDPR) or become an information notice.
+11. **Processors and transfers (B7)**: confirm the DPAs with AWS (Lightsail, eu-south-2), Stripe (processor or independent controller for payments) and Google Workspace, and the transfer framework for Stripe and Google. The Gmail transport is not live yet (U-05).
+12. **Withdrawal right (Q-013)**: the fee terms draft grants a 14-day withdrawal as the safest reading; confirm whether it applies to an association membership and any exception.
+13. **Guardian authorisation (Q-015)**: for under-14s the person using the account is taken as the guardian and declares it in the `data_processing` consent text; confirm that is enough, or whether the AMS needs another check.
+14. **Cookies (B7)**: confirm that `__Host-ams`, `__Host-ams-csrf`, `__Host-ams-device` (1 year, new-device alert) and `__Host-ams-admin` are all strictly necessary (art. 22.2 LSSI-CE) so that no banner is needed; `sessionStorage` is described as non-cookie storage.
+15. **Other**: DPO obligation, whether any data goes to AES/WCA, mailbox correspondence retention, log retention in days, VAT/tax wording of the fee, voting age wording (docs disagree: under 14 vs under 18).

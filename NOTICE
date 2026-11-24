@@ -1,0 +1,11 @@
+AMS Web (new-speedcubingmadrid-web)
+Copyright 2026 Asociacion Madrilena de Speedcubing (AMS)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The AMS name, logo, images and website texts are NOT covered by this license
+and remain the property of AMS or their respective owners.
+
+This product depends on third-party software distributed under their own
+licenses (NuGet and npm packages, container base images). See the package
+manifests (Directory.Packages.props, web/package-lock.json) for the full list.

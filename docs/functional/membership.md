@@ -1,0 +1,98 @@
+# Membership: "Hazte socio" and "Mi cuenta → Socio"
+
+How a person becomes a member from the website and how they see their membership. Technical side: [../technical/membership.md](../technical/membership.md), [../technical/web-frontend.md](../technical/web-frontend.md).
+
+The fee is **10 EUR per year**, paid by card on the payment provider's page (Stripe). It renews automatically; cancelling takes effect at the end of the paid period; fees are not refundable. The wording shown in the summary is a **draft** ("BORRADOR — pendiente de texto legal (U-11)").
+
+## `/hazte-socio`
+
+A short wizard. Steps depend on whether the visitor is signed in.
+
+| Step | Anonymous | Signed in |
+| --- | --- | --- |
+| **Cuenta** (name, surname, e-mail, password) | shown | skipped |
+| **Datos** (birth date; guardian data if under 18) | shown | shown only if the birth date or the guardian data is missing; a stored birth date is read-only |
+| **Consentimientos** (same texts as `/registro`; "tratamiento de datos" is required) | shown | shown only if a required consent is missing |
+| **Resumen y pago** (fee summary, anti-spam check only when anonymous, button **Pagar con tarjeta**) | shown | shown |
+
+- A signed-in person with a complete profile lands directly on **Resumen y pago**. The same happens when Stripe sends them back with `?step=pago` after cancelling (`/hazte-socio?step=pago`); if something is still missing, the wizard starts at the first missing step instead.
+- Anonymous visitors create their account as part of the flow and are signed in right away; they do not need to confirm their e-mail before paying (the confirmation e-mail is sent as usual).
+- **Pagar con tarjeta** sends the data to the API and redirects the browser to the Stripe payment page.
+
+```mermaid
+flowchart TD
+  A[/hazte-socio/] --> B{Signed in?}
+  B -- no --> C[Cuenta] --> D[Datos] --> E[Consentimientos] --> F[Resumen y pago]
+  B -- yes --> G{Profile complete?}
+  G -- no --> D2[Datos / Consentimientos: only what is missing] --> F
+  G -- yes --> F
+  F -->|Pagar con tarjeta| S[Stripe payment page]
+  S -->|paid| T["/hazte-socio/gracias"]
+  S -->|cancelled| A2["/hazte-socio?step=pago"]
+  T --> M[Ya eres socio]
+```
+
+### Messages and edge cases
+
+| Situation | What the person sees |
+| --- | --- |
+| E-mail already has an account (anonymous) | "Ya tienes cuenta con ese correo: inicia sesión para hacerte socio." + link **Iniciar sesión** (returns to `/hazte-socio`) |
+| Already a member | "Ya eres socio o socia." + link to **Mi cuenta → Socio** (also shown when opening the wizard as a member) |
+| Stripe unavailable | "No hemos podido abrir la página de pago. Inténtalo de nuevo en unos minutos." The account and data are kept; retrying only needs the payment page |
+| Profile became incomplete while paying | Notice and the wizard shows the missing steps |
+| Too many attempts | "Demasiadas peticiones. Inténtalo de nuevo en unos minutos." (anonymous joins are limited per IP) |
+
+## `/hazte-socio/gracias`
+
+Stripe returns here after payment (`?session_id=...`). The page asks the API every 2 seconds, for up to 30 seconds, whether the payment has been registered:
+
+- **member** → "¡Ya eres socio!" with a link to **Mi cuenta → Socio**.
+- **no answer in 30 s** → "Estamos confirmando el pago. Te avisaremos por correo en cuanto esté listo." + link to Mi cuenta (the payment confirmation can arrive later).
+- Session still open or expired → "El pago no se ha completado. No te hemos cobrado nada." + **Volver a intentarlo**.
+- Unknown session → "No encontramos ese pago."
+- Not signed in → redirected to sign-in and back.
+
+## Mi cuenta → Socio
+
+`/cuenta?tab=socio` (or `/cuenta#socio`).
+
+| State | Label | Notes |
+| --- | --- | --- |
+| registered | Sin cuota | button **Hacerte socio** |
+| payment_started | Pago iniciado | button **Terminar el pago** |
+| member | Socio | "Se renueva el <date>" |
+| scheduled_cancellation | Socio (baja programada) | "Tu cuota termina el <date>" |
+| payment_pending | Pago pendiente | warning to update the payment method |
+| expired | Cuota caducada | button **Hacerte socio** |
+
+Also shown: "Socio desde <date>" (historical membership), the receipts table (date, amount, status Pagado / Reembolso parcial / Reembolsado, link **Ver recibo**) and, when the person has paid before, the button **Gestionar pago**, which opens the Stripe customer portal (update card, cancel at period end). The portal returns to this tab. An adult whose payments are still in their guardian's name sees a notice ("Los pagos siguen a nombre de tu tutor. Puedes cambiar los datos de pago en «Gestionar pago».") until the payer data in the portal changes.
+
+## Members area (menu "Área socios", members only)
+
+Visible in the header only to people who are members. Both pages are personal (never cached, not indexed) and send people who are not signed in to sign-in and back.
+
+- **`/area-socios/documentos`**: documents reserved for members (accounts, assembly minutes...), grouped as Actas de asamblea, Cuentas and Otros documentos, newest first, each with date and size and a download link. Signed in but not a member: "Esta sección es solo para socios y socias" with a **Hazte socio** button. The board uploads the documents from the admin panel.
+- **`/area-socios/cancelar`**:
+  - Subscription active: explains that the person stays a member until the end of the paid period and will not be charged again, and asks for confirmation ("¿Cancelar tu suscripción?", **Sí, cancelar** / **No, volver**). After confirming: "Tu baja queda programada..." and a confirmation e-mail.
+  - Cancellation already scheduled: "Tu baja está programada para el <date>" and the button **Mantener mi cuota**, which undoes it (the membership renews normally).
+  - Paid another way (no automatic subscription): "Tu cuota se pagó por otro medio..." with a link to **Contacto** to write to the board.
+  - Not a member: invitation to join.
+
+## E-mails
+
+All are in Spanish, sent from the web (see [e-mails](emails.md) for the general rules). A minor's mails go to the **guardian's address**; from 14 on, if the young person has their own access, they get a copy. Adults get them at their own address. Each mail is sent at most once per event, even if Stripe or the daily jobs repeat it.
+
+| E-mail | When | Who |
+| --- | --- | --- |
+| Ya eres socio de la AMS (`welcome`) | First payment received. Includes the receipt link and, if the address is still unconfirmed, the confirmation link. | Member / guardian |
+| Hemos renovado tu cuota (`renewal-receipt`) | A yearly renewal was charged. Receipt link. | Member / guardian |
+| Tu cuota se renovará pronto / termina pronto (`renewal-notice`) | 30 days before the end. Says it renews automatically, or (scheduled cancellation, manual or migrated membership) invites to renew. | Member / guardian |
+| No hemos podido cobrar tu cuota (`payment-failed`) | A renewal charge failed. Link to «Gestionar pago». | Member / guardian |
+| Hemos programado la baja (`cancellation-scheduled`) | The member scheduled the cancellation. Shows the end date. | Member / guardian |
+| Tu cuota sigue activa (`reactivated`) | The scheduled cancellation was undone. | Member / guardian |
+| Tu cuota ha terminado (`ended`) | The membership ended (not renewed or cancelled). | Member / guardian |
+| Tu pago se quedó a medias / ¿Sigues queriendo hacerte socio? (`abandoned-checkout`) | 24 hours and 7 days after an unfinished payment, only if they are still not a member and the payment really is not complete. Link to resume. | Member / guardian |
+| Revisa los datos de pago (`adult-payer-notice`) | The member turned 18 (within the last 7 days) and payments are still in the guardian's name. | The member only |
+| Resumen diario de socios (`board-daily-summary`) | Every morning, if something happened in the last 24 hours (new members, renewals, ended, failed payments; counts only). | The board address (`Membership:BoardEmail`; none configured = not sent) |
+
+Back to [functional index](README.md).

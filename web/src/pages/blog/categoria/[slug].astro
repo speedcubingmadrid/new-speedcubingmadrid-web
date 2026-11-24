@@ -1,0 +1,29 @@
+---
+import Base from '../../../layouts/Base.astro';
+import BlogList from '../../../components/BlogList.astro';
+import { loadBlog } from '../../../lib/blog-content';
+import { filterByCategory, visibleCategories } from '../../../lib/blog';
+
+// Category filter as a path (not a query string): the micro-cache never caches query strings (D-022).
+// Unknown and empty categories are 404 (empty categories are hidden everywhere).
+const { slug } = Astro.params;
+const { posts, categories } = await loadBlog();
+const visible = visibleCategories(categories, posts);
+const category = visible.find((c) => c.slug === slug);
+if (!category) return Astro.rewrite('/404');
+const filtered = filterByCategory(posts, category.slug);
+---
+
+<Base
+  title={`${category.name} - Blog - Speedcubing Madrid`}
+  description={category.description ?? `Entradas de la categoría ${category.name}.`}
+>
+  <BlogList
+    heading={`Blog: ${category.name}`}
+    {...(category.description ? { intro: category.description } : {})}
+    posts={filtered}
+    categories={visible}
+    allCategories={categories}
+    activeCategory={category.slug}
+  />
+</Base>

@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import AccountApp from '../../components/account/AccountApp.tsx';
+
+// The shell holds no personal data: the island loads /api/me and redirects to /acceder on 401.
+const text = { title: 'Mi cuenta' };
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <AccountApp client:load />
+    </div>
+  </section>
+</Base>

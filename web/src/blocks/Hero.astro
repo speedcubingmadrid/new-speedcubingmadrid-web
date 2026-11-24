@@ -1,0 +1,31 @@
+---
+import type { Block } from './schemas';
+import BannerImage from '../components/BannerImage.astro';
+type Props = Extract<Block, { type: 'hero' }>;
+const { title, subtitle, image, cta } = Astro.props;
+---
+
+<section class="section hero">
+  <BannerImage name="home" />
+  <div class="container hero__inner">
+    {image ? (
+      <img class="hero__image" src={image.src} alt={image.alt} loading="eager" />
+    ) : (
+      <img
+        class="hero__logo"
+        src="/brand/logo-208.png"
+        srcset="/brand/logo-208.png 1x, /brand/logo-512.png 2x"
+        width="208"
+        height="224"
+        alt=""
+      />
+    )}
+    <h1>{title}</h1>
+    {subtitle && <p class="lead">{subtitle}</p>}
+    {cta && (
+      <a class="btn btn--lg" href={cta.href} data-unavailable={cta.unavailable ? '' : undefined}>
+        {cta.label}
+      </a>
+    )}
+  </div>
+</section>
