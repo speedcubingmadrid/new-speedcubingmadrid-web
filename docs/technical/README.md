@@ -15,7 +15,8 @@ How the system is built and operated. Files are added as the work lands.
 | [acceptance.md](acceptance.md) | MVP acceptance matrix: every criterion mapped to automated test, E2E spec, manual step or blocker | done (M6) | M6 |
 | [coverage.md](coverage.md) | How to run coverage (.NET, web, panel) and the latest numbers | done (M6) | M6 |
 | [e2e-tests.md](e2e-tests.md) | Playwright E2E suite (`e2e/`): prerequisites, how to run, rate-limit pacing, coverage per spec, mapping to the MVP checklist, known gaps | done (M6.1) | M6 |
-| [ci-cd.md](ci-cd.md) | CI jobs; deploy pending (Q-004) | partial | M0 |
+| [ci-cd.md](ci-cd.md) | CI jobs, accepted Trivy findings; deploy design decided (D-062), workflow pending | partial | M0 |
+| [github-settings.md](github-settings.md) | Repository settings no workflow can apply: visibility, rulesets, required checks, code security, environments, variables | steps written, user to apply | M0 |
 | [membership.md](membership.md) | `membership` schema: profile data, guardian data, consents, age rules, `/api/me/profile`, `/guardian-data`, `/consents` | partial (periods, states, reminders rules M3.3; checkout and webhooks M3.4+) | M2 |
 | [contact.md](contact.md) | Contact form endpoint: validation, ALTCHA, rate limit, mail with Reply-To, nothing stored | done | M1 |
 | [identity.md](identity.md) | Validation, usernames, data model, passwords/HIBP, cookie sessions, CSRF, auth endpoints, tokens, rate limits, ALTCHA | partial (profile/consents M2.7, mail M2.10) | M2 |

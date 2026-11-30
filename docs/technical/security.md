@@ -105,7 +105,7 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | `dotnet list package --vulnerable`, `npm audit` | done | `security.yml` jobs `nuget-vulnerabilities`, `npm-audit` |
 | Secret scanning + push protection | user | steps below; Trivy also scans for secrets |
 | Trivy (images + config) | done | `security.yml` jobs `trivy-fs`, `trivy-images` |
-| Pinned action SHAs | partial | checkout, paths-filter and trivy-action (v0.36.0, after the March 2026 tag compromise) pinned; the rest `# TODO pin SHA`, run `.github/scripts/pin-actions.sh` |
+| Pinned action SHAs | done | all actions pinned 2026-11-30 (trivy-action v0.36.0, after the March 2026 tag compromise); `FAIL_ON_UNPINNED=1` makes `workflow-hygiene` enforce it ([github-settings](github-settings.md)) |
 | ZAP baseline after staging deploy | prepared | `zap-baseline.yml` (manual / `workflow_call`; no target yet) |
 | `security.txt` + `SECURITY.md` | done | `deploy/Caddyfile`, `SECURITY.md` |
 | Board alerts (spikes, lockouts, admin login, exports, role changes, 5xx, webhooks) | done in the job; 3 hooks pending in Identity/Membership | `SecurityAlertTests`; table above |
@@ -116,8 +116,8 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 
 ## User-side steps
 
-1. **GitHub repository settings** (Settings, then Rules / Code security): protect `main` (require pull request with one review, all `CI`, `Security` and `CodeQL` checks, no force push, require signed commits Q-008); enable **secret scanning and push protection**, **Dependabot alerts and security updates**, **code scanning** (CodeQL default setup off, the workflow is the config), **private vulnerability reporting**. Code scanning on a private repo needs GitHub Advanced Security; on a public repo it is free.
-2. Run `.github/scripts/pin-actions.sh` once (needs `gh auth login`), review and commit; then set repository variable `FAIL_ON_UNPINNED=1`.
+1. **GitHub repository settings**: follow [github-settings](github-settings.md) (public repository, rulesets for `main` and `develop` with pull request + green checks and no review requirement while there is one maintainer (Q-008, D-062), secret scanning + push protection, Dependabot, code scanning via the workflow, private vulnerability reporting, environments `staging` and `infra`).
+2. Done 2026-11-30: all actions pinned. Set the repository variable `FAIL_ON_UNPINNED=1` (step in [github-settings](github-settings.md)).
 3. Set repository variable `ZAP_ALLOWED_HOSTS` to the staging host before the first ZAP run, and call `zap-baseline.yml` from the staging deploy workflow when it exists.
 4. HSTS preload: decide and submit (see above). Renew `security.txt` `Expires` every year.
 5. Create an external uptime monitor (5-minute interval on `https://<domain>/health` and the home page) that notifies the board alias.
