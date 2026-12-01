@@ -57,8 +57,8 @@ Create both now; their secrets are added when the server exists (D3–D6).
 
 | Environment | Deployment branches | Protection | Secrets / variables (later) |
 | --- | --- | --- | --- |
-| `staging` | `main` only (Selected branches) | none (deploys on every merge to `main`) | Variables `AWS_ROLE_ARN`, `AWS_REGION=eu-south-2`, `LIGHTSAIL_INSTANCE`; secrets `SSH_DEPLOY_KEY` (private key of the `deploy` user), `SSH_KNOWN_HOSTS` (server host key) |
-| `infra` | `main` only | **Required reviewers**: the maintainer; prevent self-review off (one maintainer) | Variable `AWS_ROLE_ARN` (Terraform role) |
+| `staging` | `main` only (Selected branches) | none (deploys on every merge to `main`) | Variables `AWS_ROLE_ARN`, `AWS_REGION=eu-south-2` ([aws-setup](aws-setup.md)), `LIGHTSAIL_INSTANCE`; secrets `SSH_DEPLOY_KEY` (private key of the `deploy` user), `SSH_KNOWN_HOSTS` (server host key) |
+| `infra` | `main` only | **Required reviewers**: the maintainer; prevent self-review off (one maintainer) | Variables `AWS_ROLE_ARN` (Terraform role), `AWS_REGION`, `TF_STATE_BUCKET` ([aws-setup](aws-setup.md)) |
 
 The AWS role trusts GitHub's OIDC provider for this repository and environment only, so no AWS keys are stored in GitHub ([infrastructure](infrastructure.md)).
 
