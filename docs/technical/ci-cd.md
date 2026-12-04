@@ -42,6 +42,24 @@ Accepted Trivy findings live in `.trivyignore.yaml` (repository root), used by b
 
 Repository settings that no workflow can set (branch protection, signed commits, secret scanning, code scanning, private vulnerability reporting) are listed in [security](security.md#user-side-steps).
 
+## Terraform (`terraform.yml`)
+
+Manual workflow (D4, D-064): **Actions → terraform → Run workflow**, branch `main`. Terraform 1.17.2; AWS provider pinned to 6.73.0 with checksums in `infra/terraform/.terraform.lock.hcl` (`init -lockfile=readonly`, here and in the CI `terraform` job).
+
+```mermaid
+flowchart LR
+  run[Run workflow<br>apply ticked or not] --> a1{Approve<br>infra}
+  a1 --> plan[plan: check bundle and blueprint,<br>plan to job summary, hash of changes]
+  plan -->|apply ticked and changes| a2{Approve<br>infra again}
+  a2 --> apply[apply: plan again,<br>same hash? apply, outputs]
+```
+
+- Both jobs use the environment `infra` (`main` only, required reviewer). The AWS role `ams-github-terraform` trusts only that environment (OIDC, [aws-setup](aws-setup.md)).
+- `plan` fails early when the Lightsail bundle or blueprint is not available in the region, and writes both to the job summary with their price and size.
+- `apply` runs only when the **apply** box was ticked and the plan has changes. It plans again and stops if the resource changes differ from the reviewed plan (SHA-256 of `resource_changes`), so the second approval applies exactly what was reviewed. No plan file is uploaded: artifacts of a public repository are downloadable and plan files can carry sensitive values. Logs and the summary are public too; Terraform redacts sensitive values (the bucket access key) and nothing else in the plan is secret.
+- Concurrency group `lightsail`, shared with the future deploy workflow: Terraform owns the public ports (80/443), so an apply during a deploy would close the temporary SSH rule.
+- Outputs (static IP for DNS, instance, bucket) go to the summary of the apply job. The bucket access key stays in the state; it reaches the server with the deploy (D6).
+
 ## Deploy
 
-Not implemented yet (D6, IR-06). SSH exposure decided 2026-11-30 (Q-004, D-062): port 22 stays closed in the Lightsail firewall; the deploy job assumes an AWS role through GitHub OIDC (no stored AWS keys), opens port 22 **only for the runner's own IP** (`aws lightsail open-instance-public-ports`, `cidrs=<runner-ip>/32`), deploys over SSH with a dedicated deploy key, and always closes the port again in a final step that runs even when the deploy fails. Planned around it: images to GHCR tagged with the commit SHA, deploy to the `staging` environment, health check with SHA match, rollback to the previous tag, then the ZAP baseline against staging. Terraform apply only from the protected environment `infra`. Repository settings, environments and secrets: [github-settings](github-settings.md).
+Not implemented yet (D6, IR-06). SSH exposure decided 2026-11-30 (Q-004, D-062): port 22 stays closed in the Lightsail firewall; the deploy job assumes an AWS role through GitHub OIDC (no stored AWS keys), opens port 22 **only for the runner's own IP** (`aws lightsail open-instance-public-ports`, `cidrs=<runner-ip>/32`), deploys over SSH with a dedicated deploy key, and always closes the port again in a final step that runs even when the deploy fails. Planned around it: images to GHCR tagged with the commit SHA, deploy to the `staging` environment, health check with SHA match, rollback to the previous tag, then the ZAP baseline against staging. The deploy job must use the concurrency group `lightsail` (see Terraform above). Repository settings, environments and secrets: [github-settings](github-settings.md).

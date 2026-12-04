@@ -1,10 +1,10 @@
 # Terraform (AWS Lightsail)
 
-**Status: defaults only. Nothing here has been applied to real infrastructure.** Terraform is not installed on the dev machine; CI runs `fmt -check` and `validate`. Review items: IR-03 (Terraform) and IR-04 (cloud-init).
+**Status: not applied yet.** Applied only by the manual workflow [`terraform.yml`](../../.github/workflows/terraform.yml) from the protected environment `infra` ([ci-cd](../../docs/technical/ci-cd.md#terraform-terraformyml)). Review items: IR-03 (Terraform), IR-04 (cloud-init), IR-10 (snapshots).
 
 ## What it creates
 
-Lightsail instance (Ubuntu 24.04, 2 GB bundle) with cloud-init, static IP, public ports 80/443 only, a storage bucket with an access key (sensitive outputs). Alarms are not declared (see `alarms.tf`).
+Lightsail instance (Ubuntu 24.04, 2 GB bundle) with cloud-init and daily automatic snapshots, static IP, public ports 80/443 only, a storage bucket (`ams-web-storage-<account-id>`) with an access key (sensitive outputs). Alarms are not declared (see `alarms.tf`).
 
 ## Bootstrap (once)
 
@@ -14,9 +14,19 @@ The state bucket, the GitHub OIDC provider and the two GitHub roles are not mana
 terraform init -backend-config="bucket=$TF_STATE_BUCKET"
 ```
 
+## Versions
+
+Terraform 1.17.2 in CI (`ci.yml`, `terraform.yml`). The AWS provider is pinned exactly in `versions.tf` and its checksums are committed in `.terraform.lock.hcl`; CI runs `init -lockfile=readonly`, so a version change needs a new lock file in the same commit:
+
+```bash
+docker run --rm -v "$PWD:/tf" -w /tf hashicorp/terraform:1.17.2 \
+  providers lock -platform=linux_amd64 -platform=windows_amd64 -platform=darwin_arm64
+```
+
 ## Rules
 
-- `terraform plan` runs in CI or locally; `terraform apply` only from the protected GitHub environment `infra` (or by an admin after review). Never apply without review.
-- `terraform.tfvars` is git-ignored; copy `terraform.tfvars.example`.
-- The Lightsail instance ignores `user_data` changes (avoids accidental recreation).
+- `terraform apply` only from the workflow, after reviewing its plan. Never apply from a laptop.
+- The workflow and the deploy share the concurrency group `lightsail` (Terraform owns the public ports; an apply would close the deploy's temporary SSH rule).
+- `terraform.tfvars` is git-ignored; copy `terraform.tfvars.example` for local experiments.
+- The Lightsail instance ignores `user_data` changes (avoids accidental recreation): cloud-init edits only affect a new server.
 - Local checks without a backend: `terraform init -backend=false`, `terraform validate`, `terraform fmt -check`.

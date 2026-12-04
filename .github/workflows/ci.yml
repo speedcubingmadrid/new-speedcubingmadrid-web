@@ -104,10 +104,12 @@ jobs:
               - 'infra/**'
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         if: steps.changes.outputs.infra == 'true'
+        with:
+          terraform_version: 1.17.2 # same as terraform.yml
       - name: Format and validate
         if: steps.changes.outputs.infra == 'true'
         working-directory: infra/terraform
         run: |
           terraform fmt -check -recursive
-          terraform init -backend=false
+          terraform init -backend=false -lockfile=readonly
           terraform validate
