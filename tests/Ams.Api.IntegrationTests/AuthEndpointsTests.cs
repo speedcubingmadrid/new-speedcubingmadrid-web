@@ -497,7 +497,7 @@ public class AuthEndpointsTests(ApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await b.GetAsync("/api/me")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await a.GetAsync("/api/me")).StatusCode);
-        Assert.Contains(await Host.Mail.WaitAsync(email, 2), m => m.Subject.Contains("contraseña", StringComparison.Ordinal) && m.Subject.Contains("cambiado", StringComparison.Ordinal));
+        await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("contraseña", StringComparison.Ordinal) && m.Subject.Contains("cambiado", StringComparison.Ordinal));
 
         using var fresh = Host.NewClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await fresh.LoginAsync(email, AuthHost.Password)).StatusCode);
@@ -513,7 +513,7 @@ public class AuthEndpointsTests(ApiFixture fixture)
         const string newPassword = "brand new long passphrase 7";
 
         await client.PostAsync("/api/auth/forgot-password", new { email });
-        var mail = (await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("Restablece", StringComparison.Ordinal));
+        var mail = await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("Restablece", StringComparison.Ordinal));
         Assert.Contains("https://localhost/recuperar?token=", mail.TextBody, StringComparison.Ordinal);
         var token = CapturingEmailTransport.TokenFrom(mail);
 
@@ -537,7 +537,7 @@ public class AuthEndpointsTests(ApiFixture fixture)
         var email = await NewUser();
         using var client = Host.NewClient();
         await client.PostAsync("/api/auth/forgot-password", new { email });
-        var token = CapturingEmailTransport.TokenFrom((await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("Restablece", StringComparison.Ordinal)));
+        var token = CapturingEmailTransport.TokenFrom(await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("Restablece", StringComparison.Ordinal)));
 
         await using (var scope = Host.Services.CreateAsyncScope())
         {

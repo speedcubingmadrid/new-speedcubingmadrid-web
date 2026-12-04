@@ -100,7 +100,7 @@ Rendering (`EmailRenderer`):
 ## Local development and tests
 
 - Mailpit: `Mail__Transport=Smtp` in `deploy/docker-compose.dev.yml`; open http://localhost:8025 to see the HTML and text parts. The File transport (default outside Development) writes the text part only.
-- Integration tests run with `Hangfire__Enabled=false`: inline dispatcher, mail is sent before the HTTP response. Replace `IEmailTransport` with a capturing fake (`CapturingEmailTransport`, `AuthHost`) to read subjects, links and `Reply-To`. `EmailQueueTests` covers encryption at rest, dedup, failure recording, retries and the job.
+- Integration tests run with `Hangfire__Enabled=false`: inline dispatcher, mail is sent before the HTTP response. Replace `IEmailTransport` with a capturing fake (`CapturingEmailTransport`, `AuthHost`) to read subjects, links and `Reply-To`. Mails raised from domain events (alerts such as "new device" or "password changed") can still arrive after the response, so to check one specific mail use `Mail.WaitForAsync(address, predicate)`; `Mail.WaitAsync(address, count)` is only safe when the count is the exact number of mails the address receives. `EmailQueueTests` covers encryption at rest, dedup, failure recording, retries and the job.
 - Hosts that need a recording `IEmailService` (to test callers without rendering) register their own fake after the module (`services.RemoveAll<IEmailService>()`).
 
 ## Configuration

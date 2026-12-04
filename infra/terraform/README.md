@@ -6,19 +6,13 @@
 
 Lightsail instance (Ubuntu 24.04, 2 GB bundle) with cloud-init, static IP, public ports 80/443 only, a storage bucket with an access key (sensitive outputs). Alarms are not declared (see `alarms.tf`).
 
-## Bootstrap of the state bucket (once, by hand)
+## Bootstrap (once)
 
-The state bucket is not managed by Terraform:
+The state bucket, the GitHub OIDC provider and the two GitHub roles are not managed by Terraform. They are created by [`infra/bootstrap/aws-bootstrap.sh`](../bootstrap/aws-bootstrap.sh), run once in AWS CloudShell (steps in [aws-setup](../../docs/technical/aws-setup.md)). The bucket name contains the account id, so it is not committed: `backend.tf` is a partial configuration and init takes the name from the `infra` environment variable `TF_STATE_BUCKET`:
 
 ```bash
-aws s3api create-bucket --bucket <name> --region eu-south-2 \
-  --create-bucket-configuration LocationConstraint=eu-south-2
-aws s3api put-bucket-versioning --bucket <name> --versioning-configuration Status=Enabled
-aws s3api put-public-access-block --bucket <name> \
-  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+terraform init -backend-config="bucket=$TF_STATE_BUCKET"
 ```
-
-Then put the name in `backend.tf` (placeholder `REPLACE-ams-terraform-state`).
 
 ## Rules
 

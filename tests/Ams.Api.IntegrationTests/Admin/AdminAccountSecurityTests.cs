@@ -136,7 +136,7 @@ public class AdminAccountSecurityTests(ApiFixture fixture)
         Assert.Equal("0", await ScalarAsync("SELECT count(*) FROM identity.credentials WHERE account_id = @id AND (totp_secret IS NOT NULL OR two_factor_enabled)", ("id", m.Id)));
 
         // Mail to the member: reason, contact line and the close-sessions link; the mail never carries the secret.
-        var mail = (await Host.Mail.WaitAsync(m.Email, 2)).Single(x => x.Subject.Contains("dos pasos desactivada", StringComparison.Ordinal));
+        var mail = await Host.Mail.WaitForAsync(m.Email, x => x.Subject.Contains("dos pasos desactivada", StringComparison.Ordinal));
         Assert.Contains("La junta ha desactivado la verificación en dos pasos", mail.TextBody, StringComparison.Ordinal);
         Assert.Contains("contacto@speedcubingmadrid.org", mail.TextBody, StringComparison.Ordinal);
         Assert.Contains("/cerrar-sesiones?token=", mail.TextBody, StringComparison.Ordinal);

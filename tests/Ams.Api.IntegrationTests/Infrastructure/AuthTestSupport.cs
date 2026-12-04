@@ -52,6 +52,27 @@ public sealed class CapturingEmailTransport : IEmailTransport
         throw new TimeoutException($"Expected {count} e-mail(s) but found {To(address).Count}.");
     }
 
+    /// <summary>
+    /// Waits until exactly one mail to the address matches <paramref name="match"/> and returns it. Use this instead of
+    /// <see cref="WaitAsync"/> plus a filter: other mails (confirmation, new-device alert) can arrive first and satisfy a
+    /// count before the expected one is delivered.
+    /// </summary>
+    public async Task<EmailMessage> WaitForAsync(string address, Func<EmailMessage, bool> match)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var mails = To(address).Where(match).ToArray();
+            if (mails.Length > 0)
+            {
+                return Assert.Single(mails);
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException($"No matching e-mail; the address has {To(address).Count} other(s).");
+    }
+
     /// <summary>Gives the background queue time to (not) deliver; returns how many mails the address has afterwards.</summary>
     public async Task<int> SettledCountAsync(string address)
     {
