@@ -15,4 +15,6 @@ FROM caddy:2 AS final
 LABEL org.opencontainers.image.source="https://github.com/speedcubingmadrid/new-speedcubingmadrid-web" \
       org.opencontainers.image.title="ams-caddy" \
       org.opencontainers.image.licenses="Apache-2.0"
+# Pick up Alpine security fixes published after the upstream caddy:2 image was built (Trivy gate in security.yml).
+RUN apk upgrade --no-cache
 COPY --from=panel /panel/dist /srv/admin
