@@ -100,7 +100,7 @@ test.describe('Public site', () => {
     const href = (await link.getAttribute('href'))!;
     const question = (await link.textContent())!.trim();
     await page.goto(`/guia-padres${href}`);
-    const details = page.locator(`details${href.replace('#', '#')}`);
+    const details = page.locator(`details${href}`);
     await expect(details).toHaveAttribute('open', '');
     await expect(details.getByRole('heading', { name: question })).toBeVisible();
   });

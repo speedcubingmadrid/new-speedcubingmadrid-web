@@ -100,7 +100,7 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | ProblemDetails without internals | done | `SecurityHeadersTests` |
 | Stripe hosted checkout (SAQ A) | done | [stripe](stripe.md): the site only redirects to Stripe |
 | Protected `main`, signed commits (Q-008) | user | steps below |
-| CodeQL | done (needs code scanning enabled; skipped while the repo is private) | `.github/workflows/codeql.yml` |
+| CodeQL | done; first full run 2026-12-04 (public repo): 5 alerts fixed, 1 dismissed as false positive (see below) | `.github/workflows/codeql.yml` |
 | Dependabot | done | `.github/dependabot.yml` |
 | `dotnet list package --vulnerable`, `npm audit` | done | `security.yml` jobs `nuget-vulnerabilities`, `npm-audit` |
 | Secret scanning + push protection | user | steps below; Trivy also scans for secrets |
@@ -113,6 +113,17 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | Monthly sensitive-access review | done | `SecurityAlertTests.Monthly_review_...` |
 | Legal texts, records of processing, DPIA, processor agreements | user | m5-security checklist (GDPR section) |
 | Incident plan | done | [incident-response](incident-response.md) |
+
+### CodeQL triage (2026-12-04)
+
+| Alert | Where | Outcome |
+| --- | --- | --- |
+| Client-side XSS + unvalidated URL redirect (2) | `LoginForm.tsx`, post-login `window.location.assign` | Already safe (`isSafeReturnUrl` allows only same-site relative paths), but CodeQL does not recognise the custom check. Fixed in depth: `sameOriginHref` prefixes the fixed site origin to the re-checked path, so no caller can redirect off-site or to `javascript:` |
+| Missing regular expression anchor (2) | `menu.test.ts`, `content-pages.test.ts` | Tests asserting the old domain appears nowhere; now `not.toContain('speedcubingmadrid.org')` (same meaning, no regex) |
+| Replacement of a substring with itself | `e2e/tests/01-public-site.spec.ts` | No-op `replace('#', '#')` removed |
+| Missing origin check in `postMessage` handler | `altcha.worker.ts` | **False positive, dismissed** in GitHub: a dedicated Web Worker only receives messages from the page that created it (`MessageEvent.origin` is empty there), and it only solves a proof-of-work puzzle |
+
+Dismiss a false positive only with a written reason in the alert (Security → Code scanning → alert → Dismiss → False positive), and add it to this table.
 
 ## User-side steps
 

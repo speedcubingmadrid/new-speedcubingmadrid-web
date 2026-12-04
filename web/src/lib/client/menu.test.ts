@@ -41,7 +41,7 @@ describe('main menu', () => {
   });
   it('no menu entry points to the old WordPress site', () => {
     const hrefs = [...MAIN_MENU, ...MAIN_MENU.flatMap((i) => i.children ?? [])].map((i) => i.href);
-    for (const href of hrefs) expect(href).not.toMatch(/speedcubingmadrid\.org/);
+    for (const href of hrefs) expect(href).not.toContain('speedcubingmadrid.org');
   });
   it('pages not built yet use the toast', () => {
     const unavailable = [...MAIN_MENU, ...MAIN_MENU.flatMap((i) => i.children ?? [])]

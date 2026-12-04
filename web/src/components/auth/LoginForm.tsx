@@ -8,7 +8,7 @@ import { Alert, Field, SubmitButton } from '../ui';
 import { ERROR_MESSAGES, describeRequestError } from '../../lib/client/errors';
 import { ApiRequestError, http } from '../../lib/client/http';
 import { needsAttention } from '../../lib/client/profile-steps';
-import { postLoginTarget, readReturnUrl } from '../../lib/client/return-url';
+import { postLoginTarget, readReturnUrl, sameOriginHref } from '../../lib/client/return-url';
 import { loginSchema } from '../../lib/client/schemas';
 import { isTwoFactorRequired } from '../../lib/client/two-factor';
 import type { LoginResult, Profile } from '../../lib/client/types';
@@ -26,7 +26,7 @@ async function finishLogin(): Promise<void> {
   } catch {
     /* best effort: fall back to /cuenta */
   }
-  window.location.assign(postLoginTarget(window.location.search, attention));
+  window.location.assign(sameOriginHref(postLoginTarget(window.location.search, attention)));
 }
 
 export default function LoginForm() {
