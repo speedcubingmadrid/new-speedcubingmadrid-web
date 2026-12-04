@@ -45,6 +45,6 @@ describe('content/pages', () => {
   it('the brand pages use the old site copy, without the placeholder notice where it is final', () => {
     const inicio = Page.parse(JSON.parse(readFileSync(path.join(dir, 'inicio.json'), 'utf8')));
     expect(inicio.blocks.some((b) => b.type === 'notice')).toBe(false);
-    expect(JSON.stringify(inicio)).not.toMatch(/speedcubingmadrid\.org/);
+    expect(JSON.stringify(inicio)).not.toContain('speedcubingmadrid.org');
   });
 });

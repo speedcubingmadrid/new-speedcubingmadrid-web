@@ -23,6 +23,15 @@ export function readReturnUrl(search: string, fallback = '/cuenta'): string {
   return sanitizeReturnUrl(new URLSearchParams(search).get('returnUrl'), fallback);
 }
 
+/**
+ * Absolute URL on this site for a post-login redirect. The origin is fixed and the path is checked again, so even a
+ * broken caller can never send the browser to another host or to a `javascript:` URL (CodeQL js/xss and
+ * js/client-side-unvalidated-url-redirection).
+ */
+export function sameOriginHref(path: string, origin: string = window.location.origin): string {
+  return origin + sanitizeReturnUrl(path);
+}
+
 export function loginUrl(returnUrl: string): string {
   return `/acceder?returnUrl=${encodeURIComponent(returnUrl)}`;
 }

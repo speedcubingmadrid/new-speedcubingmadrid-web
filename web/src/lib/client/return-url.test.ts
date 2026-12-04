@@ -4,6 +4,7 @@ import {
   loginUrl,
   postLoginTarget,
   readReturnUrl,
+  sameOriginHref,
   sanitizeReturnUrl,
 } from './return-url';
 
@@ -54,4 +55,17 @@ describe('postLoginTarget', () => {
     expect(postLoginTarget('', null)).toBe('/cuenta');
     expect(postLoginTarget('?returnUrl=https%3A%2F%2Fevil.test', true)).toBe('/cuenta/completar');
   });
+});
+
+describe('sameOriginHref', () => {
+  const origin = 'https://web.test';
+  it('prefixes a safe path with the site origin', () => {
+    expect(sameOriginHref('/cuenta/completar?x=1#a', origin)).toBe('https://web.test/cuenta/completar?x=1#a');
+  });
+  it.each(['//evil.com', 'https://evil.com', 'javascript:alert(1)', '/\\evil.com'])(
+    'never leaves the site for %j',
+    (path) => {
+      expect(sameOriginHref(path, origin)).toBe('https://web.test/cuenta');
+    },
+  );
 });
