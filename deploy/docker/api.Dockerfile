@@ -15,7 +15,7 @@ RUN dotnet restore src/Ams.Api/Ams.Api.csproj
 RUN dotnet publish src/Ams.Api/Ams.Api.csproj -c Release -o /out --no-restore /p:UseAppHost=false
 
 # ---- Runtime --------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 LABEL org.opencontainers.image.source="https://github.com/speedcubingmadrid/new-speedcubingmadrid-web" \
       org.opencontainers.image.title="ams-api" \
       org.opencontainers.image.licenses="Apache-2.0"
