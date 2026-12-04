@@ -1,0 +1,39 @@
+{
+  "id": "in_1Test",
+  "object": "invoice",
+  "customer": "cus_1Test",
+  "status": "paid",
+  "billing_reason": "subscription_create",
+  "currency": "eur",
+  "amount_due": 1000,
+  "amount_paid": 1000,
+  "number": "ABCD-0001",
+  "hosted_invoice_url": "https://invoice.stripe.com/i/test",
+  "customer_name": "Persona de Prueba",
+  "metadata": {},
+  "status_transitions": { "paid_at": 1769904010 },
+  "parent": {
+    "type": "subscription_details",
+    "subscription_details": { "subscription": "sub_1Test", "metadata": {} }
+  },
+  "total_taxes": [ { "amount": 0, "taxability_reason": "not_collecting" } ],
+  "lines": {
+    "object": "list",
+    "data": [
+      { "id": "il_1Test", "object": "line_item", "period": { "start": 1769904000, "end": 1801440000 } }
+    ],
+    "has_more": false
+  },
+  "payments": {
+    "object": "list",
+    "data": [
+      {
+        "id": "inpay_1Test",
+        "object": "invoice_payment",
+        "status": "paid",
+        "payment": { "type": "payment_intent", "payment_intent": "pi_1Test" }
+      }
+    ],
+    "has_more": false
+  }
+}

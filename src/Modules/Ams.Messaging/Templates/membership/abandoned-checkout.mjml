@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    {{ if after_7_days }}<mj-text>Hace unos días empezaste a hacerte socio/a de la AMS y el pago no llegó a completarse. Si todavía quieres unirte, es muy rápido: la cuota es de 10 € al año y se paga con tarjeta.</mj-text>
+    <mj-text>Si ya no te interesa, no tienes que hacer nada: no te escribiremos más sobre esto.</mj-text>{{ else }}<mj-text>Ayer empezaste a hacerte socio/a de la AMS y el pago se quedó a medias. Puedes retomarlo donde lo dejaste.</mj-text>{{ end }}
+    <mj-button href="{{ base_url }}/hazte-socio?step=pago">Terminar el pago</mj-button>
+  </mj-column>
+</mj-section>

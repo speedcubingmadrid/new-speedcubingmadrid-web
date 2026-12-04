@@ -1,0 +1,10 @@
+---
+import type { Block } from './schemas';
+import { renderMarkdown } from '../lib/markdown';
+type Props = Extract<Block, { type: 'richText' }>;
+const { markdown } = Astro.props;
+---
+
+<section class="section">
+  <div class="container prose" set:html={renderMarkdown(markdown)} />
+</section>

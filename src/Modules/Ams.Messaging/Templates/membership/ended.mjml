@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>{{ if is_minor }}La cuota de {{ first_name }}{{ else }}Tu cuota de socio{{ end }} terminó el {{ end_date }}. Gracias por haber formado parte de la AMS.</mj-text>
+    <mj-text>Cuando quieras volver, puedes hacerlo con este botón:</mj-text>
+    <mj-button href="{{ join_url }}">Volver a hacerme socio/a</mj-button>
+  </mj-column>
+</mj-section>

@@ -1,0 +1,9 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Has pedido usar esta dirección para acceder a tu cuenta de AMS.
+
+Confírmalo con este enlace (caduca en 1 hora):
+
+{{ link }}
+
+Si no lo has pedido tú, ignora este mensaje.

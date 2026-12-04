@@ -1,0 +1,26 @@
+{
+    "id":  "MadridChessOpen2026",
+    "name":  "Move \u0026 Clock Madrid Chess Open 2026",
+    "start_date":  "2026-12-19",
+    "end_date":  "2026-12-19",
+    "announced_at":  "2026-11-14T12:47:39.000Z",
+    "cancelled_at":  null,
+    "results_posted_at":  null,
+    "venue":  "[Ajedrez con Cabeza](https://ajedrezconcabeza.com/)",
+    "url":  "https://www.worldcubeassociation.org/competitions/MadridChessOpen2026",
+    "website":  "https://www.worldcubeassociation.org/competitions/MadridChessOpen2026",
+    "short_name":  "Madrid Chess Open 2026",
+    "city":  "Madrid",
+    "venue_address":  "Av. de Filipinas, 52, Chamberí, 28003 Madrid",
+    "country_iso2":  "ES",
+    "event_ids":  [
+                      "333bf",
+                      "clock",
+                      "minx",
+                      "444bf"
+                  ],
+    "latitude_degrees":  40.441637,
+    "longitude_degrees":  -3.705423,
+    "competitor_limit":  30,
+    "class":  "competition"
+}

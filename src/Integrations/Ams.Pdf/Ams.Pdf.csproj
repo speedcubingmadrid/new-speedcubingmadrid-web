@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ams.Api.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- QuestPDF Community licence: free for non-profit organisations (see docs/technical/data-protection.md). -->
+    <PackageReference Include="QuestPDF" />
+  </ItemGroup>
+</Project>

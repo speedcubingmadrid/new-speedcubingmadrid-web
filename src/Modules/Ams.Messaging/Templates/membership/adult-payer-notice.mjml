@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    <mj-text>Ya eres mayor de edad. Hasta ahora tu cuota de socio la paga tu tutor/a y el método de pago sigue a su nombre.</mj-text>
+    <mj-text>Si quieres que los pagos pasen a ser tuyos, cambia los datos de pago en «Gestionar pago», dentro de la sección «Socio» de tu cuenta. Si prefieres dejarlo como está, no tienes que hacer nada.</mj-text>
+    <mj-button href="{{ account_url }}">Ir a mi cuenta</mj-button>
+  </mj-column>
+</mj-section>

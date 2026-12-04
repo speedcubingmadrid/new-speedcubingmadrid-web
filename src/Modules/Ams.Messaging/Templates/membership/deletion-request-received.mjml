@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    <mj-text>Hemos recibido tu solicitud para eliminar tus datos de la web de la AMS. La junta la revisará y te responderá. Antes de borrar tu cuenta tendremos que dar de baja tu cuota si sigues siendo socio.</mj-text>
+    <mj-text>Algunos datos de pagos se conservan sin tus datos personales mientras la ley lo exija. Si cambias de opinión, escríbenos a través del formulario de contacto.</mj-text>
+    <mj-button href="{{ account_url }}">Ir a mi cuenta</mj-button>
+  </mj-column>
+</mj-section>

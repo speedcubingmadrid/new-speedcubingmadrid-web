@@ -1,0 +1,6 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Resumen de socios de las últimas 24 horas (hasta el {{ date }}):</mj-text>
+    <mj-text>Nuevos socios: {{ new_members }}<br/>Renovaciones: {{ renewals }}<br/>Cuotas terminadas: {{ ended }}<br/>Pagos fallidos: {{ payment_failures }}</mj-text>
+  </mj-column>
+</mj-section>

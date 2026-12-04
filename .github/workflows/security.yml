@@ -1,0 +1,114 @@
+# Supply-chain and configuration scans (M5). Complements ci.yml (build/test) and codeql.yml (static analysis).
+# Pinning: see the note in ci.yml. Gates: High/Critical findings fail the job.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # weekly: new advisories appear without any code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nuget-vulnerabilities:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Ams.slnx
+      - name: Fail on High or Critical advisories (direct and transitive)
+        run: |
+          dotnet list Ams.slnx package --vulnerable --include-transitive --format json --output-version 1 > vulnerable.json
+          jq -r '.. | objects | select(has("severity") and has("advisoryurl")) | "\(.severity) \(.advisoryurl)"' vulnerable.json | sort -u | tee findings.txt
+          if grep -qE '^(High|Critical) ' findings.txt; then
+            echo "::error::High or Critical vulnerable NuGet packages found (see the list above)"
+            exit 1
+          fi
+
+  npm-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [web, panel]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: npm audit (production dependencies, High and above)
+        working-directory: ${{ matrix.project }}
+        run: npm audit --omit=dev --audit-level=high
+
+  trivy-fs:
+    # Dependency manifests, secrets and misconfiguration (Dockerfiles, compose, Terraform, workflows).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (Trivy v0.70.0)
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore.yaml # accepted findings, each scoped by path with a reason
+
+  trivy-images:
+    # Builds the three images exactly as the deploy will and scans them (OS packages and application libraries).
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web, caddy]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build ${{ matrix.image }}
+        run: docker build -f deploy/docker/${{ matrix.image }}.Dockerfile -t ams-${{ matrix.image }}:ci .
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (Trivy v0.70.0)
+        with:
+          image-ref: ams-${{ matrix.image }}:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore.yaml
+
+  workflow-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Report actions that are not pinned to a commit SHA
+        # Warning only while the TODOs exist; set FAIL_ON_UNPINNED=1 (or delete the variable guard) once they are resolved.
+        env:
+          FAIL_ON_UNPINNED: ${{ vars.FAIL_ON_UNPINNED }}
+        run: |
+          unpinned=$(grep -rnE '^\s*-?\s*uses:\s*[^./][^@]*@' .github/workflows | grep -vE '@[0-9a-f]{40}(\s|$)' || true)
+          if [ -n "$unpinned" ]; then
+            echo "$unpinned"
+            echo "::warning::Some actions are not pinned to a full commit SHA; run .github/scripts/pin-actions.sh"
+            [ "$FAIL_ON_UNPINNED" = "1" ] && exit 1
+          fi
+          exit 0
+      - name: security.txt must not lapse within 30 days
+        run: |
+          expires=$(grep -oE 'Expires: [0-9T:.Z-]+' deploy/Caddyfile | head -1 | cut -d' ' -f2)
+          [ -n "$expires" ] || { echo "::error::no Expires line in deploy/Caddyfile"; exit 1; }
+          limit=$(date -u -d '+30 days' +%s)
+          if [ "$(date -u -d "$expires" +%s)" -lt "$limit" ]; then
+            echo "::error::security.txt expires on $expires: renew it (deploy/Caddyfile, RFC 9116)"
+            exit 1
+          fi
+      - name: Validate the Caddyfile
+        run: |
+          docker run --rm -v "$PWD/deploy:/etc/caddy:ro" -e SITE_ADDRESS=localhost caddy:2 caddy validate --config /etc/caddy/Caddyfile

@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import JoinWizard from '../../components/membership/JoinWizard.tsx';
+
+// Personal page (cookie-dependent flow): excluded from the micro-cache, `private, no-store`, noindex.
+// Info copy based on the old WordPress site (D-057); the fee summary inside the wizard is a draft (U-11).
+const text = {
+  title: 'Hazte socio',
+  intro:
+    'Hazte socio o socia de la Asociación Madrileña de Speedcubing por 10 € al año. Te guiamos paso a paso y pagas con tarjeta en una página segura.',
+  why: 'Como organización sin ánimo de lucro, la AMS funciona al 100 % con las aportaciones de socios y donaciones. Este apoyo es el que nos ayuda a crecer y a traer mejores competiciones a Madrid.',
+  benefitsTitle: 'Ventajas de ser socio',
+  benefits: [
+    'Al menos un 15 % de descuento en las competiciones de la AMS.',
+    'Participación en la Liga.',
+    'Acceso al grupo de Telegram de socios.',
+    'Avisos de competiciones y actividades.',
+    'Voto en la asamblea (personas adultas).',
+  ],
+  price: 'Cuota: 10 € al año.',
+  ages: 'Se puede ser socio a cualquier edad. Las personas menores de 18 años necesitan a su tutor o tutora legal; con menos de 14 años el tutor da los consentimientos y no hay voto en la asamblea.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <p>{text.why}</p>
+      <h2>{text.benefitsTitle}</h2>
+      <ul>
+        {text.benefits.map((b) => (
+          <li>{b}</li>
+        ))}
+      </ul>
+      <p>
+        <strong>{text.price}</strong>
+      </p>
+      <p>{text.ages}</p>
+      <p>
+        Mira la <a href="/socios">lista de socios</a> y, si tienes dudas sobre el speedcubing para
+        menores, la <a href="/guia-padres">guía para padres y madres</a>.
+      </p>
+      <JoinWizard client:load />
+    </div>
+  </section>
+</Base>

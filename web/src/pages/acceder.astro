@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import LoginForm from '../components/auth/LoginForm.tsx';
+
+const text = {
+  title: 'Acceder',
+  intro: 'Inicia sesión con tu correo y tu contraseña.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <LoginForm client:load />
+    </div>
+  </section>
+</Base>

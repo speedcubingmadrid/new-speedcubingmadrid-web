@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import ForgotForm from '../components/auth/ForgotForm.tsx';
+import ResetForm from '../components/auth/ResetForm.tsx';
+
+// `?token=` comes from the e-mail link; the page is personal (never cached, see middleware).
+const token = Astro.url.searchParams.get('token');
+const text = {
+  title: token ? 'Nueva contraseña' : 'Recuperar contraseña',
+  intro: token
+    ? 'Elige una contraseña nueva. Cerraremos tus sesiones abiertas en todos los dispositivos.'
+    : 'Escribe tu correo y, si existe una cuenta, te enviaremos un enlace para elegir una contraseña nueva.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      {token ? <ResetForm client:load token={token} /> : <ForgotForm client:load />}
+    </div>
+  </section>
+</Base>

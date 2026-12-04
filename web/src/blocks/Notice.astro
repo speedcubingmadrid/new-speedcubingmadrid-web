@@ -1,0 +1,8 @@
+---
+import type { Block } from './schemas';
+import PlaceholderNotice from '../components/PlaceholderNotice.astro';
+type Props = Extract<Block, { type: 'notice' }>;
+const { kind } = Astro.props;
+---
+
+<PlaceholderNotice kind={kind} />

@@ -1,0 +1,32 @@
+{
+  "slug": "documentos",
+  "title": "Documentos",
+  "description": "Estatutos, reglamentos y otros documentos de la Asociación Madrileña de Speedcubing.",
+  "blocks": [
+    { "type": "notice", "kind": "placeholder" },
+    {
+      "type": "documentList",
+      "title": "Documentos de la asociación",
+      "items": [
+        {
+          "title": "Estatutos (documento pendiente)",
+          "href": "/contacto",
+          "description": "Texto provisional: el PDF real llegará con U-08.",
+          "format": "PDF"
+        },
+        {
+          "title": "Reglamento de régimen interno (documento pendiente)",
+          "href": "/contacto",
+          "description": "Texto provisional.",
+          "format": "PDF"
+        },
+        {
+          "title": "Reglamento de la liga (documento pendiente)",
+          "href": "/contacto",
+          "description": "Texto provisional.",
+          "format": "PDF"
+        }
+      ]
+    }
+  ]
+}

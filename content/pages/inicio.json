@@ -1,0 +1,63 @@
+{
+  "slug": "inicio",
+  "title": "Inicio - Speedcubing Madrid",
+  "description": "Asociación Madrileña de Speedcubing: promovemos el speedcubing en la Comunidad de Madrid con competiciones oficiales, talleres y actividades.",
+  "blocks": [
+    {
+      "type": "hero",
+      "title": "Asociación Madrileña de Speedcubing",
+      "subtitle": "Promovemos el desarrollo de la práctica del speedcubing en la Comunidad de Madrid: competiciones oficiales, talleres y actividades diversas centradas en el speedcubing.",
+      "cta": { "label": "Hazte socio", "href": "/hazte-socio" }
+    },
+    {
+      "type": "cards",
+      "title": "¿Qué hacemos?",
+      "items": [
+        {
+          "title": "Liga AMS",
+          "text": "Sigue las puntuaciones de la Liga a lo largo de la temporada.",
+          "href": "/",
+          "unavailable": true
+        },
+        {
+          "title": "Speedcubing",
+          "text": "¿Quieres saber más sobre speedcubing? ¡Entra y descúbrelo!",
+          "href": "/speedcubing"
+        },
+        {
+          "title": "Eventos",
+          "text": "¿Quieres conocer los próximos eventos de la asociación? ¡Entra y compite!",
+          "href": "/eventos"
+        },
+        {
+          "title": "Tutoriales",
+          "text": "¿Quieres aprender a resolver el cubo de Rubik? ¡Es más fácil de lo que crees!",
+          "href": "/blog/categoria/tutoriales"
+        },
+        {
+          "title": "Blog",
+          "text": "Noticias y crónicas de la asociación.",
+          "href": "/blog"
+        },
+        {
+          "title": "Guía para padres",
+          "text": "Todo lo que las familias necesitan saber sobre el speedcubing y las competiciones.",
+          "href": "/guia-padres"
+        }
+      ]
+    },
+    {
+      "type": "competitionList",
+      "title": "Próximas competiciones",
+      "emptyText": "No hay competiciones próximas. Consulta la página de eventos.",
+      "items": []
+    },
+    {
+      "type": "cta",
+      "title": "¿Te interesa ayudarnos?",
+      "text": "La Asociación Madrileña de Speedcubing está dedicada a promover y difundir la práctica del speedcubing. Hazte socio por 10 € al año y obtén un descuento mínimo del 15 % en todas las competiciones organizadas por la AMS.",
+      "primary": { "label": "¡Hazte socio!", "href": "/hazte-socio" },
+      "secondary": { "label": "Dona", "href": "/", "unavailable": true }
+    }
+  ]
+}

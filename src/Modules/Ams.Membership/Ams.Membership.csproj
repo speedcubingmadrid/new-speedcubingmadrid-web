@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Integrations\Ams.Pdf\Ams.Pdf.csproj" />
+    <ProjectReference Include="..\..\Integrations\Ams.Stripe\Ams.Stripe.csproj" />
+    <ProjectReference Include="..\Ams.Identity\Ams.Identity.csproj" />
+    <ProjectReference Include="..\Ams.Messaging\Ams.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Versioned consent texts: Consents/texts/es/<type>.<version>.md, resource name consents/es/<type>.<version>.md (add a line per language) -->
+    <EmbeddedResource Include="Consents\texts\es\*.md" LogicalName="consents/es/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ams.Membership.Tests" />
+    <InternalsVisibleTo Include="Ams.Api.IntegrationTests" />
+  </ItemGroup>
+</Project>

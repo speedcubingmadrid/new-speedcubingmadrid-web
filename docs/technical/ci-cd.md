@@ -1,0 +1,65 @@
+# CI/CD
+
+## CI (`.github/workflows/ci.yml`)
+
+Runs on pull requests and pushes to `main`. Every action is pinned to a full commit SHA, with the exact release tag in the trailing comment (all pinned 2026-11-30; resolved with `git ls-remote`, or `.github/scripts/pin-actions.sh` when `gh` is available). Dependabot (`github-actions` ecosystem) keeps the SHAs current. The `workflow-hygiene` job fails on an unpinned action once the repository variable `FAIL_ON_UNPINNED=1` is set ([github-settings](github-settings.md)).
+
+| Job | What | Notes |
+| --- | --- | --- |
+| `dotnet` | `setup-dotnet` (version from `global.json`), restore, build, test on `Ams.slnx` | Testcontainers works on `ubuntu-latest` |
+| `web` | Node 24, `npm ci`, lint, typecheck, test, build in `web/`, then starts the built server and runs `scripts/verify-csp.ts` | Skipped when `web/package.json` does not exist; the CSP step fails if an inline script or style is not covered by the page's own CSP |
+| `panel` | Same steps in `panel/` (admin SPA, see [admin panel](admin-panel.md)), plus `npm run check:api`: fails when `src/api/schema.gen.ts` is stale against `panel/openapi/v1.json` (the snapshot itself is guarded by the `dotnet` job's `OpenApiSnapshotTests`) | Skipped when `panel/package.json` does not exist |
+| `terraform` | `terraform fmt -check`, `init -backend=false`, `validate` | Only when files under `infra/` changed |
+
+## E2E workflow (`.github/workflows/e2e.yml`)
+
+A separate workflow, not a job of `ci.yml`: it builds the whole compose stack (several minutes), has its own triggers (nightly schedule, manual dispatch) and its own concurrency group, and `ci.yml` stays fast. One job `e2e` on `ubuntu-latest`:
+
+| Trigger | Suite |
+| --- | --- |
+| `pull_request` | smoke subset (`npm run test:smoke`, tests tagged `@smoke`) |
+| `schedule` (03:30 UTC nightly) | full suite (`npm test`, about 10 minutes because of the server rate limits) |
+| `workflow_dispatch` | input `suite`: `full` (default) or `smoke` |
+
+Steps: generate a throw-away `.env` (random `POSTGRES_PASSWORD` and `CACHE_PURGE_SECRET`, no real secrets; compose also works without it) -> `docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml up --build -d --wait` (dev mode: Stripe simulator, dev admin login, mail to Mailpit) -> wait for `https://localhost/health/ready` and Mailpit -> `npm ci` and `npx playwright install --with-deps chromium` in `e2e/` -> run the suite with `CI=1` (one retry) and `E2E_BROWSER=chromium` -> on failure upload `e2e/playwright-report` and `e2e/test-results` (traces, screenshots) as the artifact `playwright-report` (7 days) and print the last 200 container log lines -> always `down -v`. HTTPS: Caddy uses its internal CA and the suite runs with `ignoreHTTPSErrors` (already in `playwright.config.ts`), so the CA is not installed on the runner. Actions are pinned to commit SHAs like in `ci.yml`. Not run remotely yet; the YAML was only parsed locally (no `actionlint` available). INFRA-REVIEW (IR-07): runner cost, whether the PR smoke run becomes a required check, schedule hour.
+
+## Security workflows
+
+| Workflow / job | What | Gate |
+| --- | --- | --- |
+| `codeql.yml` | CodeQL `security-extended` for C# and JavaScript/TypeScript (no build needed); PRs, `main`, weekly | Results in the Security tab (needs code scanning enabled). Skipped while the repository is private: code scanning on private repos needs GitHub Advanced Security |
+| `security.yml` `nuget-vulnerabilities` | `dotnet list package --vulnerable --include-transitive` (JSON output) | Fails on High or Critical |
+| `security.yml` `npm-audit` | `npm audit --omit=dev --audit-level=high` in `web/` and `panel/` | Fails on High and above |
+| `security.yml` `trivy-fs` | Trivy on the repository: vulnerabilities, secrets, misconfiguration (Dockerfiles, compose, Terraform, workflows) | Fails on High/Critical with a fix available |
+| `security.yml` `trivy-images` | Builds the api, web and caddy images as the deploy will and scans them | Same |
+| `security.yml` `workflow-hygiene` | Reports unpinned actions (warning until the repository variable `FAIL_ON_UNPINNED=1`), fails if `security.txt` expires within 30 days, validates the Caddyfile with `caddy validate` | See left |
+| `zap-baseline.yml` | OWASP ZAP baseline (passive scan) against a given HTTPS target; manual or `workflow_call` from the future staging deploy | Fails on High alerts; the target host must be in the repository variable `ZAP_ALLOWED_HOSTS` |
+| `.github/dependabot.yml` | Weekly updates for nuget, npm (`web`, `panel`), github-actions and docker; a `cooldown` of 14 days so only releases at least two weeks old are proposed | Minor and patch updates are grouped |
+
+Accepted Trivy findings live in `.trivyignore.yaml` (repository root), used by both Trivy jobs. Each entry is scoped to the file or binary it applies to, states the reason, and points to an `INFRA-REVIEW` row or carries an `expired_at` date so it comes back. Current entries: Caddy runs as root (IR-14), and a `golang.org/x/net` advisory inside the upstream Caddy binary (expires 2027-01-31). The web image applies Debian security updates at build time (`apt-get upgrade`, so fixed OS advisories do not wait for a new `node:24-slim`) and removes npm/npx/corepack and yarn, which the runtime does not use. The Caddy image does the same with `apk upgrade --no-cache` (Alpine fixes in busybox/OpenSSL published after the upstream `caddy:2` build). Local run: `docker run --rm -v "$PWD:/repo:ro" -w /repo aquasec/trivy:0.70.0 fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml .`
+
+`security.yml` and `codeql.yml` also run weekly, because new advisories appear without code changes. Local equivalent of the .NET check: `dotnet list Ams.slnx package --vulnerable --include-transitive`.
+
+Repository settings that no workflow can set (branch protection, signed commits, secret scanning, code scanning, private vulnerability reporting) are listed in [security](security.md#user-side-steps).
+
+## Terraform (`terraform.yml`)
+
+Manual workflow (D4, D-064): **Actions → terraform → Run workflow**, branch `main`. Terraform 1.17.2; AWS provider pinned to 6.73.0 with checksums in `infra/terraform/.terraform.lock.hcl` (`init -lockfile=readonly`, here and in the CI `terraform` job).
+
+```mermaid
+flowchart LR
+  run[Run workflow<br>apply ticked or not] --> a1{Approve<br>infra}
+  a1 --> plan[plan: check bundle and blueprint,<br>plan to job summary, hash of changes]
+  plan -->|apply ticked and changes| a2{Approve<br>infra again}
+  a2 --> apply[apply: plan again,<br>same hash? apply, outputs]
+```
+
+- Both jobs use the environment `infra` (`main` only, required reviewer). The AWS role `ams-github-terraform` trusts only that environment (OIDC, [aws-setup](aws-setup.md)).
+- `plan` fails early when the Lightsail bundle or blueprint is not available in the region, and writes both to the job summary with their price and size.
+- `apply` runs only when the **apply** box was ticked and the plan has changes. It plans again and stops if the resource changes differ from the reviewed plan (SHA-256 of `resource_changes`), so the second approval applies exactly what was reviewed. No plan file is uploaded: artifacts of a public repository are downloadable and plan files can carry sensitive values. Logs and the summary are public too; Terraform redacts sensitive values (the bucket access key) and nothing else in the plan is secret.
+- Concurrency group `lightsail`, shared with the future deploy workflow: Terraform owns the public ports (80/443), so an apply during a deploy would close the temporary SSH rule.
+- Outputs (static IP for DNS, instance, bucket) go to the summary of the apply job. The bucket access key stays in the state; it reaches the server with the deploy (D6).
+
+## Deploy
+
+Not implemented yet (D6, IR-06). SSH exposure decided 2026-11-30 (Q-004, D-062): port 22 stays closed in the Lightsail firewall; the deploy job assumes an AWS role through GitHub OIDC (no stored AWS keys), opens port 22 **only for the runner's own IP** (`aws lightsail open-instance-public-ports`, `cidrs=<runner-ip>/32`), deploys over SSH with a dedicated deploy key, and always closes the port again in a final step that runs even when the deploy fails. Planned around it: images to GHCR tagged with the commit SHA, deploy to the `staging` environment, health check with SHA match, rollback to the previous tag, then the ZAP baseline against staging. The deploy job must use the concurrency group `lightsail` (see Terraform above). Repository settings, environments and secrets: [github-settings](github-settings.md).

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string",
+      "const": "faq"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "items": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "answerMarkdown": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000
+          }
+        },
+        "required": [
+          "question",
+          "answerMarkdown"
+        ]
+      }
+    }
+  },
+  "required": [
+    "type",
+    "items"
+  ]
+}

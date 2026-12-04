@@ -1,0 +1,19 @@
+# Accepted Trivy findings, each scoped to the files it applies to (used by both Trivy jobs in security.yml).
+# Every entry needs a reason and a review row; remove it when the cause is fixed.
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - "deploy/docker/caddy.Dockerfile"
+    # INFRA-REVIEW (IR-14): run Caddy as a non-root user (setcap'd binary is already in the official image;
+    # needs chown of /data, /config, /var/log/caddy and recreated volumes). Root here = the upstream caddy:2 default.
+    statement: "Caddy keeps the official image's root user until IR-14 (non-root Caddy) is reviewed"
+
+vulnerabilities:
+  - id: CVE-2026-78661
+    paths:
+      - "usr/bin/caddy"
+    # golang.org/x/net/html DoS on crafted HTML, inside the upstream Caddy binary (v2.11.9, latest caddy:2 on
+    # 2026-11-23). Our Caddyfile does not parse HTML (no templates/markdown). Expires so the next upstream release is
+    # picked up; then delete this entry.
+    statement: "Upstream caddy:2 binary; no HTML parsing in our config; waiting for a Caddy release with x/net >= 0.62.0"
+    expired_at: 2027-01-31

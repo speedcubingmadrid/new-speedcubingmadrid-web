@@ -1,0 +1,12 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Nuevo mensaje desde el formulario de contacto de la web.</mj-text>
+    <mj-text>
+      <strong>Nombre:</strong> {{ name }}<br />
+      <strong>Correo:</strong> {{ email }}<br />
+      <strong>Asunto:</strong> {{ subject }}
+    </mj-text>
+    <mj-text>{{ message | string.replace "\n" "<br />" }}</mj-text>
+    <mj-text>Responde a este correo para contestar a la persona que escribe.</mj-text>
+  </mj-column>
+</mj-section>

@@ -1,0 +1,12 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>{{ if is_minor }}{{ first_name }} ya es socio/a{{ else }}Ya eres socio/a{{ end }} de la Asociación Madrileña de Speedcubing. Hemos recibido el pago de {{ amount }}.</mj-text>
+    <mj-text>La cuota cubre desde el {{ period_start }} hasta el {{ period_end }}.</mj-text>
+    {{ if has_receipt }}<mj-button href="{{ receipt_url }}">Ver el recibo</mj-button>{{ end }}
+    {{ if has_confirm_link }}<mj-text>Todavía no has confirmado tu correo. Hazlo con este enlace (caduca en 1 hora):</mj-text>
+    <mj-button href="{{ confirm_email_url }}">Confirmar correo</mj-button>{{ end }}
+    <mj-text>Puedes ver el estado de la cuota y tus recibos en <a href="{{ account_url }}">tu cuenta</a>.</mj-text>
+    <mj-text>¡Gracias por formar parte de la AMS!</mj-text>
+  </mj-column>
+</mj-section>

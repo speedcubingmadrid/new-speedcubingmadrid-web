@@ -1,0 +1,10 @@
+# INFRA-REVIEW (IR-05): untested. The host timezone is Europe/Madrid (cloud-init).
+[Unit]
+Description=Run the AMS database backup every night at 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target

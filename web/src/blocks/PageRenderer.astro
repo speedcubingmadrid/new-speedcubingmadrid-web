@@ -1,0 +1,56 @@
+---
+import type { Block } from './schemas';
+import Hero from './Hero.astro';
+import TextImage from './TextImage.astro';
+import Cards from './Cards.astro';
+import Team from './Team.astro';
+import Faq from './Faq.astro';
+import Sponsors from './Sponsors.astro';
+import Cta from './Cta.astro';
+import DocumentList from './DocumentList.astro';
+import CompetitionList from './CompetitionList.astro';
+import RichText from './RichText.astro';
+import Notice from './Notice.astro';
+import Banner from '../components/Banner.astro';
+
+interface Props {
+  blocks: Block[];
+  /** Page title: rendered as the page's <h1> when no visible hero block provides one (accessibility, one h1 per page). */
+  title?: string;
+  /** Photo behind the title (see components/Banner.astro); without it the title is a plain blue band. */
+  banner?: 'speedcubing' | 'contacto' | 'blog' | 'eventos';
+}
+const { blocks, title, banner } = Astro.props;
+const visible = blocks.filter((b) => !b.hidden);
+const needsHeading = Boolean(title) && !visible.some((b) => b.type === 'hero');
+---
+
+{needsHeading && banner && title && <Banner title={title} image={banner} />}
+{needsHeading && !banner && <h1 class="page-title">{title}</h1>}
+
+{visible.map((block) => {
+  switch (block.type) {
+    case 'hero':
+      return <Hero {...block} />;
+    case 'textImage':
+      return <TextImage {...block} />;
+    case 'cards':
+      return <Cards {...block} />;
+    case 'team':
+      return <Team {...block} />;
+    case 'faq':
+      return <Faq {...block} />;
+    case 'sponsors':
+      return <Sponsors {...block} />;
+    case 'cta':
+      return <Cta {...block} />;
+    case 'documentList':
+      return <DocumentList {...block} />;
+    case 'competitionList':
+      return <CompetitionList {...block} />;
+    case 'richText':
+      return <RichText {...block} />;
+    case 'notice':
+      return <Notice {...block} />;
+  }
+})}

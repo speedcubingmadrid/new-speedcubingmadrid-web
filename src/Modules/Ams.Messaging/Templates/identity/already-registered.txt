@@ -1,0 +1,9 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Alguien (quizá tú) ha intentado registrarse con este correo, pero ya existe una cuenta asociada.
+
+Puedes acceder desde aquí:
+
+{{ login_link }}
+
+Si has olvidado la contraseña, puedes restablecerla en {{ reset_link }}. Si no has sido tú, no tienes que hacer nada.

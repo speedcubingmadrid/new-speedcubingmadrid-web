@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if is_minor }}Hola,{{ else }}Hola, {{ first_name }}.{{ end }}</mj-text>
+    <mj-text>{{ if is_minor }}La cuota de {{ first_name }} se ha renovado{{ else }}Tu cuota se ha renovado{{ end }}: hemos cobrado {{ amount }} y ahora es válida hasta el {{ period_end }}.</mj-text>
+    {{ if has_receipt }}<mj-button href="{{ receipt_url }}">Ver el recibo</mj-button>{{ end }}
+    <mj-text>Puedes consultar tus recibos en <a href="{{ account_url }}">tu cuenta</a>.</mj-text>
+    <mj-text>¡Gracias por seguir con nosotros!</mj-text>
+  </mj-column>
+</mj-section>

@@ -1,0 +1,8 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+El correo de acceso de tu cuenta se ha cambiado y se han cerrado todas las sesiones.
+
+Si no has sido tú, contacta con nosotros cuanto antes o restablece la contraseña en {{ reset_link }}.
+
+¿No has sido tú? Cierra todas las sesiones de tu cuenta: {{ close_sessions_link }}
+(El enlace caduca en 24 horas y pide confirmación.)

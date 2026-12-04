@@ -1,0 +1,9 @@
+{
+  "first_name": "Ana",
+  "account_url": "https://localhost/cuenta?tab=socio",
+  "date": "20 de noviembre de 2026",
+  "new_members": 2,
+  "renewals": 1,
+  "ended": 0,
+  "payment_failures": 1
+}

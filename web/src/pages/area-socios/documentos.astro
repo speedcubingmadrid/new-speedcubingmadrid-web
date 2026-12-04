@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import MembersDocuments from '../../components/account/MembersDocuments.tsx';
+
+// Personal path (see lib/cache.ts): never micro-cached, `private, no-store`, noindex. The shell holds no personal data:
+// the island checks the session and the membership through the API.
+const text = {
+  title: 'Documentos de socios',
+  intro: 'Actas de asamblea, cuentas y otros documentos reservados a los socios y socias.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <MembersDocuments client:load />
+    </div>
+  </section>
+</Base>

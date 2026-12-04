@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import CancelMembership from '../../components/account/CancelMembership.tsx';
+
+// Personal path (see lib/cache.ts): never micro-cached, `private, no-store`, noindex.
+const text = { title: 'Cancelar suscripción' };
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <CancelMembership client:load />
+    </div>
+  </section>
+</Base>

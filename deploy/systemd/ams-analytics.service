@@ -1,0 +1,11 @@
+# INFRA-REVIEW (IR-08): untested. Install to /etc/systemd/system/ on the server.
+[Unit]
+Description=AMS weekly cookieless analytics report (GoAccess)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+EnvironmentFile=-/opt/ams/deploy/.env
+ExecStart=/opt/ams/deploy/scripts/analytics-report.sh

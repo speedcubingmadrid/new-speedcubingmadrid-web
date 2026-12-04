@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>La junta ha desactivado la verificación en dos pasos de tu cuenta a petición tuya. Se han cerrado todas las sesiones abiertas y ya puedes entrar con tu correo y tu contraseña. Si quieres, vuelve a activarla desde Mi cuenta, en Acceso.</mj-text>
+    <mj-text>Si no lo has pedido tú, escribe cuanto antes a contacto@speedcubingmadrid.org.</mj-text>
+    <mj-text>¿No has sido tú? <a href="{{ close_sessions_link }}">Cerrar todas las sesiones de mi cuenta</a> (el enlace caduca en 24 horas y pide confirmación).</mj-text>
+  </mj-column>
+</mj-section>

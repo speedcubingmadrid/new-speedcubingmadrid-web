@@ -1,0 +1,160 @@
+---
+import Base from '../layouts/Base.astro';
+import {
+  countersText,
+  fetchPublicMembers,
+  formatDate,
+  normalizeSearch,
+  wcaProfileUrl,
+  type PublicMembers,
+} from '../lib/members';
+
+// UI strings in one place.
+const text = {
+  title: 'Socios',
+  description:
+    'Socios y socias de la Asociación Madrileña de Speedcubing que han decidido aparecer en la lista pública.',
+  heading: 'Socios',
+  intro:
+    'Estas son las personas socias que han aceptado aparecer en la lista pública. El resto de socios no se muestra.',
+  searchLabel: 'Buscar por nombre',
+  searchPlaceholder: 'Nombre o apellidos',
+  name: 'Nombre',
+  wca: 'WCA ID',
+  since: 'Socio desde',
+  until: 'Socio hasta',
+  empty: 'Todavía no hay socios en la lista pública.',
+  noResults: 'Ningún socio coincide con la búsqueda.',
+  error: 'No se ha podido cargar la lista de socios. Inténtalo de nuevo en unos minutos.',
+};
+
+let failed = false;
+let data: PublicMembers = { totalActive: 0, shown: 0, members: [] };
+try {
+  data = await fetchPublicMembers();
+} catch {
+  failed = true;
+  // 503 is never stored by the web micro-cache, so an API outage does not stick for 10 minutes.
+  Astro.response.status = 503;
+  Astro.response.headers.set('cache-control', 'no-store');
+}
+const rows = data.members.map((m) => ({
+  name: `${m.firstName} ${m.lastName}`.trim(),
+  search: normalizeSearch(`${m.firstName} ${m.lastName}`),
+  wcaId: m.wcaId,
+  wcaUrl: wcaProfileUrl(m.wcaId),
+  since: formatDate(m.memberSince),
+  until: formatDate(m.memberUntil),
+}));
+---
+
+<Base title={text.title} description={text.description}>
+  <section class="section">
+    <div class="container">
+      <h1>{text.heading}</h1>
+      <p>{text.intro}</p>
+      {failed ? (
+        <p role="alert">{text.error}</p>
+      ) : (
+        <>
+          <p class="socios-counters">{countersText(data.totalActive, data.shown)}</p>
+          {rows.length === 0 ? (
+            <p>{text.empty}</p>
+          ) : (
+            <>
+              <label class="socios-search">
+                <span>{text.searchLabel}</span>
+                <input
+                  type="search"
+                  id="socios-q"
+                  placeholder={text.searchPlaceholder}
+                  autocomplete="off"
+                />
+              </label>
+              <p id="socios-none" role="status" hidden>
+                {text.noResults}
+              </p>
+              <div class="socios-scroll">
+                <table class="socios-table" id="socios-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{text.name}</th>
+                      <th scope="col">{text.wca}</th>
+                      <th scope="col">{text.since}</th>
+                      <th scope="col">{text.until}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr data-search={r.search}>
+                        <th scope="row">{r.name}</th>
+                        <td>
+                          {r.wcaUrl ? (
+                            <a href={r.wcaUrl} rel="noopener noreferrer">
+                              {r.wcaId}
+                            </a>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td>{r.since}</td>
+                        <td>{r.until}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { normalizeSearch } from '../lib/members';
+
+  const input = document.querySelector<HTMLInputElement>('#socios-q');
+  const none = document.querySelector<HTMLElement>('#socios-none');
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('#socios-table tbody tr'));
+  input?.addEventListener('input', () => {
+    const q = normalizeSearch(input.value);
+    let visible = 0;
+    for (const row of rows) {
+      const match = q === '' || (row.dataset.search ?? '').includes(q);
+      row.hidden = !match;
+      if (match) visible++;
+    }
+    if (none) none.hidden = visible > 0;
+  });
+</script>
+
+<style>
+  .socios-counters {
+    font-weight: 600;
+  }
+  .socios-search {
+    display: grid;
+    gap: var(--space-1);
+    max-width: 24rem;
+    margin-block: var(--space-3);
+  }
+  .socios-scroll {
+    overflow-x: auto;
+  }
+  .socios-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .socios-table th,
+  .socios-table td {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, #ddd);
+  }
+  .socios-table thead th {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+</style>

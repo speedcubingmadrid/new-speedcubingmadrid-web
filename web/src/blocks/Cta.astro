@@ -1,0 +1,37 @@
+---
+import type { Block } from './schemas';
+type Props = Extract<Block, { type: 'cta' }>;
+const { title, text, primary, secondary } = Astro.props;
+// Decorative cube face (CSS only) until the user supplies a cube photo for this band.
+const face = ['blue', 'yellow', 'red', 'yellow', 'yellow', 'green', 'blue', 'red', 'yellow'];
+---
+
+<section class="section cta-band">
+  <div class="container cta">
+    <div class="cta__art" aria-hidden="true">
+      <div class="cube">
+        {face.map((colour) => (
+          <i class={`sticker sticker--${colour}`} />
+        ))}
+      </div>
+    </div>
+    <div class="cta__body">
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+      <div class="cta__actions">
+        <a class="btn" href={primary.href} data-unavailable={primary.unavailable ? '' : undefined}>
+          {primary.label}
+        </a>
+        {secondary && (
+          <a
+            class="btn"
+            href={secondary.href}
+            data-unavailable={secondary.unavailable ? '' : undefined}
+          >
+            {secondary.label}
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

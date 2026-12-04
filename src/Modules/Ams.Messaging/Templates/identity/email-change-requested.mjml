@@ -1,0 +1,7 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Se ha solicitado cambiar el correo de acceso de tu cuenta a otra dirección. El cambio solo se aplicará cuando se confirme desde la nueva dirección.</mj-text>
+    <mj-text>Si no has sido tú, cambia tu contraseña en <a href="{{ reset_link }}">{{ reset_link }}</a>.</mj-text>
+  </mj-column>
+</mj-section>

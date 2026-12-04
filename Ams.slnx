@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ams.Api/Ams.Api.csproj" />
+    <Project Path="src/Ams.SharedKernel/Ams.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Integrations/">
+    <Project Path="src/Integrations/Ams.Google/Ams.Google.csproj" />
+    <Project Path="src/Integrations/Ams.Pdf/Ams.Pdf.csproj" />
+    <Project Path="src/Integrations/Ams.Stripe/Ams.Stripe.csproj" />
+    <Project Path="src/Integrations/Ams.Wca/Ams.Wca.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Ams.Audit/Ams.Audit.csproj" />
+    <Project Path="src/Modules/Ams.Competitions/Ams.Competitions.csproj" />
+    <Project Path="src/Modules/Ams.Content/Ams.Content.csproj" />
+    <Project Path="src/Modules/Ams.Identity/Ams.Identity.csproj" />
+    <Project Path="src/Modules/Ams.Membership/Ams.Membership.csproj" />
+    <Project Path="src/Modules/Ams.Messaging/Ams.Messaging.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ams.Api.IntegrationTests/Ams.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Ams.ArchitectureTests/Ams.ArchitectureTests.csproj" />
+    <Project Path="tests/Ams.Identity.Tests/Ams.Identity.Tests.csproj" />
+    <Project Path="tests/Ams.Messaging.Tests/Ams.Messaging.Tests.csproj" />
+    <Project Path="tests/Ams.Membership.Tests/Ams.Membership.Tests.csproj" />
+    <Project Path="tests/Ams.SharedKernel.Tests/Ams.SharedKernel.Tests.csproj" />
+    <Project Path="tests/Ams.Stripe.Tests/Ams.Stripe.Tests.csproj" />
+    <Project Path="tests/Ams.Wca.Tests/Ams.Wca.Tests.csproj" />
+  </Folder>
+</Solution>
