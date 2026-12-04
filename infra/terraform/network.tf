@@ -1,5 +1,6 @@
-# INFRA-REVIEW (IR-03): public ports are 80 and 443 only. SSH (22) stays closed (Q-004);
-# the deploy workflow will open it temporarily once Q-004 is decided.
+# INFRA-REVIEW (IR-03): public ports are 80 and 443 only. SSH (22) stays closed; the deploy workflow opens it for
+# the runner IP only and always closes it (D-062). A Terraform run while a deploy holds 22 open would close it:
+# terraform.yml and deploy.yml must not run at the same time.
 resource "aws_lightsail_static_ip" "web" {
   name = "${var.instance_name}-ip"
 }

@@ -50,7 +50,7 @@ Asks for confirmation (type the database name), stops the API, runs `pg_restore 
 - `deploy/scripts/disk-alert.sh`: exits non-zero when `/` is above 75 % (stub, no notification channel yet).
 - CPU / status-check alarms: see `infra/terraform/alarms.tf` (provider support unverified, Q-005).
 - Memory above 80 %: planned `MemoryWatchdog` in the API.
-- Lightsail automatic snapshots: daily, 7 days (to enable manually).
+- Lightsail automatic snapshots: daily at 04:00 UTC, last 7 kept (Terraform `add_on` in `infra/terraform/instance.tf`).
 
 ## Restore drill (local, M6.5)
 

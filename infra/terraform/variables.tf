@@ -33,13 +33,18 @@ variable "bundle_id" {
 
 variable "deploy_ssh_public_key" {
   type        = string
-  description = "SSH public key for the deploy user (and the Lightsail key pair)."
+  description = "SSH public key for the deploy user (and the Lightsail key pair). CI: infra variable DEPLOY_SSH_PUBLIC_KEY."
+
+  validation {
+    condition     = can(regex("^ssh-ed25519 [A-Za-z0-9+/=]+( .*)?$", var.deploy_ssh_public_key))
+    error_message = "deploy_ssh_public_key must be an ssh-ed25519 public key (one line)."
+  }
 }
 
 variable "bucket_name" {
   type        = string
-  description = "Lightsail bucket for media, docs, galleries and backups."
-  default     = "ams-web-storage"
+  description = "Lightsail bucket for media, docs, galleries and backups. Null = ams-web-storage-<account-id>."
+  default     = null
 }
 
 # INFRA-REVIEW (IR-03): verify the bucket bundle id.

@@ -47,10 +47,29 @@ The script prints the values. Settings → Environments → environment → **En
 
 Terraform's backend is a partial configuration (`infra/terraform/backend.tf`): the bucket name arrives with `terraform init -backend-config="bucket=$TF_STATE_BUCKET"`.
 
+## 4. Deploy SSH key (user)
+
+One ed25519 key pair for the `deploy` user. It is written into the server by cloud-init when the instance is created, so it must exist before the first apply. On the maintainer's machine (PowerShell), without a passphrase (the deploy workflow uses it unattended):
+
+```powershell
+ssh-keygen -t ed25519 -C "deploy@ams-web" -f "$HOME\.ssh\ams-deploy" -N '""'
+Get-Content "$HOME\.ssh\ams-deploy.pub"
+```
+
+| Half | Where |
+| --- | --- |
+| Public (`ams-deploy.pub`, one line starting with `ssh-ed25519`) | Environment `infra`, **variable** `DEPLOY_SSH_PUBLIC_KEY` |
+| Private (`ams-deploy`) | Environment `staging`, **secret** `SSH_DEPLOY_KEY`, when the deploy workflow arrives (D6). Never in the repository, never in a chat |
+
+## 5. Create the server (user approves)
+
+Merge to `main`, then **Actions → terraform → Run workflow** on `main`, apply box unticked: approve the `infra` environment, read the plan in the run summary. Run it again with **apply** ticked, approve twice (plan, apply). The apply summary shows the static IP for the DNS record (D5). Details: [ci-cd](ci-cd.md#terraform-terraformyml).
+
 ## Status
 
 | Step | State |
 | --- | --- |
 | Bootstrap script, partial backend | done 2026-12-01 |
-| 1–3 above | user, pending |
-| `terraform plan` from the `infra` environment | D4 |
+| 1–3 above | done by the user 2026-12-04 |
+| Terraform workflow (D4) | written 2026-12-04, not run yet |
+| 4–5 above | user, pending |

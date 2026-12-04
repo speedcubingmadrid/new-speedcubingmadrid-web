@@ -1,6 +1,9 @@
 #cloud-config
-# INFRA-REVIEW (IR-04): hardening defaults (ufw, fail2ban, swap, users, ssh). Never run on a real server.
+# INFRA-REVIEW (IR-04): hardening defaults (ufw, fail2ban, swap, users, ssh). Runs once, at instance creation
+# (Terraform ignores later changes to user_data). Package list checked against Ubuntu 24.04 on 2026-12-04.
 timezone: ${timezone}
+ssh_pwauth: false
+disable_root: true
 package_update: true
 package_upgrade: true
 packages:
@@ -11,7 +14,7 @@ packages:
   - curl
   - gnupg
   - age
-  - awscli
+# The AWS CLI (backups to the Lightsail bucket) is not an apt package on 24.04: installed as a snap in runcmd.
 
 users:
   - name: deploy
@@ -52,6 +55,7 @@ runcmd:
   - apt-get update
   - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   - systemctl enable --now docker
+  - snap install aws-cli --classic
   # 2 GB swap
   - fallocate -l 2G /swapfile
   - chmod 600 /swapfile
