@@ -31,7 +31,7 @@ public class CloseSessionsTests(ApiFixture fixture)
         await first.SignInAsync(email);
         var second = Host.NewClient();
         await second.SignInAsync(email);
-        var alert = (await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("Nuevo acceso", StringComparison.Ordinal));
+        var alert = await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("Nuevo acceso", StringComparison.Ordinal));
         return (first, second, email, CapturingEmailTransport.TokenFrom(alert));
     }
 
@@ -42,7 +42,7 @@ public class CloseSessionsTests(ApiFixture fixture)
         using var _ = first;
         using var __ = second;
 
-        var alert = (await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("Nuevo acceso", StringComparison.Ordinal));
+        var alert = await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("Nuevo acceso", StringComparison.Ordinal));
         Assert.StartsWith("https://localhost/cerrar-sesiones?token=", LinkIn(alert), StringComparison.Ordinal);
         Assert.Contains("/cerrar-sesiones?token=", alert.HtmlBody, StringComparison.Ordinal);
 
@@ -123,7 +123,7 @@ public class CloseSessionsTests(ApiFixture fixture)
         var email = await Host.RegisteredEmailAsync();
         using var anonymous = Host.NewClient();
         await anonymous.PostAsync("/api/auth/forgot-password", new { email });
-        var reset = CapturingEmailTransport.TokenFrom((await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("Restablece", StringComparison.Ordinal)));
+        var reset = CapturingEmailTransport.TokenFrom(await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("Restablece", StringComparison.Ordinal)));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.PostAsync("/api/auth/close-sessions", new { token = reset }, csrf: false)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.PostAsync("/api/auth/close-sessions", new { token = "does-not-exist" }, csrf: false)).StatusCode);
@@ -146,7 +146,7 @@ public class CloseSessionsTests(ApiFixture fixture)
         var changed = await client.PutAsync("/api/me/password", new { currentPassword = AuthHost.Password, newPassword = "another perfectly fine passphrase" });
         Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
 
-        var alert = (await Host.Mail.WaitAsync(email, 2)).Single(m => m.Subject.Contains("contraseña de AMS ha cambiado", StringComparison.Ordinal));
+        var alert = await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("contraseña de AMS ha cambiado", StringComparison.Ordinal));
         var token = CapturingEmailTransport.TokenFrom(alert);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me")).StatusCode);
 
@@ -167,7 +167,7 @@ public class CloseSessionsTests(ApiFixture fixture)
         using var anonymous = Host.NewClient();
         Assert.Equal(HttpStatusCode.OK, (await anonymous.PostAsync("/api/auth/confirm-email", new { token = confirm }, csrf: false)).StatusCode);
 
-        var alert = (await Host.Mail.WaitAsync(email, 3)).Single(m => m.Subject.Contains("correo de acceso de tu cuenta de AMS ha cambiado", StringComparison.Ordinal));
+        var alert = await Host.Mail.WaitForAsync(email, m => m.Subject.Contains("correo de acceso de tu cuenta de AMS ha cambiado", StringComparison.Ordinal));
         Assert.Contains("/cerrar-sesiones?token=", alert.TextBody, StringComparison.Ordinal);
         Assert.Contains("/cerrar-sesiones?token=", alert.HtmlBody, StringComparison.Ordinal);
     }
