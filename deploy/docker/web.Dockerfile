@@ -3,19 +3,19 @@
 #   docker build -f deploy/docker/web.Dockerfile -t ams-web .
 # INFRA-REVIEW (IR-01): base image pinning (digest), image size.
 
-FROM node:24 AS build
+FROM node:25 AS build
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM node:24 AS prod-deps
+FROM node:25 AS prod-deps
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:24-slim AS final
+FROM node:25-slim AS final
 LABEL org.opencontainers.image.source="https://github.com/speedcubingmadrid/new-speedcubingmadrid-web" \
       org.opencontainers.image.title="ams-web" \
       org.opencontainers.image.licenses="Apache-2.0"

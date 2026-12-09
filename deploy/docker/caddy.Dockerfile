@@ -4,7 +4,7 @@
 # The Caddyfile is still mounted from deploy/Caddyfile by docker-compose.yml.
 # INFRA-REVIEW (IR-01): base image pinning (digest). INFRA-REVIEW (IR-07): publish this image from CI like api/web.
 
-FROM node:24 AS panel
+FROM node:25 AS panel
 WORKDIR /panel
 COPY panel/package.json panel/package-lock.json ./
 RUN npm ci
