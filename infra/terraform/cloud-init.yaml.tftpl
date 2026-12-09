@@ -16,7 +16,10 @@ packages:
   - age
 # The AWS CLI (backups to the Lightsail bucket) is not an apt package on 24.04: installed as a snap in runcmd.
 
+# `default` keeps the image's `ubuntu` user (sudo, Lightsail default key, console "Connect using SSH"). Without it a
+# `users` list replaces the default user and the server has no admin login.
 users:
+  - default
   - name: deploy
     groups: [docker]
     shell: /bin/bash
