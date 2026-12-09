@@ -28,8 +28,14 @@ bash aws-bootstrap.sh
 | --- | --- | --- |
 | S3 bucket for the Terraform state | `ams-web-tfstate-<account-id>` | eu-south-2, versioned, SSE-S3, public access blocked, TLS-only policy; locking with S3 lock files (`use_lockfile`) |
 | OIDC identity provider | `token.actions.githubusercontent.com` | audience `sts.amazonaws.com` |
-| Role `ams-github-terraform` | trusted by `repo:speedcubingmadrid/new-speedcubingmadrid-web:environment:infra` | `lightsail:*` limited to eu-south-2; read/write of `ams-web/*` in the state bucket |
+| Role `ams-github-terraform` | trusted by `repo:speedcubingmadrid@44679302/new-speedcubingmadrid-web@1456958532:environment:infra` (see note below) | `lightsail:*` limited to eu-south-2; read/write of `ams-web/*` in the state bucket |
 | Role `ams-github-deploy` | trusted by `...:environment:staging` | only `OpenInstancePublicPorts`, `CloseInstancePublicPorts`, `GetInstance`, `GetInstancePortStates` in eu-south-2 (SSH for the runner IP, D-062) |
+
+**OIDC subject format.** GitHub sends the subject with the owner and repository ids (`owner@<id>/repo@<id>`), not the plain `owner/repo` that most guides show; with the plain form AWS answers `Not authorized to perform sts:AssumeRoleWithWebIdentity`. The ids are public (`https://api.github.com/repos/<owner>/<repo>`: `owner.id`, `id`), never change and are never reused, so a re-created repository with the same name cannot assume the roles. To see what GitHub actually sent, look up the rejected call in CloudTrail (it takes up to 15 minutes to appear):
+
+```bash
+aws cloudtrail lookup-events --region eu-south-2 --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity --max-results 5 --query 'Events[].CloudTrailEvent' --output text | jq -c '{time: .eventTime, error: .errorCode, sub: .userIdentity.userName}'
+```
 
 Lightsail permissions use `Resource: "*"` limited by region because the instance does not exist yet (IR-15: narrow them after D4).
 
