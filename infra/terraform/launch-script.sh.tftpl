@@ -1,0 +1,100 @@
+# AMS launch script (Terraform template, INFRA-REVIEW IR-04).
+#
+# Lightsail does NOT pass user data straight to cloud-init: it prepends its own `#!/bin/sh` script (SSH CA for the
+# browser client) and cloud-init runs the result as ONE shell script. A `#cloud-config` document therefore never works
+# here (found 2026-12-09: every YAML line failed with "-: not found"). This part is plain POSIX sh (dash), runs once as
+# root at instance creation; Terraform ignores later changes (`ignore_changes = [user_data]`), so a change needs the
+# instance to be replaced (terraform.yml input `replace_instance`).
+#
+# Template rules: dollar-brace is Terraform interpolation (even in comments); use `$VAR` (no braces) in shell code.
+# Output: /var/log/cloud-init-output.log. Success marker: /var/lib/ams/bootstrap.done.
+
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+APT="apt-get -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+echo "AMS: bootstrap started"
+
+timedatectl set-timezone '${timezone}'
+
+# Packages and pending security updates.
+$APT update
+$APT upgrade
+$APT install --no-install-recommends unattended-upgrades ufw fail2ban ca-certificates curl gnupg age
+
+# Docker from the official repository.
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+# shellcheck disable=SC1091 # provided by the OS
+. /etc/os-release
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" \
+  >/etc/apt/sources.list.d/docker.list
+$APT update
+$APT install docker-ce docker-ce-cli containerd.io docker-compose-plugin
+systemctl enable --now docker
+
+# AWS CLI (backups to the Lightsail bucket): not an apt package on Ubuntu 24.04.
+snap wait system seed.loaded
+snap install aws-cli --classic
+# systemd units (ams-backup.service) do not have /snap/bin in PATH.
+ln -sf /snap/bin/aws /usr/local/bin/aws
+
+# `deploy` user: SSH key only (password locked by useradd), member of docker. The `ubuntu` admin user and its
+# Lightsail key are left untouched (AWS-admin emergency access, see docs/technical/operations.md).
+id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --groups docker deploy
+install -d -m 0700 -o deploy -g deploy /home/deploy/.ssh
+printf '%s\n' '${deploy_ssh_public_key}' >/home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 0600 /home/deploy/.ssh/authorized_keys
+
+# SSH hardening (sshd_config includes sshd_config.d first, so these values win).
+cat >/etc/ssh/sshd_config.d/99-ams-hardening.conf <<'AMS_EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AMS_EOF
+
+# Unattended security upgrades.
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'AMS_EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+AMS_EOF
+
+# 2 GB swap.
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo "/swapfile none swap sw 0 0" >>/etc/fstab
+fi
+swapon -a
+echo "vm.swappiness=10" >/etc/sysctl.d/99-ams.conf
+sysctl --system >/dev/null
+
+# Fail2ban for sshd.
+cat >/etc/fail2ban/jail.d/ams.local <<'AMS_EOF'
+[sshd]
+enabled = true
+AMS_EOF
+
+# Host firewall. 22 stays allowed here so a temporary Lightsail firewall rule (deploy, browser SSH) can work; the
+# Lightsail firewall (Terraform) keeps it closed from the outside.
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw --force enable
+
+# Application directories.
+mkdir -p /opt/ams/deploy /opt/ams/data /opt/ams/keys /opt/ams/backups
+chown -R deploy:deploy /opt/ams
+chmod 700 /opt/ams/keys
+
+systemctl restart ssh
+systemctl enable --now fail2ban
+systemctl restart fail2ban
+
+mkdir -p /var/lib/ams
+date -u +%Y-%m-%dT%H:%M:%SZ >/var/lib/ams/bootstrap.done
+echo "AMS: bootstrap finished"

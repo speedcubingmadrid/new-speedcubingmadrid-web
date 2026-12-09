@@ -55,7 +55,7 @@ Terraform's backend is a partial configuration (`infra/terraform/backend.tf`): t
 
 ## 4. Deploy SSH key (user)
 
-One ed25519 key pair for the `deploy` user. It is written into the server by cloud-init when the instance is created, so it must exist before the first apply. On the maintainer's machine (PowerShell), without a passphrase (the deploy workflow uses it unattended):
+One ed25519 key pair for the `deploy` user. It is written into the server by the launch script when the instance is created, so it must exist before the first apply. On the maintainer's machine (PowerShell), without a passphrase (the deploy workflow uses it unattended):
 
 ```powershell
 ssh-keygen -t ed25519 -C "deploy@ams-web" -f "$HOME\.ssh\ams-deploy" -N '""'
