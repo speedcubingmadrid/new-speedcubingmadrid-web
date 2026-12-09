@@ -1,15 +1,14 @@
 # INFRA-REVIEW (IR-03/IR-04): applied only from .github/workflows/terraform.yml (D-064).
-resource "aws_lightsail_key_pair" "deploy" {
-  name       = "${var.instance_name}-key"
-  public_key = var.deploy_ssh_public_key
-}
-
+#
+# No aws_lightsail_key_pair: Lightsail documents only ssh-rsa for imported keys, and the deploy key is ed25519. The
+# deploy key reaches the `deploy` user through cloud-init. The `ubuntu` user (passwordless sudo) keeps the region's
+# Lightsail default key pair, usable only by an AWS administrator (console browser SSH or its downloadable key), so the
+# CI deploy key is never a sudo login.
 resource "aws_lightsail_instance" "web" {
   name              = var.instance_name
   availability_zone = var.availability_zone
   blueprint_id      = var.blueprint_id
   bundle_id         = var.bundle_id
-  key_pair_name     = aws_lightsail_key_pair.deploy.name
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     deploy_ssh_public_key = var.deploy_ssh_public_key

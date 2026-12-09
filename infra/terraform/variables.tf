@@ -33,7 +33,7 @@ variable "bundle_id" {
 
 variable "deploy_ssh_public_key" {
   type        = string
-  description = "SSH public key for the deploy user (and the Lightsail key pair). CI: infra variable DEPLOY_SSH_PUBLIC_KEY."
+  description = "SSH public key for the deploy user (written by cloud-init). CI: infra variable DEPLOY_SSH_PUBLIC_KEY."
 
   validation {
     condition     = can(regex("^ssh-ed25519 [A-Za-z0-9+/=]+( .*)?$", var.deploy_ssh_public_key))

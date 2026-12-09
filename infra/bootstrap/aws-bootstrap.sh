@@ -14,6 +14,10 @@ set -euo pipefail
 
 REGION="eu-south-2"
 REPO="speedcubingmadrid/new-speedcubingmadrid-web"
+# GitHub sends the OIDC subject with the owner and repository ids (`owner@id/repo@id`), seen in CloudTrail on
+# 2026-12-04. The ids never change and are never reused, so a deleted and re-created repository with the same name
+# cannot assume these roles. Public values: https://api.github.com/repos/speedcubingmadrid/new-speedcubingmadrid-web
+REPO_SUB="speedcubingmadrid@44679302/new-speedcubingmadrid-web@1456958532"
 OIDC_HOST="token.actions.githubusercontent.com"
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -80,7 +84,7 @@ trust() {
     "Condition": {
       "StringEquals": {
         "${OIDC_HOST}:aud": "sts.amazonaws.com",
-        "${OIDC_HOST}:sub": "repo:${REPO}:environment:$1"
+        "${OIDC_HOST}:sub": "repo:${REPO_SUB}:environment:$1"
       }
     }
   }]
