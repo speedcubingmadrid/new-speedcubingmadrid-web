@@ -7,7 +7,7 @@
 # (deploy/docker/caddy.Dockerfile) and served by Caddy under /admin.
 
 # ---- Build / publish ------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /repo
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
