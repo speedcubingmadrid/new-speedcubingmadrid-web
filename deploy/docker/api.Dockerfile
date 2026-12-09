@@ -19,6 +19,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 LABEL org.opencontainers.image.source="https://github.com/speedcubingmadrid/new-speedcubingmadrid-web" \
       org.opencontainers.image.title="ams-api" \
       org.opencontainers.image.licenses="Apache-2.0"
+# Pick up Ubuntu security fixes published after the upstream aspnet image was built (Trivy gate in security.yml).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_HTTP_PORTS=8080 \
