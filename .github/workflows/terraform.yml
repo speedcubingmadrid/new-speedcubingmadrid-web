@@ -6,6 +6,8 @@
 # - `apply` (only when the "apply" input is ticked) waits for a second approval, plans again and refuses to continue
 #   unless the new plan has the same hash: what gets applied is exactly what was reviewed. No plan file is uploaded
 #   as an artifact (artifacts of a public repository are downloadable and plan files can hold sensitive values).
+# - `replace_instance` adds `-replace=aws_lightsail_instance.web` to both plans: a new, empty server that runs the
+#   launch script again (Terraform ignores later user_data changes). Data on the old disk is lost; the static IP stays.
 # - Shares the `lightsail` concurrency group with the deploy workflow: Terraform owns the public ports, so a run in
 #   the middle of a deploy would close the temporary SSH rule (D-062).
 #
@@ -19,6 +21,10 @@ on:
         description: "Apply after the plan (needs a second approval of the infra environment)"
         type: boolean
         default: false
+      replace_instance:
+        description: "Recreate the Lightsail instance (empty server: the launch script runs again; the static IP is kept)"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -30,6 +36,8 @@ env:
   TF_VERSION: 1.17.2
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
+  # Terraform ignores user_data changes, so rebuilding the server is an explicit, reviewed choice.
+  REPLACE_ARG: ${{ inputs.replace_instance && '-replace=aws_lightsail_instance.web' || '' }}
 
 jobs:
   plan:
@@ -87,7 +95,7 @@ jobs:
           TF_VAR_deploy_ssh_public_key: ${{ vars.DEPLOY_SSH_PUBLIC_KEY }} # environment variables are only visible to steps
         run: |
           set +e
-          terraform plan -lock-timeout=5m -detailed-exitcode -out=tfplan
+          terraform plan -lock-timeout=5m -detailed-exitcode -out=tfplan ${REPLACE_ARG:+"$REPLACE_ARG"}
           code=$?
           set -e
           if [ "$code" = 1 ]; then exit 1; fi
@@ -132,7 +140,7 @@ jobs:
           REVIEWED: ${{ needs.plan.outputs.plan_hash }}
           TF_VAR_deploy_ssh_public_key: ${{ vars.DEPLOY_SSH_PUBLIC_KEY }} # environment variables are only visible to steps
         run: |
-          terraform plan -lock-timeout=5m -out=tfplan
+          terraform plan -lock-timeout=5m -out=tfplan ${REPLACE_ARG:+"$REPLACE_ARG"}
           current=$(terraform show -json tfplan | jq -cS '.resource_changes // []' | sha256sum | cut -d' ' -f1)
           if [ "$current" != "$REVIEWED" ]; then
             echo "::error::The plan changed since it was reviewed. Run the workflow again and review the new plan."

@@ -10,7 +10,7 @@
 2. The Data Protection key ring (`/opt/ams/keys`) is archived and encrypted separately. Losing it makes encrypted fields unreadable.
 3. Both files are uploaded to the bucket under `backups/`.
 4. Local and remote files older than 30 days are pruned.
-5. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (`STATUS_DIR`, default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success (INFRA-REVIEW IR-05: keep the script `STATUS_DIR` and the compose mount in sync; create the directory on the server, cloud-init does not).
+5. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (`STATUS_DIR`, default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success (INFRA-REVIEW IR-05: keep the script `STATUS_DIR` and the compose mount in sync; create the directory on the server, the launch script does not).
 
 Required environment: `AGE_RECIPIENT`, `BUCKET_NAME`, AWS access key variables, optionally `COMPOSE_FILE`, `BACKUP_DIR`, `KEYS_DIR`, `STATUS_DIR`. The age private key is kept offline by two board members.
 
@@ -51,6 +51,16 @@ Asks for confirmation (type the database name), stops the API, runs `pg_restore 
 - CPU / status-check alarms: see `infra/terraform/alarms.tf` (provider support unverified, Q-005).
 - Memory above 80 %: planned `MemoryWatchdog` in the API.
 - Lightsail automatic snapshots: daily at 04:00 UTC, last 7 kept (Terraform `add_on` in `infra/terraform/instance.tf`).
+
+## Emergency SSH access
+
+Port 22 is closed in the Lightsail firewall (D-062). For an administrator shell (user `ubuntu`, sudo) from the AWS console:
+
+1. Lightsail → instance `ams-web` → **Networking** → IPv4 Firewall → **Add rule**: Application **SSH**, tick **Restrict to IP address** and **Allow Lightsail browser SSH**, no IP addresses → Create. Port 22 then accepts only Lightsail browser-SSH connections, which need an AWS console session.
+2. **Connect using SSH**.
+3. When done, **delete the SSH rule**. The next `terraform.yml` apply would remove it anyway (Terraform owns the public ports), but do not leave it open.
+
+First checks on a new server: `cat /var/lib/ams/bootstrap.done` (launch script finished), `sudo tail -30 /var/log/cloud-init-output.log`, `id deploy`, `docker --version`, `sudo ufw status`, `systemctl is-active fail2ban`.
 
 ## Restore drill (local, M6.5)
 

@@ -57,6 +57,7 @@ flowchart LR
 - Both jobs use the environment `infra` (`main` only, required reviewer). The AWS role `ams-github-terraform` trusts only that environment (OIDC, [aws-setup](aws-setup.md)).
 - `plan` fails early when the Lightsail bundle or blueprint is not available in the region, and writes both to the job summary with their price and size.
 - `apply` runs only when the **apply** box was ticked and the plan has changes. It plans again and stops if the resource changes differ from the reviewed plan (SHA-256 of `resource_changes`), so the second approval applies exactly what was reviewed. No plan file is uploaded: artifacts of a public repository are downloadable and plan files can carry sensitive values. Logs and the summary are public too; Terraform redacts sensitive values (the bucket access key) and nothing else in the plan is secret.
+- **replace_instance** adds `-replace=aws_lightsail_instance.web` to both plans: a new, empty server that runs the launch script again (Terraform otherwise ignores changes to it). Everything on the old disk is lost; the static IP is kept and re-attached. The plan shows it as `1 to add, 1 to destroy` for the instance plus the dependent attachment and ports.
 - Concurrency group `lightsail`, shared with the future deploy workflow: Terraform owns the public ports (80/443), so an apply during a deploy would close the temporary SSH rule.
 - Outputs (static IP for DNS, instance, bucket) go to the summary of the apply job. The bucket access key stays in the state; it reaches the server with the deploy (D6).
 
