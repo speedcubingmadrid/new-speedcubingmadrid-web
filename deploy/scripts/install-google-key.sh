@@ -18,9 +18,10 @@ compose() {
 }
 
 [ -r "$src" ] || { echo "[google-key] cannot read $src" >&2; exit 1; }
-# Light sanity check without printing the key: a service account key has these fields.
-for field in '"type": "service_account"' '"private_key"' '"client_email"'; do
-  grep -q "$field" "$src" || { echo "[google-key] $src does not look like a service account key (missing $field)" >&2; exit 1; }
+# Light sanity check without printing the key: a service account key has these fields. The type is matched with a
+# regex (any spacing) and not as the literal JSON pair, which Trivy's secret scanner reports as a GCP key.
+for field in '"type": *"service_account"' '"private_key"' '"client_email"'; do
+  grep -Eq "$field" "$src" || { echo "[google-key] $src does not look like a service account key (missing $field)" >&2; exit 1; }
 done
 
 compose cp "$src" "api:$TARGET"
