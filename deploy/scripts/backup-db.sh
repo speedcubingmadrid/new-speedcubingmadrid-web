@@ -3,7 +3,7 @@
 # INFRA-REVIEW (IR-05): UNTESTED on real infrastructure. Verify age recipient, bucket
 # endpoint/credentials, retention and the Data Protection key ring backup.
 #
-# Expected environment (from /opt/ams/deploy/.env or the systemd unit):
+# Expected environment (from /opt/ams/.env or the systemd unit):
 #   AGE_RECIPIENT     age public key (private key is kept offline by two board members)
 #   BUCKET_NAME       Lightsail bucket name
 #   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION   bucket access key

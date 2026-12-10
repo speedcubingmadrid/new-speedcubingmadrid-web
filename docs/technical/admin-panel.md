@@ -24,7 +24,7 @@ The build is **not** served by the API. It is baked into the Caddy image (`deplo
 - Any other `/admin` or `/admin/*`: SPA fallback to `/admin/index.html`, `Cache-Control: no-store`.
 - Everything under `/admin/*` carries `X-Robots-Tag: noindex, nofollow`; `index.html` also has `<meta name="robots" content="noindex, nofollow">`.
 
-`docker-compose.yml` uses image `ghcr.io/speedcubingmadrid/ams-caddy` (publishing it from CI is pending together with the deploy workflow, INFRA-REVIEW IR-07); the dev override builds it locally (`ams-caddy:dev`). The web micro-cache never stores `/admin*` paths. Reason for choosing Caddy over `wwwroot/admin`: no API code or middleware to maintain, and the panel can be rebuilt without touching the API image.
+`docker-compose.yml` uses image `ghcr.io/speedcubingmadrid/ams-caddy` (built and pushed by `deploy.yml` with the commit SHA as tag, see [ci-cd](ci-cd.md#deploy)); the dev override builds it locally (`ams-caddy:dev`). The web micro-cache never stores `/admin*` paths. Reason for choosing Caddy over `wwwroot/admin`: no API code or middleware to maintain, and the panel can be rebuilt without touching the API image.
 
 ## Structure
 
