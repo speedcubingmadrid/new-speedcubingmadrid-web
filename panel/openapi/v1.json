@@ -107,6 +107,21 @@
         ],
         "type": "object"
       },
+      "AdminLoginMethodsResponse": {
+        "properties": {
+          "devLogin": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "devLogin"
+        ],
+        "type": "object"
+      },
       "AdminMeResponse": {
         "properties": {
           "accountId": {
@@ -4434,6 +4449,25 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AltchaChallenge"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Ams.Api"
+        ]
+      }
+    },
+    "/api/auth/admin-methods": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLoginMethodsResponse"
                 }
               }
             },

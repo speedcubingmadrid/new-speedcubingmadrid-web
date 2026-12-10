@@ -109,6 +109,7 @@ Memory: host `used` 816 MB idle → **860 MB peak (45 % of 1,905 MB)**, availabl
 | `/opt/ams/backup.env` | Backup settings and bucket access key (mode 600, owner `deploy`), read only by `ams-backup.service` ([backup](#backup)) |
 | `/opt/ams/release.env`, `release.prev.env` | Running and previous image tag |
 | `/opt/ams/status/` | Host status files read by the API (backup heartbeat, analytics) |
+| volume `ams_keys` → `/keys/google-service-account.json` | Google service account key, installed with `sudo /opt/ams/deploy/scripts/install-google-key.sh <file>` ([admin-auth](admin-auth.md#enabling-it-on-a-server)); in the nightly backup with the key ring |
 
 Compose on the server: `cd /opt/ams && docker compose -p ams --env-file .env --env-file release.env -f deploy/docker-compose.yml ps` (as `deploy`, or with `sudo` from `ubuntu`).
 

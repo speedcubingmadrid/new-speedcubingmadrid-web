@@ -155,6 +155,22 @@ Integration tests start a PostgreSQL container (Testcontainers; Docker required)
 | `AdminAuth:RecentAuthMinutes` (`AdminAuth__RecentAuthMinutes`) | `15` | Maximum age of the last (re-)authentication for sensitive actions (`recent_auth` policy); 1-480. |
 | `Backup:HeartbeatFile` (`Backup__HeartbeatFile`) | empty (compose: `/data/status/backup-last-success`) | File written by `backup-db.sh` (`$STATUS_DIR/backup-last-success`, ISO UTC) shown in the Sistema screen; empty = no heartbeat. The compose files mount the host `STATUS_DIR` read-only at `/data/status` (default `/opt/ams/status`; dev: `<repo>/.local/status`). |
 
+## Google
+
+Read late (options), so a host without them starts and simply does not offer Google sign-in. See [admin-auth](admin-auth.md#google-sign-in).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Google:ClientId` (`Google__ClientId`) | empty | OAuth client of the admin sign-in (not secret). |
+| `Google:ClientSecret` (`Google__ClientSecret`) | empty | Its secret. Server `.env` only. |
+| `Google:ServiceAccountKeyPath` (`Google__ServiceAccountKeyPath`) | empty | JSON key of the service account inside the container: `/keys/google-service-account.json` (installed with `deploy/scripts/install-google-key.sh`). Google sign-in is offered only when this and the client id and secret are set. |
+| `Google:HostedDomain` | `speedcubingmadrid.org` | Only accounts of this Workspace domain may sign in. |
+| `Google:AdminSubject` | `no-reply@speedcubingmadrid.org` | User the service account impersonates (custom "groups read" admin role). |
+| `Google:BoardGroup` | `juntadirectiva@speedcubingmadrid.org` | Members get the `board` role. |
+| `Google:ContentEditorGroup` | `editores-web@speedcubingmadrid.org` | Members get the `content_editor` role. |
+| `Google:SyncGroups` | `false` | Production only, not built yet. |
+| `Google:DirectoryBaseUrl` | `https://admin.googleapis.com` | Tests only. |
+
 ## Analytics
 
 See [analytics.md](analytics.md). Compose variables: `STATUS_DIR` (host status directory), `Analytics__Enabled` (default `false`; `true` in the dev override).
