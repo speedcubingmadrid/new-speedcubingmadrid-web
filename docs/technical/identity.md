@@ -122,6 +122,7 @@ Mapped by `AuthEndpoints` (`MapGroup`, `TypedResults`, FluentValidation endpoint
 | --- | --- | --- | --- | --- |
 | `GET /api/altcha/challenge` | no | none | 200 challenge JSON | ALTCHA v1 format |
 | `GET /api/auth/csrf` | no | none | 200 `{headerName, token}` | |
+| `GET /api/auth/session` | no (reads the cookie when present) | none | **always 200** `{signedIn, showAdminPanel}`, `no-store` | Header of every public page. Visitors get `signedIn: false` instead of a 401, so no error is logged in the browser console (Lighthouse, 2026-12-10). The full profile stays behind `GET /api/me` (401 when signed out) |
 | `POST /api/auth/register` | no | `firstName, lastName, email, password, altcha` | **202** `{status:"pending_confirmation"}` | ALTCHA required. Same 202 for an e-mail that already exists. Does not sign in |
 | `POST /api/auth/login` | no | `email, password, rememberMe, altcha?, returnUrl?` | 200 `{me, returnUrl}` + cookies, or **200 `{status:"2fa_required", ticket, expiresInSeconds}` with no cookie** when the account has 2FA | `401 invalid_credentials` (`altchaRequired` flag), `401 altcha_required` |
 | `POST /api/auth/login/2fa` | no | `ticket, code` | 200 `{me, returnUrl}` + cookies | `401 invalid_ticket`, `401 invalid_two_factor_code` (wrong, replayed, spent recovery code or locked account: same answer). See [Two-step verification](#two-step-verification-m5-totp) |

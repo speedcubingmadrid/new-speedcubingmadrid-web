@@ -129,7 +129,7 @@ function Dropdown({
 
 /**
  * Site header navigation. The server-rendered HTML (micro-cached, shared) contains only the public main menu; the
- * island adds, once it knows who is visiting (`GET /api/me` then `GET /api/me/membership`, cached together in
+ * island adds, once it knows who is visiting (`GET /api/auth/session` then `GET /api/me/membership`, cached together in
  * sessionStorage for a few minutes), the members-only Galería entry in the menu and the separate user area
  * (top-right, outside the menu): Acceder / Registro, Hazte socio, Mi cuenta, Área socios, Panel. Space is reserved.
  */
@@ -146,7 +146,8 @@ export default function SiteNav({ currentPath }: Props) {
     setHydrated(true);
     let active = true;
     void resolveHeaderState({
-      fetchMe: () => http.get<{ showAdminPanel?: boolean; roles?: string[] }>('/api/me'),
+      fetchSession: () =>
+        http.get<{ signedIn: boolean; showAdminPanel: boolean }>('/api/auth/session'),
       fetchMembership: () => http.get<{ isMember: boolean }>('/api/me/membership'),
     }).then((info) => {
       if (!active) return;
