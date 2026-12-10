@@ -2,24 +2,42 @@
 
 > **Status: the scripts below are defaults and have NOT been tested on real infrastructure** (INFRA-REVIEW IR-05). The local restore drill (M6.5) is recorded at the end of this file; the server drill is pending.
 
-## Database backup
+## Backup
 
-`deploy/scripts/backup-db.sh`, run nightly at 04:00 (Europe/Madrid) by `deploy/systemd/ams-backup.timer` / `.service`:
+`deploy/scripts/backup-db.sh`, run nightly at 04:00 (Europe/Madrid) by `deploy/systemd/ams-backup.timer` / `.service` as the `deploy` user. Two files per run, both encrypted with `age` to the public recipient `AGE_RECIPIENT` (the private key is kept offline by two board members):
 
-1. `pg_dump -Fc` through `docker compose exec db`, encrypted with `age` (public recipient `AGE_RECIPIENT`).
-2. The Data Protection key ring (`/opt/ams/keys`) is archived and encrypted separately. Losing it makes encrypted fields unreadable.
-3. Both files are uploaded to the bucket under `backups/`.
-4. Local and remote files older than 30 days are pruned.
-5. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (`STATUS_DIR`, default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success (INFRA-REVIEW IR-05: keep the script `STATUS_DIR` and the compose mount in sync; create the directory on the server, the launch script does not).
+| File | Content |
+| --- | --- |
+| `db-<stamp>.dump.age` | `pg_dump -Fc` of the database |
+| `files-<stamp>.tar.age` | `keys/`: the Data Protection key ring (volume `ams_keys`; **without it the encrypted columns cannot be read**), `member-documents/` (volume `ams_member_docs`), `env`: a copy of `/opt/ams/.env` (database password and the other server secrets) |
 
-Required environment: `AGE_RECIPIENT`, `BUCKET_NAME`, AWS access key variables, optionally `COMPOSE_FILE`, `BACKUP_DIR`, `KEYS_DIR`, `STATUS_DIR`. The age private key is kept offline by two board members.
+1. The database is dumped with `docker compose exec db`; the volumes are read through the running api container (`docker compose cp`), so the script does not depend on Docker volume names. Compose runs with the same project name (`ams`) and env files as the deploy.
+2. Both files are uploaded to the bucket under `backups/` and kept locally in `/opt/ams/backups/`.
+3. Local and remote files older than 30 days are pruned.
+4. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success.
 
-Install on the server:
+Settings, added by hand to `/opt/ams/.env` on the server (the unit reads that file):
+
+| Variable | Value |
+| --- | --- |
+| `AGE_RECIPIENT` | age public key `age1...` (generate the pair offline with `age-keygen`; the private key never goes to the server except for a restore) |
+| `BUCKET_NAME` | `ams-web-storage-<account id>` (Terraform output `bucket_name`) |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | bucket access key (sensitive Terraform outputs `bucket_access_key_id`, `bucket_secret_access_key`) |
+| `AWS_DEFAULT_REGION` | `eu-south-2` |
+
+Optional: `AMS_ROOT` (default `/opt/ams`), `BACKUP_DIR`, `STATUS_DIR`, `RETENTION_DAYS` (30).
+
+### Install on the server
+
+As `ubuntu` (emergency SSH, see below), after adding the settings above:
 
 ```bash
-sudo cp deploy/systemd/ams-backup.* /etc/systemd/system/
+sudo cp /opt/ams/deploy/systemd/ams-backup.* /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now ams-backup.timer
+sudo systemctl start ams-backup.service && sudo journalctl -u ams-backup.service -n 20 --no-pager   # first run by hand
 ```
+
+Tested on 2026-12-10 in a Docker-in-Docker host with stub `age` and `aws` commands: both files created, the archive holds `keys/`, `member-documents/` and `env`, old remote objects pruned, newer ones kept, heartbeat written.
 
 ### Heartbeat locally
 
@@ -43,7 +61,21 @@ Or open the "Sistema" page of the panel. The parsing (`AdminSystemEndpoints.Read
 deploy/scripts/restore-db.sh <db-backup.dump.age> <age-identity-file>
 ```
 
-Asks for confirmation (type the database name), stops the API, runs `pg_restore --clean --if-exists`, starts the API. Restore the key ring from `keys-*.tar.age` separately if needed.
+Asks for confirmation (type the database name), stops the API, runs `pg_restore --clean --if-exists`, starts the API.
+
+Server files (`files-*.tar.age`), needed when the server or the volumes were rebuilt:
+
+```bash
+mkdir -m 700 /tmp/ams-restore
+age -d -i <age-identity-file> files-<stamp>.tar.age | tar -C /tmp/ams-restore -xf -
+# .env: compare with /opt/ams/.env and put back at least POSTGRES_PASSWORD when the database volume is restored too
+C="docker compose -p ams --env-file /opt/ams/.env --env-file /opt/ams/release.env -f /opt/ams/deploy/docker-compose.yml"
+$C cp /tmp/ams-restore/keys/. api:/keys
+$C cp /tmp/ams-restore/member-documents/. api:/data/member-documents
+$C exec -T -u 0 api chown -R app:app /keys /data/member-documents
+$C restart api
+rm -rf /tmp/ams-restore   # and delete the identity file from the server
+```
 
 ## Alerts
 
@@ -99,6 +131,6 @@ Lessons:
 Still to do on the real server (needs Q-004 / U-02 / U-05):
 
 - Run `backup-db.sh` for real: `age` installed, `AGE_RECIPIENT` set, bucket key, retention, heartbeat file visible in Sistema.
-- Download the latest `db-*.dump.age` and `keys-*.tar.age` from the bucket, decrypt with the offline identity held by two board members, restore into a scratch DB and repeat steps 5 and 6 with the restored key ring; record the time.
+- Download the latest `db-*.dump.age` and `files-*.tar.age` from the bucket, decrypt with the offline identity held by two board members, restore into a scratch DB and repeat steps 5 and 6 with the restored key ring; record the time.
 - Confirm an off-host copy exists (bucket lives in the same Lightsail account; decide on a second copy, INFRA-REVIEW IR-05).
 - Re-run the drill every quarter and after any change to the key ring location or the app name.
