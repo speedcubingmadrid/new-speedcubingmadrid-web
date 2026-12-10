@@ -56,15 +56,16 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Build and push api, web, caddy
+        # BuildKit pushes (`buildx build --push`), not `docker push`: the daemon's push tried to cross-mount the common
+        # empty layer of caddy:2 from another organisation's package cached on the runner and ghcr.io answered
+        # "denied" (2026-12-10). BuildKit uploads the layers itself.
         run: |
           created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for image in api web caddy; do
-            docker build --pull -f "deploy/docker/${image}.Dockerfile" \
+            docker buildx build --pull --push -f "deploy/docker/${image}.Dockerfile" \
               --label "org.opencontainers.image.revision=${TAG}" \
               --label "org.opencontainers.image.created=${created}" \
               -t "${REGISTRY}/ams-${image}:${TAG}" -t "${REGISTRY}/ams-${image}:latest" .
-            docker push "${REGISTRY}/ams-${image}:${TAG}"
-            docker push "${REGISTRY}/ams-${image}:latest"
           done
       - name: Log out
         if: always()
