@@ -20,7 +20,19 @@ Three layers, each owning the headers of what it serves, so nothing is set twice
 | `Content-Security-Policy` API HTML pages (payment simulator, dev admin sign-in) | `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'` (no script source at all) | `SecurityHeadersMiddleware` |
 | `Content-Security-Policy` Hangfire dashboard | `'self'` plus inline script/style (the dashboard needs them; read-only, board role only) | `SecurityHeadersMiddleware` |
 
-COEP is not set: it would block the cross-origin `https:` images that content may use.
+COEP is not set: the site uses no feature that needs cross-origin isolation (ZAP Low alert accepted, see below).
+
+### ZAP baseline on staging (2026-12-10)
+
+First run of `zap-baseline.yml` against https://new.speedcubingmadrid.org (ZAP 2.17.1, passive): **0 High, 1 Medium, 1 Low, 7 Informational**, 61 rules passed.
+
+| Alert | Risk | Decision |
+| --- | --- | --- |
+| Information Disclosure - Sensitive Information in URL (10024) | Info | **Fixed.** ZAP submitted the contact form as a GET: the React forms had no `method`, so a form sent before its island hydrates would put the fields in the URL (for the login form, the password in the history and the Caddy access log). Every form now has `method="post"`; `web/src/lib/forms.test.ts` fails on any `<form>` without it. |
+| CSP: Wildcard Directive (10055), `img-src https:` | Medium | **Fixed.** No content used an external image: `img-src` is now `'self' data:`. Block image `src` must be an internal path (zod `imageSrc`, exported as a JSON Schema `pattern`) and the Markdown sanitiser drops any absolute image URL. An external image needs to be copied to our origin first. |
+| Cross-Origin-Embedder-Policy missing (90004) | Low | **Accepted.** The site uses no feature that needs cross-origin isolation (`SharedArrayBuffer`, precise timers); COOP and CORP are already `same-origin`. |
+| Cache-control directives (10015), storable content, retrieved from cache (10050) | Info | **Accepted.** Public pages, same for every visitor, served by the micro-cache (`x-cache: HIT`); personal pages send `no-store` (`/hazte-socio` reported as non-storable). |
+| Non-storable / storable but non-cacheable (10049), Modern Web Application (10109) | Info | No action. |
 
 ### CSP decision: hashes, not nonces
 
@@ -28,7 +40,7 @@ The spec asked for "CSP estricta con nonces". Implemented with **hashes** instea
 
 - The public site is cached by the in-process micro-cache (`web/src/lib/cache.ts`, 10 min). A cached HTML page cannot carry a per-request nonce: every visitor would get the same nonce and it would protect nothing, and bypassing the cache for nonce pages would defeat its purpose.
 - Astro 7 has a native hash-based CSP (`security.csp` in `web/astro.config.mjs`): at build time it hashes every bundled and inline script and style (including the `astro-island` hydration scripts and the scoped styles) and sends them in a `Content-Security-Policy` response header. Hashes are static per build, so cached pages stay valid; the micro-cache keeps the header (test: second request is `x-cache: HIT` with the header).
-- Result: `script-src 'self' 'sha256-...'` and `style-src 'self' 'sha256-...'`, no `unsafe-inline`, no `unsafe-eval`, plus `default-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'`.
+- Result: `script-src 'self' 'sha256-...'` and `style-src 'self' 'sha256-...'`, no `unsafe-inline`, no `unsafe-eval`, plus `default-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'`.
 - Rules for page authors: no inline event handlers (`onclick=`), no `style="..."` attributes in markup, no external scripts or styles without adding their hash/origin to the config. Markdown content is sanitised, so authors cannot add them. `web/src/lib/csp-check.ts` (unit tested) and `web/scripts/verify-csp.ts` check a running server: every inline block must have its hash in the header; CI runs it after the web build.
 - Browser check: headless Edge against the built server hydrates the islands (`nav--js` class present) with no CSP violation in the console.
 
@@ -106,7 +118,7 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | Secret scanning + push protection | user | steps below; Trivy also scans for secrets |
 | Trivy (images + config) | done | `security.yml` jobs `trivy-fs`, `trivy-images` |
 | Pinned action SHAs | done | all actions pinned 2026-11-30 (trivy-action v0.36.0, after the March 2026 tag compromise); `FAIL_ON_UNPINNED=1` makes `workflow-hygiene` enforce it ([github-settings](github-settings.md)) |
-| ZAP baseline after staging deploy | prepared | `zap-baseline.yml` (manual / `workflow_call`; no target yet) |
+| ZAP baseline after staging deploy | done (manual) | First run 2026-12-10: 0 High, findings triaged in [ZAP baseline on staging](#zap-baseline-on-staging-2026-12-10). Not yet called automatically from `deploy.yml` |
 | `security.txt` + `SECURITY.md` | done | `deploy/Caddyfile`, `SECURITY.md` |
 | Board alerts (spikes, lockouts, admin login, exports, role changes, 5xx, webhooks) | done in the job; 3 hooks pending in Identity/Membership | `SecurityAlertTests`; table above |
 | External uptime monitor | user | steps below |
