@@ -65,5 +65,5 @@ Terraform ignores later changes to the script (`ignore_changes = [user_data]`). 
 | IR-03 | Bundle ids, region/AZ, ports, bucket, alarms, provider versions, state bucket | `infra/terraform/*.tf`, `terraform.tfvars.example` |
 | IR-04 | Server launch script (hardening) | `infra/terraform/launch-script.sh.tftpl` |
 | IR-05 | Backup/restore scripts, systemd units, disk alert | `deploy/scripts/*`, `deploy/systemd/*` |
-| IR-06 | Deploy workflow (not created, Q-004) | `.github/workflows/deploy.yml` |
+| IR-06 | Deploy workflow and server deploy script (D-066) | `.github/workflows/deploy.yml`, `deploy/scripts/server-deploy.sh` |
 | IR-07 | CI action pinning to SHAs | `.github/workflows/ci.yml` |

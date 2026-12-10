@@ -40,6 +40,8 @@ services:
         required: false
     environment:
       DOTNET_gcServer: "0"
+      # Commit the running images were built from; the deploy checks it through /api/system/info (server-deploy.sh).
+      App__CommitSha: ${IMAGE_TAG:-unknown}
       # INFRA-REVIEW (IR-01): GC heap hard limit (hex bytes, 0x1E000000 = 480 MB)
       DOTNET_GCHeapHardLimit: "0x1E000000"
       # Key ring must live on the persistent volume (ModeGuard refuses to start without it outside Development).

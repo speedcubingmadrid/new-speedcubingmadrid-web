@@ -4,7 +4,7 @@
 # INFRA-REVIEW (IR-08): UNTESTED on the real server. Verify the image pin (digest), the log volume name, the timer hour
 # and that the status directory is readable by the API container (uid 1654).
 #
-# Environment (from /opt/ams/deploy/.env or the systemd unit):
+# Environment (from /opt/ams/.env or the systemd unit):
 #   STATUS_DIR        host directory shared (read-only) with the API container (default /opt/ams/status)
 #   LOG_VOLUME        docker volume holding the Caddy logs (default ams_caddy_logs: compose project "ams" + volume "caddy_logs")
 #   GOACCESS_IMAGE    pinned GoAccess image (default allinurl/goaccess:1.9.4)

@@ -64,4 +64,25 @@ flowchart LR
 
 ## Deploy
 
-Not implemented yet (D6, IR-06). SSH exposure decided 2026-11-30 (Q-004, D-062): port 22 stays closed in the Lightsail firewall; the deploy job assumes an AWS role through GitHub OIDC (no stored AWS keys), opens port 22 **only for the runner's own IP** (`aws lightsail open-instance-public-ports`, `cidrs=<runner-ip>/32`), deploys over SSH with a dedicated deploy key, and always closes the port again in a final step that runs even when the deploy fails. Planned around it: images to GHCR tagged with the commit SHA, deploy to the `staging` environment, health check with SHA match, rollback to the previous tag, then the ZAP baseline against staging. The deploy job must use the concurrency group `lightsail` (see Terraform above). Repository settings, environments and secrets: [github-settings](github-settings.md).
+Workflow `.github/workflows/deploy.yml` (D6, D-066). Runs on every push to `main`; **Run workflow** with `image_tag` (a full commit SHA already built) redeploys that release, which is the manual rollback.
+
+```mermaid
+flowchart LR
+  push[push to main] --> build[build: api, web, caddy<br>tag = commit SHA + latest<br>push to ghcr.io]
+  build --> open[open 22 in Lightsail<br>for the runner IP /32]
+  open --> copy[copy deploy/ to<br>/opt/ams/deploy]
+  copy --> run[server-deploy.sh:<br>pull, up --wait,<br>commit check]
+  run -->|fails| rb[automatic rollback<br>to previous release]
+  run --> close[close 22<br>always]
+  rb --> close
+  close --> https[check https://STAGING_HOST<br>/api/system/info = SHA]
+```
+
+- **SSH exposure (Q-004, D-062):** port 22 stays closed in the Lightsail firewall. The job assumes the AWS role `ams-github-deploy` through GitHub OIDC (it may only open/close ports and read the instance), opens 22 **only for the runner IPv4 /32**, connects as `deploy` with the dedicated key (host key pinned by `SSH_KNOWN_HOSTS`, `StrictHostKeyChecking yes`) and closes the port in a step that runs even when the deploy fails.
+- **Registry:** images `ghcr.io/speedcubingmadrid/ams-{api,web,caddy}`, tags = commit SHA and `latest`, OCI labels `source`, `revision`, `created`. Packages stay private: the server logs in to ghcr.io with the deploy job's short-lived `GITHUB_TOKEN` (`packages: read`) only for the deploy and logs out after.
+- **On the server** ([`deploy/scripts/server-deploy.sh`](../../deploy/scripts/server-deploy.sh)): the first deploy creates `/opt/ams/.env` (mode 600) with **random secrets generated on the server** (database password, ALTCHA key, cache purge secret), staging mode and the site host; it is never overwritten and never leaves the server. `/opt/ams/release.env` holds the running tag, `release.prev.env` the previous one. The script pulls, runs `docker compose up -d --wait` (container health checks), reloads Caddy and checks that `/api/system/info` reports the new commit (`App__CommitSha = IMAGE_TAG`, read from inside the Docker network). Any failure: automatic rollback to the previous release and a red run. Only the running and the previous release images are kept.
+- **Migrations** run at API start and are **not** rolled back: keep them backwards compatible (expand first, drop in a later release).
+- **Concurrency group `lightsail`**, shared with `terraform.yml`: Terraform owns the public ports and would close the temporary SSH rule.
+- **Tested** 2026-12-10 in an isolated Docker-in-Docker host with the real images: first deploy (`.env` created, 4 services healthy, commit reported), update A to B (previous kept, older images removed) and a failing release (automatic rollback, exit 1). `AMS_ROOT` and `AMS_SKIP_PULL` exist only for this local test.
+- Not yet: ZAP baseline against staging after the deploy (`zap-baseline.yml` is ready, needs `ZAP_ALLOWED_HOSTS`); install of the backup timer (D7).
+

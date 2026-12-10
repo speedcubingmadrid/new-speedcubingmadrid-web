@@ -1,0 +1,171 @@
+# Deploy to the staging server (D6, D-066). Runs on every push to main, or by hand to redeploy an existing image tag
+# (rollback): Actions -> deploy -> Run workflow, image_tag = a full commit SHA already built.
+#
+# 1. build: api, web and caddy images, tagged with the commit SHA (and `latest`), pushed to ghcr.io. OCI labels
+#    source/revision/created. Skipped when image_tag is given.
+# 2. deploy (environment `staging`, main only):
+#    - AWS role ams-github-deploy via OIDC (no stored AWS keys; it can only open/close ports and read the instance).
+#    - Opens SSH (22) in the Lightsail firewall for THIS runner's IPv4 /32 only, and always closes it at the end, even
+#      when a step fails (D-062).
+#    - Copies deploy/ (compose, Caddyfile, scripts, systemd units) to /opt/ams/deploy, logs the server in to ghcr.io
+#      with this job's short-lived token, runs deploy/scripts/server-deploy.sh (pull, up --wait, commit check,
+#      automatic rollback to the previous release on failure) and logs out again.
+#    - Checks https://<STAGING_HOST>/api/system/info reports this commit (DNS + TLS + Caddy from the outside).
+# Shares the `lightsail` concurrency group with terraform.yml (Terraform owns the public ports and would close 22).
+#
+# Environment `staging`: variables AWS_ROLE_ARN, AWS_REGION, LIGHTSAIL_INSTANCE, STAGING_HOST; secrets SSH_DEPLOY_KEY
+# (private key of the `deploy` user), SSH_KNOWN_HOSTS (server host key line). See docs/technical/ci-cd.md#deploy.
+# Every action is pinned to a full commit SHA. INFRA-REVIEW (IR-06).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Redeploy this existing image tag (full commit SHA) instead of building the current commit"
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: lightsail
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/speedcubingmadrid
+  TAG: ${{ inputs.image_tag || github.sha }}
+
+jobs:
+  build:
+    if: ${{ inputs.image_tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Log in to ghcr.io
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Build and push api, web, caddy
+        run: |
+          created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for image in api web caddy; do
+            docker build --pull -f "deploy/docker/${image}.Dockerfile" \
+              --label "org.opencontainers.image.revision=${TAG}" \
+              --label "org.opencontainers.image.created=${created}" \
+              -t "${REGISTRY}/ams-${image}:${TAG}" -t "${REGISTRY}/ams-${image}:latest" .
+            docker push "${REGISTRY}/ams-${image}:${TAG}"
+            docker push "${REGISTRY}/ams-${image}:latest"
+          done
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_HOST }}
+    permissions:
+      contents: read
+      packages: read # the server pulls the images with this job's token
+      id-token: write # OIDC token for AWS
+    env:
+      INSTANCE: ${{ vars.LIGHTSAIL_INSTANCE }}
+      HOST: ${{ vars.STAGING_HOST }}
+    steps:
+      - name: Check inputs
+        run: |
+          [[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::image_tag must be a full commit SHA"; exit 1; }
+          if [ -z "$INSTANCE" ] || [ -z "$HOST" ]; then
+            echo "::error::set LIGHTSAIL_INSTANCE and STAGING_HOST in the staging environment"; exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: SSH key and known host
+        env:
+          SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_DEPLOY_KEY" >~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >~/.ssh/known_hosts
+          cat >~/.ssh/config <<EOF
+          Host server
+            HostName ${HOST}
+            User deploy
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            AddressFamily inet
+            ConnectTimeout 15
+            ServerAliveInterval 30
+          EOF
+      - name: Open SSH for this runner only
+        id: open
+        run: |
+          ip=$(curl -fsS --retry 3 https://checkip.amazonaws.com | tr -d '[:space:]')
+          [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read the runner IPv4"; exit 1; }
+          echo "cidr=${ip}/32" >>"$GITHUB_OUTPUT"
+          aws lightsail open-instance-public-ports --instance-name "$INSTANCE" \
+            --port-info "fromPort=22,toPort=22,protocol=TCP,cidrs=${ip}/32" >/dev/null
+          for _ in $(seq 1 20); do
+            ssh -o BatchMode=yes server true 2>/dev/null && exit 0
+            sleep 3
+          done
+          echo "::error::SSH did not answer after opening the port"; exit 1
+      - name: Copy deploy files
+        run: |
+          tar -C deploy -cf - docker-compose.yml Caddyfile scripts systemd \
+            | ssh server 'mkdir -p /opt/ams/deploy && tar -C /opt/ams/deploy -xf - && chmod +x /opt/ams/deploy/scripts/*.sh'
+      - name: Deploy on the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # TAG, HOST and ACTOR are expanded here on purpose (TAG and HOST were validated in "Check inputs").
+          # shellcheck disable=SC2029
+          printf '%s' "$GH_TOKEN" | ssh server "docker login ghcr.io -u '${ACTOR}' --password-stdin >/dev/null"
+          status=0
+          # shellcheck disable=SC2029
+          ssh server "/opt/ams/deploy/scripts/server-deploy.sh '${TAG}' '${HOST}'" || status=$?
+          ssh server 'docker logout ghcr.io >/dev/null' || true
+          exit "$status"
+      - name: Close SSH
+        if: always() && steps.open.outputs.cidr != ''
+        env:
+          CIDR: ${{ steps.open.outputs.cidr }}
+        run: |
+          aws lightsail close-instance-public-ports --instance-name "$INSTANCE" \
+            --port-info "fromPort=22,toPort=22,protocol=TCP,cidrs=${CIDR}" >/dev/null
+          rm -f ~/.ssh/deploy_key
+      - name: Check the site over HTTPS
+        run: |
+          # The first deploy waits for Caddy to get the Let's Encrypt certificate.
+          for _ in $(seq 1 30); do
+            if curl -fsS "https://${HOST}/api/system/info" | grep -q "\"commitSha\":\"${TAG}\""; then
+              echo "https://${HOST} serves ${TAG}"
+              curl -fsS -o /dev/null -w 'home: HTTP %{http_code}\n' "https://${HOST}/"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://${HOST}/api/system/info does not report ${TAG}"; exit 1
