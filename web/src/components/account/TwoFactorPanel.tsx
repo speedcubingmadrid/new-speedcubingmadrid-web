@@ -259,7 +259,8 @@ export default function TwoFactorPanel() {
       )}
 
       {step.kind === 'password' && (
-        <form method="post"
+        <form
+          method="post"
           className="form"
           onSubmit={start}
           noValidate
@@ -281,7 +282,13 @@ export default function TwoFactorPanel() {
       )}
 
       {step.kind === 'scan' && (
-        <form method="post" className="form" onSubmit={confirm} noValidate aria-label="Confirmar el código">
+        <form
+          method="post"
+          className="form"
+          onSubmit={confirm}
+          noValidate
+          aria-label="Confirmar el código"
+        >
           <p>
             1. En tu aplicación de autenticación añade una cuenta nueva escaneando este código QR:
           </p>

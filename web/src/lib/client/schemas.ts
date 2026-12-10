@@ -1,6 +1,10 @@
 // zod schemas for the forms. Messages are error codes (see errors.ts), mirroring the server rules.
 import { z } from 'zod';
 
+// No code generation: zod's JIT probes `new Function`, which the CSP (no 'unsafe-eval') blocks and the browser logs
+// as a CSP violation on every page with a form (Lighthouse, 2026-12-10). Must run before the first object schema.
+z.config({ jitless: true });
+
 const name = z.string().trim().min(1, 'name_required').max(60, 'name_too_long');
 const email = z
   .string()

@@ -69,7 +69,8 @@ describe('page schema', () => {
 
 describe('image src', () => {
   it('accepts internal paths only (CSP img-src self)', () => {
-    const hero = (src: string) => Block.safeParse({ type: 'hero', title: 'T', image: { src, alt: 'a' } }).success;
+    const hero = (src: string) =>
+      Block.safeParse({ type: 'hero', title: 'T', image: { src, alt: 'a' } }).success;
     expect(hero('/media/a.webp')).toBe(true);
     expect(hero('https://cdn.example/a.png')).toBe(false);
     expect(hero('//cdn.example/a.png')).toBe(false);

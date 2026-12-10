@@ -164,6 +164,9 @@
 }
 .nav__toggle--caret {
   padding-inline: 0.15rem 0.4rem !important;
+  /* WCAG 2.5.8 target size: at least 24 x 24 px (Lighthouse target-size, 2026-12-10). */
+  min-width: 1.5rem;
+  justify-content: center;
 }
 .nav__toggle--caret .nav__caret {
   margin-left: 0;
@@ -262,7 +265,8 @@
     margin-top: var(--space-1);
     border-top: 1px solid var(--color-border);
   }
-  .nav--js .nav__burger {
+  /* `.js` is set on <html> before the first paint (Base.astro); `nav--js` once the island hydrates. */
+  :is(.js, .nav--js) .nav__burger {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -290,7 +294,7 @@
       0 -5px 0 currentColor,
       0 5px 0 currentColor;
   }
-  .nav--js:not(.nav--open) .nav__panel {
+  :is(.js .nav, .nav--js):not(.nav--open) .nav__panel {
     display: none;
   }
   .nav__panel {

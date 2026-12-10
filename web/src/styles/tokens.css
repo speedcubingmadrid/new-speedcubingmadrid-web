@@ -77,12 +77,14 @@
   --shadow-sm: 0 1px 3px rgb(15 35 40 / 12%);
   --shadow-md: 0 6px 20px rgb(15 35 40 / 18%);
 
-  /* Montserrat everywhere (D-061); the fallbacks only show until the font file arrives. */
+  /* Montserrat everywhere (D-061); the fallbacks only show until the font file arrives. "Montserrat Fallback"
+     (fonts.css) is Arial resized to Montserrat metrics, so the swap does not move the page (CLS). */
   --font-heading:
-    'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    'Montserrat Variable', 'Montserrat Fallback', system-ui, -apple-system, 'Segoe UI', Roboto,
+    Arial, sans-serif;
   --font-sans:
-    'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
+    'Montserrat Variable', 'Montserrat Fallback', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
   /* Fluid scale: 15px base on a 360 px phone, 16px from tablets up (Montserrat is wide). */
   --text-sm: 0.85rem;
   --text-base: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);

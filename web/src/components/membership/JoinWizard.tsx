@@ -295,7 +295,8 @@ export default function JoinWizard() {
   const last = step === 'pago';
 
   return (
-    <form method="post"
+    <form
+      method="post"
       className="form"
       noValidate
       onSubmit={(e) => {

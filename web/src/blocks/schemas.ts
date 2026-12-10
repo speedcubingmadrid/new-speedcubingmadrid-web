@@ -18,7 +18,7 @@ export const imageSrc = z
   .trim()
   .min(1)
   .max(500)
-  .regex(/^\/(?!\/)/,'Must be an internal path (/...): external images are blocked by the CSP');
+  .regex(/^\/(?!\/)/, 'Must be an internal path (/...): external images are blocked by the CSP');
 const image = z.object({ src: imageSrc, alt: z.string().max(200) });
 /** `unavailable`: the target page is not built yet; the link shows the "no disponible" toast (`href` is the no-JS fallback). */
 const cta = z.object({ label: text(80), href: linkHref, unavailable: z.boolean().optional() });
