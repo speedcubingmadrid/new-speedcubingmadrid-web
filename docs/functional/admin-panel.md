@@ -2,6 +2,15 @@
 
 Only the board role sees the member screens.
 
+## Signing in
+
+The panel (`/admin/`) is entered with **"Entrar con Google"**, using the association account (`nombre@speedcubingmadrid.org`). Who gets in depends on the Google Groups:
+
+- members of **juntadirectiva@** get the Junta directiva role (every screen);
+- members of **editores-web@** get the Editor de contenido role (content only).
+
+Personal Google accounts and association accounts outside both groups are refused with a message explaining why. To give or take away access, the Google Workspace administrator adds or removes the person in the group; the panel checks the groups again every hour, so a person removed from both groups is signed out within the hour. Since 2027-01-01 Google requires two-step verification for these accounts. The session ends after 30 minutes without activity and, in any case, after 8 hours. In local development there is also an "Entrar (desarrollo)" button; it does not exist on the real website.
+
 - **Home**: active members, scheduled cancellations, payment pending, joined and ended in the last 30 days, minors.
 - **Members list**: search (name, user name, e-mail, WCA ID), filters (state, origin Stripe/manual/migrated, minor, joined between dates), 50 per page.
 - **Member file**: periods, payments (with origin and method), consents and their history, subscription status. NIF, phone and guardian data stay hidden until the board presses "Ver" and types a reason (3-200 characters); every view is logged.
@@ -18,8 +27,8 @@ Only the board role sees the member screens.
 
 ## Confirming identity, signing out, system and history
 
-- **Confirming identity.** Viewing sensitive data (birth date, NIF, phone, guardian) and exporting members require having signed in within the last 15 minutes. When the sign-in is older, the panel shows "Por seguridad, confirma que sigues siendo tú" with "Continuar" and "Cancelar". "Continuar" confirms and the action the board was doing is repeated automatically, with nothing else to press. "Cancelar" leaves things as they were. (With the development login this is instant; with Google sign-in "Continuar" sends the person to Google to sign in again and back to the panel.)
-- **Signing out.** "Salir" ends the session and shows the login screen ("Entrar (desarrollo)" for now) straight away.
+- **Confirming identity.** Viewing sensitive data (birth date, NIF, phone, guardian) and exporting members require having signed in within the last 15 minutes. When the sign-in is older, the panel shows "Por seguridad, confirma que sigues siendo tú" with "Continuar" and "Cancelar". "Continuar" confirms and the action the board was doing is repeated automatically, with nothing else to press. "Cancelar" leaves things as they were. (With Google sign-in "Continuar" sends the person to Google to type the password again and back to the same panel page; the action is then repeated by hand. It must be the same Google account. With the development login it is instant.)
+- **Signing out.** "Salir" ends the session and shows the login screen ("Entrar con Google") straight away.
 - **Sistema** (board): the scheduled jobs with their schedule, last run (time and result) and next run; when the last nightly backup finished (or a warning when there is no record); the last 100 audit entries (who, action, entity, identifier, time, never sensitive values); a link to the Hangfire dashboard.
 - **Privacidad** (board): requests from members to delete their data (pending / resolved). For each one: read the reason (this is logged), close it without erasing (rejected or handled, with an internal note) or **erase the account** (type the account's user name to confirm; asks to confirm your sign-in again; refused while the person is still a member). See [accounts](accounts.md#mis-datos-copy-and-erasure).
 - **Historial** tab in the person's file: everything recorded about that person (edits, who looked at sensitive data and why, membership actions), newest first, 50 per page.
@@ -34,4 +43,4 @@ In the person file, **"Seguridad de la cuenta"** shows whether the person has tw
 
 Only the board sees these buttons; content editors cannot use them.
 
-In the person file, "Roles en la web" has two checkboxes, Junta directiva and Editor de contenido, and "Guardar roles". A person with at least one role sees a "Admin" button on the public website (top right, next to the user area); the button only takes them to the panel, where they still sign in with the admin access. The People list shows the roles as chips. Roles are also granted automatically when someone signs in to the panel with the same e-mail as their member account; they are never removed automatically, only here. You cannot remove your own Junta directiva role. Every change is audited (role names only).
+In the person file, "Roles en la web" has two checkboxes, Junta directiva and Editor de contenido, and "Guardar roles". A person with at least one role sees a "Admin" button on the public website (top right, next to the user area); the button only takes them to the panel, where they still sign in with the admin access. The People list shows the roles as chips. Roles are also copied automatically when someone signs in to the panel with the same e-mail as their member account. Roles copied this way follow the Google Groups (taken away at the next panel sign-in if the person left the group); roles ticked here by hand are never removed automatically. You cannot remove your own Junta directiva role. Every change is audited (role names only).

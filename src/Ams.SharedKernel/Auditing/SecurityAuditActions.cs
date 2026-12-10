@@ -12,8 +12,16 @@ public static class SecurityAuditActions
     /// <summary>An account was locked out after repeated failures. Entity <c>account</c>.</summary>
     public const string LockedOut = "auth.locked_out";
 
-    /// <summary>An admin signed in to the panel. Actor e-mail filled by the host; data <c>{ firstLogin: bool }</c>.</summary>
+    /// <summary>
+    /// An admin signed in to the panel. Actor e-mail filled by the host; data <c>{ firstLogin: bool, method: "dev"|"google", reauth: bool }</c>.
+    /// </summary>
     public const string AdminLogin = "admin.login";
+
+    /// <summary>A Google sign-in to the panel was refused (wrong domain, not in the groups). Entity <c>admin</c>; data <c>{ reason }</c>, no e-mail.</summary>
+    public const string AdminLoginRejected = "admin.login_rejected";
+
+    /// <summary>A Google admin session ended because the hourly group check no longer gives the same roles. Actor = the admin; data <c>{ reason }</c>.</summary>
+    public const string AdminAccessRevoked = "admin.access_revoked";
 
     /// <summary>Roles of an account changed (already written by Identity).</summary>
     public const string RolesChanged = "identity.person.roles_changed";

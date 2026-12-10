@@ -8,12 +8,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ams.Identity.Admin;
 
+/// <summary>How an admin session was opened (ticket item <c>method</c>).</summary>
+internal static class AdminLoginMethods
+{
+    public const string Dev = "dev";
+    public const string Google = "google";
+}
+
+/// <param name="Method">One of <see cref="AdminLoginMethods"/>.</param>
+/// <param name="AbsoluteExpiry">
+/// Keeps the 8 h cap of an existing session (Google re-authentication opens a new ticket because the <c>SameSite=Strict</c>
+/// cookie is not sent on the callback). Null or past = a fresh 8 h window.
+/// </param>
+/// <param name="Reauthentication">Audit only: the sign-in confirmed an existing session.</param>
+internal sealed record AdminSignInOptions(string Method, DateTimeOffset? AbsoluteExpiry = null, bool Reauthentication = false)
+{
+    public static readonly AdminSignInOptions Dev = new(AdminLoginMethods.Dev);
+}
+
 internal sealed class AdminSignIn(IdentityDbContext db, AccountRoleService accountRoles, IAuditLog audit, TimeProvider time) : IAdminSignIn
 {
-    public async Task SignInAsync(HttpContext http, string email, string name, IReadOnlyCollection<string> roles, CancellationToken cancellationToken = default)
+    public async Task SignInAsync(HttpContext http, string email, string name, IReadOnlyCollection<string> roles, AdminSignInOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(options);
         var normalized = email.Trim().ToLowerInvariant();
+        var google = options.Method == AdminLoginMethods.Google;
 
         // Link to the member account with the same login e-mail, if any (for audit and "my own record" checks).
         var accountId = await db.Credentials.AsNoTracking()
@@ -26,8 +46,8 @@ internal sealed class AdminSignIn(IdentityDbContext db, AccountRoleService accou
 
         if (accountId is { } linkedId)
         {
-            // Web roles follow the admin sign-in (additive; removal is manual in the panel). TODO(M2.9): with Google the group check is the source of truth.
-            await accountRoles.GrantFromAdminLoginAsync(linkedId, normalized, roles, cancellationToken);
+            // Web roles follow the admin sign-in. With Google the groups are the source of truth (also removes); dev only adds.
+            await accountRoles.GrantFromAdminLoginAsync(linkedId, normalized, roles, cancellationToken, authoritative: google);
         }
 
         var claims = new List<Claim>
@@ -44,12 +64,20 @@ internal sealed class AdminSignIn(IdentityDbContext db, AccountRoleService accou
         var identity = new ClaimsIdentity(claims, AdminAuth.Scheme, AdminAuth.ClaimName, ClaimTypes.Role);
         var properties = new AuthenticationProperties { IsPersistent = false };
         var now = time.GetUtcNow();
-        properties.Items[AdminSessionRules.AbsoluteExpiryItem] = (now + AdminSessionRules.Absolute).ToString("O", CultureInfo.InvariantCulture);
+        var fresh = now + AdminSessionRules.Absolute;
+        var absolute = options.AbsoluteExpiry is { } kept && kept > now && kept < fresh ? kept : fresh;
+        properties.Items[AdminSessionRules.AbsoluteExpiryItem] = absolute.ToString("O", CultureInfo.InvariantCulture);
         properties.Items[AdminSessionRules.AuthTimeItem] = now.ToString("O", CultureInfo.InvariantCulture);
+        properties.Items[AdminSessionRules.MethodItem] = options.Method;
+        if (google)
+        {
+            properties.Items[AdminSessionRules.GroupsCheckedItem] = now.ToString("O", CultureInfo.InvariantCulture);
+        }
+
         var principal = new ClaimsPrincipal(identity);
         await http.SignInAsync(AdminAuth.Scheme, principal, properties);
         http.User = principal; // so the audit row carries the admin as actor (the host reads it from HttpContext.User)
-        await audit.RecordAsync(SecurityAuditActions.AdminLogin, "admin", null, new { firstLogin }, cancellationToken);
+        await audit.RecordAsync(SecurityAuditActions.AdminLogin, "admin", null, new { firstLogin, method = options.Method, reauth = options.Reauthentication }, cancellationToken);
     }
 
     public async Task RefreshAuthTimeAsync(HttpContext http, CancellationToken cancellationToken = default)
