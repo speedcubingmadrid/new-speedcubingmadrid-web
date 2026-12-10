@@ -1869,6 +1869,21 @@
         },
         "type": "object"
       },
+      "SessionStateResponse": {
+        "properties": {
+          "showAdminPanel": {
+            "type": "boolean"
+          },
+          "signedIn": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signedIn",
+          "showAdminPanel"
+        ],
+        "type": "object"
+      },
       "SetConsentsBody": {
         "properties": {
           "consents": {
@@ -4616,6 +4631,25 @@
         },
         "responses": {
           "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "AuthEndpoints"
+        ]
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStateResponse"
+                }
+              }
+            },
             "description": "OK"
           }
         },

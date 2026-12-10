@@ -25,6 +25,9 @@ internal static class AuthEndpoints
             .RequireRateLimiting(AuthConstants.PolicyAuthIp)
             .AddEndpointFilter(NoStoreFilter);
         auth.MapGet("/csrf", GetCsrf);
+        // Header of every public page: always 200, so anonymous visitors do not log a 401 in the browser console
+        // (Lighthouse best practices, 2026-12-10). Only what the menu needs; the full profile stays behind /api/me.
+        auth.MapGet("/session", GetSession).AddEndpointFilter(NoStoreFilter);
         auth.MapPost("/register", Register);
         auth.MapPost("/login", Login);
         auth.MapPost("/login/2fa", LoginTwoFactor).AddEndpointFilter<ValidationFilter<TwoFactorLoginBody>>();
@@ -382,6 +385,18 @@ internal static class AuthEndpoints
     }
 
     // ---- /api/me ---------------------------------------------------------------------------------------------------
+
+    private static async Task<Microsoft.AspNetCore.Http.HttpResults.Ok<SessionStateResponse>> GetSession(HttpContext http, IdentityDbContext db, CancellationToken ct)
+    {
+        if (!Caller.TryGet(http.User, out var caller)
+            || !await db.Accounts.AsNoTracking().AnyAsync(a => a.Id == caller.AccountId && a.DeletedAt == null, ct))
+        {
+            return TypedResults.Ok(SessionStateResponse.Anonymous);
+        }
+
+        var roles = await AccountRoleStore.RolesAsync(db, caller.AccountId, ct);
+        return TypedResults.Ok(new SessionStateResponse(true, roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard)));
+    }
 
     private static async Task<IResult> GetMe(HttpContext http, IdentityDbContext db, CancellationToken ct)
     {
