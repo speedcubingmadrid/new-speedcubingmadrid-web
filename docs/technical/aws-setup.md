@@ -77,5 +77,5 @@ Merge to `main`, then **Actions → terraform → Run workflow** on `main`, appl
 | --- | --- |
 | Bootstrap script, partial backend | done 2026-12-01 |
 | 1–3 above | done by the user 2026-12-04 |
-| Terraform workflow (D4) | written 2026-12-04, not run yet |
-| 4–5 above | user, pending |
+| Terraform workflow (D4) | server `ams-web` created 2026-12-09, rebuilt with the shell launch script and checked on the server 2026-12-10 |
+| 4–5 above | done 2026-12-10 |
