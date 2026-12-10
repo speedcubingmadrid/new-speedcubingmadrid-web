@@ -38,7 +38,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now ams-backup.timer
 sudo systemctl start ams-backup.service && sudo journalctl -u ams-backup.service -n 20 --no-pager   # first run by hand
 ```
 
-Tested on 2026-12-10 in a Docker-in-Docker host with stub `age` and `aws` commands: both files created, the archive holds `keys/`, `member-documents/` and `env`, old remote objects pruned, newer ones kept, heartbeat written.
+Check the file before starting the service: `sudo ls -l /opt/ams/backup.env` must show `-rw------- deploy deploy` (on the first install nano left the text in `backup.env~` and the unit failed with "Failed to load environment files"; fixed with `sudo -u deploy install -m 600 /opt/ams/backup.env~ /opt/ams/backup.env`).
+
+Tested on 2026-12-10 in a Docker-in-Docker host with stub `age` and `aws` commands, then **installed on staging the same day**: first run in 6 s (`db-*.dump.age` 102 KB, `files-*.tar.age` 10 KB, both uploaded), heartbeat written, timer active (next run 04:00). A decryption and restore from the bucket is still part of the server drill below.
 
 ### Heartbeat locally
 
@@ -132,7 +134,7 @@ Lessons:
 
 Still to do on the real server (needs Q-004 / U-02 / U-05):
 
-- Run `backup-db.sh` for real: `age` installed, `AGE_RECIPIENT` set, bucket key, retention, heartbeat file visible in Sistema.
+- ~~Run `backup-db.sh` for real~~ done 2026-12-10 (installed on staging). Still to check: retention after 30 days, heartbeat visible in Sistema.
 - Download the latest `db-*.dump.age` and `files-*.tar.age` from the bucket, decrypt with the offline identity held by two board members, restore into a scratch DB and repeat steps 5 and 6 with the restored key ring; record the time.
 - Confirm an off-host copy exists (bucket lives in the same Lightsail account; decide on a second copy, INFRA-REVIEW IR-05).
 - Re-run the drill every quarter and after any change to the key ring location or the app name.

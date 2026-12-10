@@ -55,7 +55,7 @@ export default function ResetForm({ token }: { token: string }) {
   }
 
   return (
-    <form className="form" onSubmit={onSubmit} noValidate>
+    <form method="post" className="form" onSubmit={onSubmit} noValidate>
       {banner && <Alert kind="error">{banner}</Alert>}
       {invalidToken && (
         <p>

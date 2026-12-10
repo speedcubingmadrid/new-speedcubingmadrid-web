@@ -163,7 +163,7 @@ export default function RegisterForm() {
   const today = madridToday();
 
   return (
-    <form
+    <form method="post"
       className="form"
       noValidate
       onSubmit={(e) => {

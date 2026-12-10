@@ -12,7 +12,14 @@ export const linkHref = z
   .refine((v) => /^(\/(?!\/)|https:\/\/|mailto:)/.test(v), {
     message: 'Must be an internal path, https:// URL or mailto:',
   });
-const image = z.object({ src: linkHref, alt: z.string().max(200) });
+/** Images are served from our own origin only (CSP `img-src 'self' data:`): an internal path, no external URL. */
+export const imageSrc = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .regex(/^\/(?!\/)/,'Must be an internal path (/...): external images are blocked by the CSP');
+const image = z.object({ src: imageSrc, alt: z.string().max(200) });
 /** `unavailable`: the target page is not built yet; the link shows the "no disponible" toast (`href` is the no-JS fallback). */
 const cta = z.object({ label: text(80), href: linkHref, unavailable: z.boolean().optional() });
 
