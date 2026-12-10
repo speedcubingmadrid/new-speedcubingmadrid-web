@@ -106,9 +106,22 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_DEPLOY_KEY" >~/.ssh/deploy_key
+          # Secrets pasted from Windows may carry CRLF line endings, which break OpenSSH key parsing.
+          printf '%s\n' "$SSH_DEPLOY_KEY" | tr -d '\r' >~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" >~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' | sed '/^[[:space:]]*$/d' >~/.ssh/known_hosts
+          # Validate both secrets without printing them: only public fingerprints go to the log.
+          if ! pub=$(ssh-keygen -y -f ~/.ssh/deploy_key 2>/dev/null); then
+            echo "::error::SSH_DEPLOY_KEY is not a valid private key (paste the whole file, BEGIN and END lines included)"; exit 1
+          fi
+          echo "Deploy key (public fingerprint, compare with DEPLOY_SSH_PUBLIC_KEY): $(printf '%s\n' "$pub" | ssh-keygen -lf -)"
+          if ! ssh-keygen -lf ~/.ssh/known_hosts >/dev/null 2>&1; then
+            echo "::error::SSH_KNOWN_HOSTS is not a valid known_hosts line (expected: ${HOST} ssh-ed25519 AAAA...)"; exit 1
+          fi
+          if ! ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null; then
+            echo "::error::SSH_KNOWN_HOSTS has no entry for ${HOST}: the line must start with '${HOST} '"; exit 1
+          fi
+          echo "Pinned server host key: $(ssh-keygen -lf ~/.ssh/known_hosts)"
           cat >~/.ssh/config <<EOF
           Host server
             HostName ${HOST}
@@ -129,10 +142,15 @@ jobs:
           aws lightsail open-instance-public-ports --instance-name "$INSTANCE" \
             --port-info "fromPort=22,toPort=22,protocol=TCP,cidrs=${ip}/32" >/dev/null
           for _ in $(seq 1 20); do
-            ssh -o BatchMode=yes server true 2>/dev/null && exit 0
+            ssh -o BatchMode=yes server true 2>/tmp/ssh-error.log && exit 0
             sleep 3
           done
-          echo "::error::SSH did not answer after opening the port"; exit 1
+          # Diagnostics: the last SSH error (no secrets in it) and the firewall rules of the instance.
+          echo "Last SSH error:"; cat /tmp/ssh-error.log
+          # shellcheck disable=SC2016 # the backticks are a JMESPath literal, not shell
+          aws lightsail get-instance-port-states --instance-name "$INSTANCE" \
+            --query 'portStates[].{from:fromPort,to:toPort,state:state,cidrs:join(`,`,cidrs)}' --output table || true
+          echo "::error::SSH did not answer after opening the port (see the error above)"; exit 1
       - name: Copy deploy files
         run: |
           tar -C deploy -cf - docker-compose.yml Caddyfile scripts systemd \
