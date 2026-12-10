@@ -12,7 +12,7 @@
 # The volumes are read through the running api container (`docker compose cp`), so the script does not depend on the
 # Docker volume names.
 #
-# Environment (from /opt/ams/.env via the systemd unit):
+# Environment (systemd unit: /opt/ams/.env for POSTGRES_*, /opt/ams/backup.env for the rest):
 #   AGE_RECIPIENT                                   age public key (age1...)
 #   BUCKET_NAME                                     Lightsail bucket name
 #   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY       bucket access key (Terraform output bucket_access_key_id/secret)

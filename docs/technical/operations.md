@@ -16,7 +16,7 @@
 3. Local and remote files older than 30 days are pruned.
 4. A heartbeat file is written atomically (world-readable, only a UTC timestamp) to `$STATUS_DIR/backup-last-success` (default `/opt/ams/status`). `docker-compose.yml` mounts that host directory **read-only** into the API at `/data/status` and sets `Backup__HeartbeatFile=/data/status/backup-last-success`, so the Sistema screen shows the last success.
 
-Settings, added by hand to `/opt/ams/.env` on the server (the unit reads that file):
+Settings go in **`/opt/ams/backup.env`** (owner `deploy`, mode 600), created by hand on the server. The unit reads it after `/opt/ams/.env` (which provides `POSTGRES_USER`/`POSTGRES_DB`). They are not in `.env` because compose passes the whole `.env` to the api and web containers, which must not get the bucket key.
 
 | Variable | Value |
 | --- | --- |
@@ -29,9 +29,10 @@ Optional: `AMS_ROOT` (default `/opt/ams`), `BACKUP_DIR`, `STATUS_DIR`, `RETENTIO
 
 ### Install on the server
 
-As `ubuntu` (emergency SSH, see below), after adding the settings above:
+As `ubuntu` (emergency SSH, see below):
 
 ```bash
+sudo -u deploy install -m 600 /dev/null /opt/ams/backup.env && sudo -u deploy nano /opt/ams/backup.env   # settings above
 sudo cp /opt/ams/deploy/systemd/ams-backup.* /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now ams-backup.timer
 sudo systemctl start ams-backup.service && sudo journalctl -u ams-backup.service -n 20 --no-pager   # first run by hand
@@ -90,6 +91,7 @@ rm -rf /tmp/ams-restore   # and delete the identity file from the server
 | --- | --- |
 | `/opt/ams/deploy/` | `docker-compose.yml`, `Caddyfile`, `scripts/`, `systemd/`, copied from the repository on every deploy |
 | `/opt/ams/.env` | Runtime settings and secrets (mode 600, owner `deploy`). Created by the first deploy with random secrets; **edit it on the server** to add Stripe test keys, Google and mail settings, then redeploy or `docker compose ... up -d`. Not in any backup yet (D7): keep a copy of the database password in the association password manager |
+| `/opt/ams/backup.env` | Backup settings and bucket access key (mode 600, owner `deploy`), read only by `ams-backup.service` ([backup](#backup)) |
 | `/opt/ams/release.env`, `release.prev.env` | Running and previous image tag |
 | `/opt/ams/status/` | Host status files read by the API (backup heartbeat, analytics) |
 
