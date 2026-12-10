@@ -83,6 +83,27 @@ public class AuthEndpointsTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Session_endpoint_answers_200_for_visitors_and_reflects_sign_in_and_out()
+    {
+        using var client = Host.NewClient();
+        var anonymous = await client.GetAsync("/api/auth/session");
+        Assert.Equal(HttpStatusCode.OK, anonymous.StatusCode);
+        Assert.Equal("no-store", anonymous.Headers.CacheControl?.ToString());
+        var body = await ApiClient.JsonAsync(anonymous);
+        Assert.False(body.GetProperty("signedIn").GetBoolean());
+        Assert.False(body.GetProperty("showAdminPanel").GetBoolean());
+
+        var email = await Host.RegisteredEmailAsync();
+        await client.SignInAsync(email);
+        var signedIn = await ApiClient.JsonAsync(await client.GetAsync("/api/auth/session"));
+        Assert.True(signedIn.GetProperty("signedIn").GetBoolean());
+        Assert.False(signedIn.GetProperty("showAdminPanel").GetBoolean());
+
+        await client.PostAsync("/api/auth/logout");
+        Assert.False((await ApiClient.JsonAsync(await client.GetAsync("/api/auth/session"))).GetProperty("signedIn").GetBoolean());
+    }
+
+    [Fact]
     public async Task Anonymous_api_calls_get_401_not_a_redirect()
     {
         using var client = Host.NewClient();

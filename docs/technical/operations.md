@@ -80,6 +80,19 @@ $C restart api
 rm -rf /tmp/ams-restore   # and delete the identity file from the server
 ```
 
+## Capacity check (staging, 2026-12-10)
+
+Load from the developer machine with `autocannon@9.0.0 -c 20` (GET only, no forms, no login), about 106,000 requests in 100 s against the 2 GB Lightsail instance; memory sampled on the server every 5-7 s with `docker stats` and `free -m`.
+
+| Route | Requests/s | p50 | p99 | Max | Errors |
+| --- | --- | --- | --- | --- | --- |
+| `/` (40 s) | 1,047 | 16 ms | 50 ms | 161 ms | 0 |
+| `/speedcubing` (20 s) | 965 | 16 ms | 79 ms | 366 ms | 0 |
+| `/blog` (20 s) | 1,002 | 16 ms | 52 ms | 133 ms | 0 |
+| `/api/system/info` (20 s) | 1,227 | 14 ms | 36 ms | 116 ms | 0 |
+
+Memory: host `used` 816 MB idle → **860 MB peak (45 % of 1,905 MB)**, available never below 1,045 MB, swap 11 MB unchanged. Containers at peak: web 75 / 350 MiB, caddy 23 / 100 MiB, api 144 / 600 MiB, db 53 / 600 MiB. CPU is the first limit: web about one full core (Node is single-threaded; the micro-cache serves the HTML), Caddy about 80 %. The samples stopped at 21:16:04 when the browser console reconnected (a background loop dies with the session; use `nohup` next time), so the `/api/system/info` phase and the nightly backup were not sampled.
+
 ## Alerts
 
 - `deploy/scripts/disk-alert.sh`: exits non-zero when `/` is above 75 % (stub, no notification channel yet).

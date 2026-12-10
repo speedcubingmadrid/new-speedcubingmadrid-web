@@ -117,4 +117,4 @@ Error messages are short Spanish sentences (for example "La contraseña debe ten
 
 ## Panel button for the board
 
-Accounts with the Junta directiva web role (set in the admin panel) see an extra "Admin" button in the user area of the public site. It only links to the admin panel, which has its own sign-in. Other members and visitors never see it. (`GET /api/me` returns `roles` and `showAdminPanel` for the site to decide.)
+Accounts with the Junta directiva web role (set in the admin panel) see an extra "Admin" button in the user area of the public site. It only links to the admin panel, which has its own sign-in. Other members and visitors never see it. (`GET /api/auth/session` returns `showAdminPanel` for the site to decide; `GET /api/me` also returns `roles`.)

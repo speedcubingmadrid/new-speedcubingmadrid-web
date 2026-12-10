@@ -62,6 +62,7 @@ public class AdminRolesTests(ApiFixture fixture)
         var after = await ApiClient.JsonAsync(await member.GetAsync("/api/me"));
         Assert.Equal(BothRoles, Roles(after));
         Assert.True(after.GetProperty("showAdminPanel").GetBoolean());
+        Assert.True((await ApiClient.JsonAsync(await member.GetAsync("/api/auth/session"))).GetProperty("showAdminPanel").GetBoolean());
 
         var removed = await admin.PutAsync($"/api/admin/people/{id}/roles", new { roles = EditorOnly });
         Assert.Equal(EditorOnly, Roles(await ApiClient.JsonAsync(removed)));
