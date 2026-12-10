@@ -1,3 +1,4 @@
+using Ams.Google;
 using Ams.SharedKernel.Configuration;
 using Ams.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
@@ -17,7 +18,7 @@ internal sealed class AdminAuthOptions
 
     /// <summary>
     /// Local development only (<c>AdminAuth__DevLogin=true</c>): enables <c>/api/dev/admin-login</c>, a form that signs in any
-    /// e-mail with a chosen role (Google sign-in needs U-05). Refused at start-up when <c>App:Mode=Production</c>.
+    /// e-mail with a chosen role (no Google needed). Refused at start-up when <c>App:Mode=Production</c>.
     /// </summary>
     public bool DevLogin { get; set; }
 
@@ -40,9 +41,21 @@ internal static class AdminSessionRules
     /// invalidate the CSRF token the panel already holds.
     /// </summary>
     public const string AuthTimeItem = "auth_time";
+
+    /// <summary>Key in <c>AuthenticationProperties.Items</c> with the sign-in method (<see cref="AdminLoginMethods"/>).</summary>
+    public const string MethodItem = "method";
+
+    /// <summary>Key in <c>AuthenticationProperties.Items</c> with the instant of the last successful Google group check (Google sessions only).</summary>
+    public const string GroupsCheckedItem = "groups_at";
+
+    /// <summary>Google sessions re-check the Workspace groups this often (on the next request after it elapses).</summary>
+    public static readonly TimeSpan GroupRecheck = TimeSpan.FromHours(1);
+
+    /// <summary>If Google cannot answer, the session survives until the last successful check is this old, then ends (fail closed).</summary>
+    public static readonly TimeSpan GroupRecheckGrace = TimeSpan.FromHours(2);
 }
 
-/// <summary>The separate <c>admin</c> cookie scheme, its policies and the sign-in seam (M4 round; Google OIDC is M2.9).</summary>
+/// <summary>The separate <c>admin</c> cookie scheme, its policies, the sign-in seam and the Google OIDC scheme (M2.9).</summary>
 internal static class AdminAuthSetup
 {
     public static IServiceCollection AddAdminAuth(this IServiceCollection services, IConfiguration configuration)
@@ -59,6 +72,8 @@ internal static class AdminAuthSetup
         services.AddSingleton<IAuthorizationHandler, RecentAuthHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ReauthResultHandler>();
         services.AddScoped<IAdminSignIn, AdminSignIn>();
+        services.AddGoogleIntegration(configuration);
+        services.AddScoped<GoogleAdminAccess>();
         services.AddScoped<AdminPeopleService>();
         services.AddScoped<AccountRoleService>();
         services.AddScoped<AccountSecurityService>();
@@ -89,7 +104,8 @@ internal static class AdminAuthSetup
                     ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return Task.CompletedTask;
                 };
-            });
+            })
+            .AddGoogleAdminLogin();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(AdminAuth.PolicyBoard, p => p
@@ -123,6 +139,11 @@ internal static class AdminAuthSetup
             && DateTimeOffset.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var absolute)
             && time.GetUtcNow() < absolute)
         {
+            if (context.Properties.Items.TryGetValue(AdminSessionRules.MethodItem, out var method) && method == AdminLoginMethods.Google)
+            {
+                await GoogleAdminLogin.RecheckGroupsAsync(context);
+            }
+
             return;
         }
 
@@ -158,15 +179,15 @@ internal static class AdminAuthSetup
 internal interface IAdminSignIn
 {
     /// <summary>
-    /// Issues the <c>admin</c> cookie. This is the single seam for M2.9: the Google OIDC callback (checking <c>hd</c>, the
-    /// group membership and 2-step verification) calls it instead of the dev login form.
+    /// Issues the <c>admin</c> cookie. Called by the dev login form and by the Google OIDC callback (after the domain and
+    /// group checks of <see cref="GoogleAdminAccess"/>).
     /// </summary>
-    Task SignInAsync(HttpContext http, string email, string name, IReadOnlyCollection<string> roles, CancellationToken cancellationToken = default);
+    Task SignInAsync(HttpContext http, string email, string name, IReadOnlyCollection<string> roles, AdminSignInOptions options, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Refreshes <c>auth_time</c> of the current admin session (same claims, same absolute expiry; the cookie is re-issued).
-    /// This is what <c>POST /api/admin/reauth</c> does with the dev login. M2.9 seam: with Google the endpoint instead returns
-    /// a redirect URL (OIDC with <c>max_age=0</c>) and the callback calls this method once Google confirms a fresh sign-in.
+    /// This is what <c>POST /api/admin/reauth</c> does with the dev login. Google sessions get a redirect URL instead (OIDC with
+    /// <c>max_age=0</c>) and the callback signs in again keeping the absolute expiry.
     /// </summary>
     Task RefreshAuthTimeAsync(HttpContext http, CancellationToken cancellationToken = default);
 }

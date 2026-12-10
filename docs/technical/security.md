@@ -72,9 +72,10 @@ The `security-alerts` Hangfire job (every 10 minutes, `Ams.Audit`) reads `audit.
 
 | Alert | Audit action | Written today? |
 | --- | --- | --- |
-| Failed-login spike (`Security:FailedLoginThreshold`, default 10 since the last digest) | `auth.login_failed` | **No: hook needed in Identity** |
-| Account lockout | `auth.locked_out` | **No: hook needed in Identity** |
-| Admin signed in to the panel | `admin.login` (`data.firstLogin`) | **No: hook needed in Identity** (only first-time role grants are audited as `identity.person.roles_changed`) |
+| Failed-login spike (`Security:FailedLoginThreshold`, default 10 since the last digest) | `auth.login_failed` | Yes (`LoginAuditTests`) |
+| Account lockout | `auth.locked_out` | Yes (`LoginAuditTests`) |
+| Admin signed in to the panel | `admin.login` (`data.firstLogin`, `data.method`, `data.reauth`) | Yes (`LoginAuditTests`, `GoogleAdminLoginTests`) |
+| Refused Google sign-in to the panel / session ended by the hourly group check | `admin.login_rejected`, `admin.access_revoked` (`data.reason`) | Written (`GoogleAdminLoginTests`); not in the digest yet |
 | Role change | `identity.person.roles_changed` | Yes |
 | Sensitive reveal | `sensitive.view` | Yes |
 | Sensitive export (only when `includeSensitive`) | `members.exported` | Yes |
@@ -102,7 +103,7 @@ Legend: **done** = implemented and tested; **user** = needs the user; **tracked*
 | --- | --- | --- |
 | M0.6 containers non-root, read-only, no-new-privileges, limits | done (defaults, INFRA-REVIEW) | `deploy/docker-compose.yml` |
 | M0.7 server hardening, M0.8 encrypted backups, M0.9 secrets, Q-004 SSH | open (infra, not code) | [infrastructure](infrastructure.md), [operations](operations.md) |
-| Admin Google-only, session limits, re-auth | tracked | [admin-auth](admin-auth.md) |
+| Admin Google-only, session limits, re-auth | done 2026-12-10 (Google OIDC + PKCE, domain and group checks, hourly re-check, `max_age=0` re-auth; dev login refused in Production) | [admin-auth](admin-auth.md); `GoogleAdminLoginTests` |
 | Passwords, rate limits, lockout, ALTCHA, tokens, sessions, TOTP | tracked | [identity](identity.md) |
 | Field encryption, consents, projection, audit, exports, "Mis datos", retention, no sensitive data in logs | tracked | [data-protection](data-protection.md) |
 | Caddy headers, strict CSP | done (hash-based CSP; HSTS preload user-side) | `deploy/Caddyfile`, `web/astro.config.mjs`, `SecurityHeadersMiddleware`; `csp-check.test.ts`, `SecurityHeadersTests` |

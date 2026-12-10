@@ -91,6 +91,16 @@ export function useMe() {
   });
 }
 
+/** Sign-in options offered by the API (Google when configured; the dev form only in local development). */
+export function useLoginMethods() {
+  return useQuery({
+    queryKey: ["login-methods"],
+    queryFn: () =>
+      http.get<Schemas["AdminLoginMethodsResponse"]>("/api/auth/admin-methods"),
+    staleTime: Infinity,
+  });
+}
+
 /**
  * Ends the admin session and sends the app to the login gate. Succeeds when the API answers 204 or 401 (already signed out);
  * any other failure is rethrown and the session is kept. The `me` query is set to null (not removed) so that the mounted

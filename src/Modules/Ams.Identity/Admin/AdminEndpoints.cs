@@ -29,6 +29,7 @@ internal static class AdminEndpoints
     {
         endpoints.MapGet(DevLoginPath, DevLoginPage).AllowAnonymous();
         endpoints.MapPost(DevLoginPath, DevLoginAction).AllowAnonymous();
+        GoogleAdminLogin.Map(endpoints);
 
         // The response metadata below feeds the OpenAPI document that the panel's types are generated from (D-059).
         var admin = endpoints.MapGroup("/api/admin");
@@ -99,10 +100,18 @@ internal static class AdminEndpoints
 
     /// <summary>
     /// Re-authentication for sensitive actions. Dev login: refreshes <c>auth_time</c> and answers <c>{status:"ok"}</c>.
-    /// M2.9 seam: with Google this returns <c>{redirectUrl}</c> instead (OIDC <c>max_age=0</c>, back to the panel).
+    /// Google sessions get <c>{redirectUrl}</c> instead (OIDC <c>max_age=0</c>, back to the panel page the request came from).
     /// </summary>
     private static async Task<IResult> Reauth(HttpContext http, IAdminSignIn signIn, CancellationToken ct)
     {
+        var current = await http.AuthenticateAsync(AdminAuth.Scheme);
+        if (current.Properties?.Items.TryGetValue(AdminSessionRules.MethodItem, out var method) == true && method == AdminLoginMethods.Google)
+        {
+            var back = GoogleAdminLogin.SafeReturnUrl(Uri.TryCreate(http.Request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)
+                && referer.Host == http.Request.Host.Host ? referer.PathAndQuery : null);
+            return TypedResults.Ok(new ReauthResponse(null, GoogleAdminLogin.StartPath + "?reauth=1&returnUrl=" + Uri.EscapeDataString(back)));
+        }
+
         await signIn.RefreshAuthTimeAsync(http, ct);
         return TypedResults.Ok(new ReauthResponse("ok", null));
     }
@@ -209,7 +218,7 @@ internal static class AdminEndpoints
             return Html(StatusCodes.Status400BadRequest, Layout("Datos no válidos", "<p>Revisa el correo, el nombre y el rol.</p>"));
         }
 
-        await signIn.SignInAsync(http, normalized, name, [role], http.RequestAborted);
+        await signIn.SignInAsync(http, normalized, name, [role], AdminSignInOptions.Dev, http.RequestAborted);
         http.Response.Headers.CacheControl = "no-store";
         return new SeeOther("/admin/");
     }
