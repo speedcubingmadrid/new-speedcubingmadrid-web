@@ -1,11 +1,13 @@
-# INFRA-REVIEW (IR-05): untested. Install to /etc/systemd/system/ on the server.
+# INFRA-REVIEW (IR-05). Install to /etc/systemd/system/ on the server (docs/technical/operations.md#install-on-the-server).
 [Unit]
-Description=AMS nightly database backup
+Description=AMS nightly backup (database, key ring, member documents, .env)
 After=docker.service
 Requires=docker.service
 
 [Service]
 Type=oneshot
 User=deploy
+# The aws CLI is a snap: it needs a HOME it can write to.
+Environment=HOME=/home/deploy
 EnvironmentFile=/opt/ams/.env
 ExecStart=/opt/ams/deploy/scripts/backup-db.sh

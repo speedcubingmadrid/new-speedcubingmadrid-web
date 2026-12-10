@@ -64,7 +64,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now ams-analytics.timer
 | `Analytics:ReportUrl` | empty | Optional link to the HTML report. |
 | `Analytics:MaxAgeDays` | `8` | Older summaries are not mailed. |
 
-The compose files mount the host status directory read-only at `/data/status` (`STATUS_DIR`, default `/opt/ams/status`; dev: `<repo>/.local/status`, git-ignored). The same directory carries the backup heartbeat, see [operations.md](operations.md#database-backup).
+The compose files mount the host status directory read-only at `/data/status` (`STATUS_DIR`, default `/opt/ams/status`; dev: `<repo>/.local/status`, git-ignored). The same directory carries the backup heartbeat, see [operations.md](operations.md#backup).
 
 ## Local run
 
