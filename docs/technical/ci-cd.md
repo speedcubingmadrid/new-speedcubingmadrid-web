@@ -84,5 +84,5 @@ flowchart LR
 - **Migrations** run at API start and are **not** rolled back: keep them backwards compatible (expand first, drop in a later release).
 - **Concurrency group `lightsail`**, shared with `terraform.yml`: Terraform owns the public ports and would close the temporary SSH rule.
 - **Tested** 2026-12-10 in an isolated Docker-in-Docker host with the real images: first deploy (`.env` created, 4 services healthy, commit reported), update A to B (previous kept, older images removed) and a failing release (automatic rollback, exit 1). `AMS_ROOT` and `AMS_SKIP_PULL` exist only for this local test. First real deploy to staging on 2026-12-10 (commit `20abe6f`).
-- Not yet: ZAP baseline against staging after the deploy (`zap-baseline.yml` is ready, needs `ZAP_ALLOWED_HOSTS`); install of the backup timer (D7).
+- ZAP baseline: run by hand after a deploy (**Actions → ZAP baseline**, target `https://new.speedcubingmadrid.org`, allowed by the variable `ZAP_ALLOWED_HOSTS`). First run 2026-12-10, see [security](security.md#zap-baseline-on-staging-2026-12-10). The nightly backup is installed on the server ([operations](operations.md#backup)).
 
