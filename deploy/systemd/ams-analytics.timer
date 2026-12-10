@@ -1,4 +1,4 @@
-# INFRA-REVIEW (IR-08): untested. Monday 07:00 Madrid; the API job mails the summary at 09:00 (AnalyticsReportJob.Cron).
+# INFRA-REVIEW (IR-13). Monday 07:00 Madrid; the API job mails the summary at 09:00 (AnalyticsReportJob.Cron).
 [Unit]
 Description=Build the AMS analytics report every Monday morning
 

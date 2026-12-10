@@ -29,7 +29,7 @@ What stays: time, method, host, path, status, size, duration, `User-Agent`, `Ref
 
 ## 2. Weekly report (`deploy/scripts/analytics-report.sh`)
 
-`deploy/systemd/ams-analytics.timer` (Mondays 07:00 Europe/Madrid) starts `ams-analytics.service`, which runs the script. The script runs a **pinned** GoAccess container (`allinurl/goaccess:1.9.4`, override with `GOACCESS_IMAGE`) with the log volume mounted read-only:
+`deploy/systemd/ams-analytics.timer` (Mondays 07:00 Europe/Madrid) starts `ams-analytics.service`, which runs the script. The script runs a **pinned** GoAccess container (`allinurl/goaccess:1.9.4` by digest `sha256:9f8273d6…`, override with `GOACCESS_IMAGE`) with the log volume mounted read-only:
 
 ```
 goaccess /logs/access*.log --log-format=CADDY --no-query-string --ignore-crawlers -o report.html -o summary.json
@@ -37,12 +37,15 @@ goaccess /logs/access*.log --log-format=CADDY --no-query-string --ignore-crawler
 
 Outputs go to `$STATUS_DIR/analytics/` (`STATUS_DIR` default `/opt/ams/status`), written to a temp folder and renamed, world-readable (the API container runs as another uid). Environment: `STATUS_DIR`, `LOG_VOLUME` (default `ams_caddy_logs`), `GOACCESS_IMAGE`. The report covers whatever the rolled logs hold (up to 5 x 10 MB, more than a week for this site).
 
-Install on the server (untested, INFRA-REVIEW IR-08):
+Install on the server (as `ubuntu`, emergency SSH; **done on staging 2026-12-10**):
 
 ```bash
-sudo cp deploy/systemd/ams-analytics.* /etc/systemd/system/
+sudo cp /opt/ams/deploy/systemd/ams-analytics.* /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now ams-analytics.timer
+sudo systemctl start ams-analytics.service && sudo journalctl -u ams-analytics.service -n 20 --no-pager   # first run by hand
 ```
+
+First run on staging: report in 3 s (`report.html` 742 KB, `summary.json` 19 KB, mode 644); a sample access log line had `remote_ip`/`client_ip` with the last octet zeroed. The staging report includes the load test of 2026-12-10 (about 106,000 requests from one masked IP) until the logs roll over. The mail job stays off (`Analytics__Enabled=false`) until the Gmail transport exists (C5).
 
 ## 3. Mail job (`AnalyticsReportJob`, host)
 
