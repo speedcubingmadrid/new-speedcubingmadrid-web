@@ -10,4 +10,7 @@ User=deploy
 # The aws CLI is a snap: it needs a HOME it can write to.
 Environment=HOME=/home/deploy
 EnvironmentFile=/opt/ams/.env
+# Backup-only settings (age recipient, bucket access key). A separate file because compose passes the whole .env to the
+# api and web containers, which must not get the bucket key.
+EnvironmentFile=/opt/ams/backup.env
 ExecStart=/opt/ams/deploy/scripts/backup-db.sh
