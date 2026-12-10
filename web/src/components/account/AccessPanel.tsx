@@ -43,7 +43,13 @@ function ChangeEmailForm() {
   });
 
   return (
-    <form method="post" className="form" onSubmit={onSubmit} noValidate aria-labelledby="chg-email-title">
+    <form
+      method="post"
+      className="form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="chg-email-title"
+    >
       <h3 id="chg-email-title">Cambiar el correo de acceso</h3>
       {banner && <Alert kind="error">{banner}</Alert>}
       {sent && (
@@ -104,7 +110,13 @@ function ChangePasswordForm() {
   });
 
   return (
-    <form method="post" className="form" onSubmit={onSubmit} noValidate aria-labelledby="chg-pass-title">
+    <form
+      method="post"
+      className="form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="chg-pass-title"
+    >
       <h3 id="chg-pass-title">Cambiar la contraseña</h3>
       {banner && <Alert kind="error">{banner}</Alert>}
       {done && (

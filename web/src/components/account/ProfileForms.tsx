@@ -53,7 +53,13 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
   });
 
   return (
-    <form method="post" className="form" onSubmit={onSubmit} noValidate aria-labelledby="profile-title">
+    <form
+      method="post"
+      className="form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="profile-title"
+    >
       <h3 id="profile-title">Datos personales</h3>
       {banner && <Alert kind="error">{banner}</Alert>}
       {saved && <Alert kind="success">Datos guardados.</Alert>}
@@ -138,7 +144,13 @@ export function GuardianForm({ profile, onSaved }: { profile: Profile; onSaved: 
   });
 
   return (
-    <form method="post" className="form" onSubmit={onSubmit} noValidate aria-labelledby="guardian-title">
+    <form
+      method="post"
+      className="form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="guardian-title"
+    >
       <h3 id="guardian-title">Datos del tutor o tutora</h3>
       <p>
         {profile.isUnder14
