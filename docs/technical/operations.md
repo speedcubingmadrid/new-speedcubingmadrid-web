@@ -52,6 +52,19 @@ Asks for confirmation (type the database name), stops the API, runs `pg_restore 
 - Memory above 80 %: planned `MemoryWatchdog` in the API.
 - Lightsail automatic snapshots: daily at 04:00 UTC, last 7 kept (Terraform `add_on` in `infra/terraform/instance.tf`).
 
+## Server files and deploys
+
+| Path | Content |
+| --- | --- |
+| `/opt/ams/deploy/` | `docker-compose.yml`, `Caddyfile`, `scripts/`, `systemd/`, copied from the repository on every deploy |
+| `/opt/ams/.env` | Runtime settings and secrets (mode 600, owner `deploy`). Created by the first deploy with random secrets; **edit it on the server** to add Stripe test keys, Google and mail settings, then redeploy or `docker compose ... up -d`. Not in any backup yet (D7): keep a copy of the database password in the association password manager |
+| `/opt/ams/release.env`, `release.prev.env` | Running and previous image tag |
+| `/opt/ams/status/` | Host status files read by the API (backup heartbeat, analytics) |
+
+Compose on the server: `cd /opt/ams && docker compose -p ams --env-file .env --env-file release.env -f deploy/docker-compose.yml ps` (as `deploy`, or with `sudo` from `ubuntu`).
+
+Rollback: **Actions → deploy → Run workflow** with `image_tag` = the SHA to go back to (only the last two releases are kept on the server; older ones are pulled again from ghcr.io). A failed deploy already rolls back by itself ([ci-cd](ci-cd.md#deploy)).
+
 ## Emergency SSH access
 
 Port 22 is closed in the Lightsail firewall (D-062). For an administrator shell (user `ubuntu`, sudo) from the AWS console:

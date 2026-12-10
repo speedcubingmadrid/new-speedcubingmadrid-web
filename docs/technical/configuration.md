@@ -9,7 +9,7 @@ Related: [architecture](architecture.md) · [auditing and logging](auditing-and-
 | Key / env var | Default | Meaning |
 | --- | --- | --- |
 | `App:Mode` / `App__Mode` | `Staging` | `Staging` or `Production`. Validated at startup. Staging restricts outgoing mail to the allow list. |
-| `App:CommitSha` / `App__CommitSha` | `unknown` | Commit the image was built from (set by CI); shown by `GET /api/system/info`. |
+| `App:CommitSha` / `App__CommitSha` | `unknown` | Commit the running images were built from. `docker-compose.yml` sets it to `IMAGE_TAG`; shown by `GET /api/system/info` and checked by the deploy. |
 | `ConnectionStrings:Default` / `ConnectionStrings__Default` | none (Development: local `ams` database) | Npgsql connection string, required. Used by every module, the migration runner, Hangfire and `/health/ready`. |
 | `DataProtection:KeysPath` / `DataProtection__KeysPath` | unset in Development (framework default location); compose sets `/keys/dataprotection` | Directory for the Data Protection key ring (field encryption). Must be a persistent volume outside the database and backed up separately; losing it makes encrypted columns unreadable. **Required outside Development**: `ModeGuard` refuses to start without it. |
 | `App:PublicBaseUrl` / `App__PublicBaseUrl` | `https://localhost` | Public origin of the website; used to build the links in account e-mails (`/confirmar-correo`, `/recuperar`, `/acceder`). Set it per environment. |
