@@ -50,7 +50,8 @@
                   "src": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "pattern": "^\\/(?!\\/)"
                   },
                   "alt": {
                     "type": "string",
@@ -116,7 +117,8 @@
                   "src": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "pattern": "^\\/(?!\\/)"
                   },
                   "alt": {
                     "type": "string",
@@ -187,7 +189,8 @@
                         "src": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 500
+                          "maxLength": 500,
+                          "pattern": "^\\/(?!\\/)"
                         },
                         "alt": {
                           "type": "string",
@@ -248,7 +251,8 @@
                         "src": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 500
+                          "maxLength": 500,
+                          "pattern": "^\\/(?!\\/)"
                         },
                         "alt": {
                           "type": "string",
@@ -358,7 +362,8 @@
                         "src": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 500
+                          "maxLength": 500,
+                          "pattern": "^\\/(?!\\/)"
                         },
                         "alt": {
                           "type": "string",

@@ -31,7 +31,8 @@ const options: sanitizeHtml.IOptions = {
     img: ['src', 'alt', 'title'],
   },
   allowedSchemes: ['https', 'mailto'],
-  allowedSchemesByTag: { img: ['https'] },
+  // Images: internal paths only. Any absolute URL is removed, it would be blocked by the CSP (img-src 'self' data:).
+  allowedSchemesByTag: { img: [] },
   allowProtocolRelative: false,
   disallowedTagsMode: 'discard',
   transformTags: {

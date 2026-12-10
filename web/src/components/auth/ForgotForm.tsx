@@ -36,7 +36,7 @@ export default function ForgotForm() {
   }
 
   return (
-    <form className="form" onSubmit={onSubmit} noValidate>
+    <form method="post" className="form" onSubmit={onSubmit} noValidate>
       {banner && <Alert kind="error">{banner}</Alert>}
       <Field
         id="forgot-email"

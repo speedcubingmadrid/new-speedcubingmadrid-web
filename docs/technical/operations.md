@@ -38,7 +38,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now ams-backup.timer
 sudo systemctl start ams-backup.service && sudo journalctl -u ams-backup.service -n 20 --no-pager   # first run by hand
 ```
 
-Tested on 2026-12-10 in a Docker-in-Docker host with stub `age` and `aws` commands: both files created, the archive holds `keys/`, `member-documents/` and `env`, old remote objects pruned, newer ones kept, heartbeat written.
+Check the file before starting the service: `sudo ls -l /opt/ams/backup.env` must show `-rw------- deploy deploy` (on the first install nano left the text in `backup.env~` and the unit failed with "Failed to load environment files"; fixed with `sudo -u deploy install -m 600 /opt/ams/backup.env~ /opt/ams/backup.env`).
+
+Tested on 2026-12-10 in a Docker-in-Docker host with stub `age` and `aws` commands, then **installed on staging the same day**: first run in 6 s (`db-*.dump.age` 102 KB, `files-*.tar.age` 10 KB, both uploaded), heartbeat written, timer active (next run 04:00). A decryption and restore from the bucket is still part of the server drill below.
 
 ### Heartbeat locally
 
@@ -130,9 +132,22 @@ Lessons:
 - `restore-db.sh` restores into the live `db` service and stops the API first. For drills on the server use a second database or a throwaway container as above, never the live one.
 - Application name is part of the key: the ring only decrypts when the app name is `Ams` (set in `HostComposition`). A different name fails.
 
+## Restore drill (staging backup, 2026-12-10)
+
+First drill with a real backup: the files of the first nightly run (`db-20261210T172810Z.dump.age`, `files-20261210T172810Z.tar.age`) downloaded from the bucket through CloudShell, decrypted on the developer machine with the offline age identity, everything inside throwaway containers and a throwaway Docker volume (deleted afterwards).
+
+| Step | What was run | Result | Time |
+| --- | --- | --- | --- |
+| 1. Download | `aws s3 cp --recursive s3://<bucket>/backups/` in CloudShell, then CloudShell "Download file" | 2 files, 102 KB + 10 KB | about 1 min by hand |
+| 2. Decrypt | `age -d -i <identity>` for both files (alpine container), `tar -x` of the files archive | `db.dump`, `keys/dataprotection/key-*.xml` (1 key, created on the first deploy, expires 2027-03-10), `member-documents/` (empty), `env` (17 settings, `POSTGRES_PASSWORD` present) | under 1 s |
+| 3. Restore | throwaway `postgres:17`, `pg_restore --clean --if-exists --no-owner` (same flags as `restore-db.sh`) | all schemas and 9 migrations; 0 accounts, 0 members (staging has no user data yet), 1 audit row | 1.5 s |
+| 4. Key ring | throwaway console program with `DataProtectionProvider.Create(<restored keys>, SetApplicationName("Ams"))` | the restored ring loads and protects/unprotects | 1 s |
+
+Result: **the backup chain works end to end** (encryption, bucket, decryption, restore, key ring readable). Not yet proven on this data: decrypting real encrypted columns, because staging has none. Repeat step 4 against real cipher text once staging has an account with encrypted fields (the local drill of 2026-11-21 already proved that a restored ring decrypts old values and an empty one refuses them).
+
 Still to do on the real server (needs Q-004 / U-02 / U-05):
 
-- Run `backup-db.sh` for real: `age` installed, `AGE_RECIPIENT` set, bucket key, retention, heartbeat file visible in Sistema.
-- Download the latest `db-*.dump.age` and `files-*.tar.age` from the bucket, decrypt with the offline identity held by two board members, restore into a scratch DB and repeat steps 5 and 6 with the restored key ring; record the time.
+- ~~Run `backup-db.sh` for real~~ done 2026-12-10 (installed on staging). Still to check: retention after 30 days, heartbeat visible in Sistema.
+- ~~Download, decrypt and restore the latest backup~~ done 2026-12-10 (see above). Left: decrypt real encrypted columns once staging has user data.
 - Confirm an off-host copy exists (bucket lives in the same Lightsail account; decide on a second copy, INFRA-REVIEW IR-05).
 - Re-run the drill every quarter and after any change to the key ring location or the app name.

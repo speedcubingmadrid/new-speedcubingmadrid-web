@@ -25,3 +25,11 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('[x](https://example.org)')).toContain('rel="noopener noreferrer"');
   });
 });
+
+describe('renderMarkdown images', () => {
+  it('keeps internal images and drops external ones (CSP img-src self)', () => {
+    expect(renderMarkdown('![a](/media/a.webp)')).toContain('src="/media/a.webp"');
+    const external = renderMarkdown('![a](https://cdn.example/a.png)');
+    expect(external).not.toContain('cdn.example');
+  });
+});

@@ -296,6 +296,7 @@ export default function JoinWizard() {
 
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={(e) => {

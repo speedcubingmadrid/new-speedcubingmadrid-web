@@ -164,6 +164,7 @@ export default function RegisterForm() {
 
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={(e) => {

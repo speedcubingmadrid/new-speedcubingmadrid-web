@@ -66,7 +66,7 @@ export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me)
         El nombre de usuario no se puede cambiar. El correo de acceso se cambia en la pestaña
         Acceso.
       </p>
-      <form className="form" onSubmit={onSubmit} noValidate>
+      <form method="post" className="form" onSubmit={onSubmit} noValidate>
         {banner && <Alert kind="error">{banner}</Alert>}
         {saved && <Alert kind="success">Datos guardados.</Alert>}
         <Field

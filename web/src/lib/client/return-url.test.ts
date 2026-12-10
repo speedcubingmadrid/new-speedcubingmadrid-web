@@ -60,7 +60,9 @@ describe('postLoginTarget', () => {
 describe('sameOriginHref', () => {
   const origin = 'https://web.test';
   it('prefixes a safe path with the site origin', () => {
-    expect(sameOriginHref('/cuenta/completar?x=1#a', origin)).toBe('https://web.test/cuenta/completar?x=1#a');
+    expect(sameOriginHref('/cuenta/completar?x=1#a', origin)).toBe(
+      'https://web.test/cuenta/completar?x=1#a',
+    );
   });
   it.each(['//evil.com', 'https://evil.com', 'javascript:alert(1)', '/\\evil.com'])(
     'never leaves the site for %j',

@@ -38,7 +38,13 @@ export default function TwoFactorStep({ ticket, onDone, onBack, describe }: Prop
   };
 
   return (
-    <form className="form" onSubmit={submit} noValidate aria-labelledby="login-2fa-title">
+    <form
+      method="post"
+      className="form"
+      onSubmit={submit}
+      noValidate
+      aria-labelledby="login-2fa-title"
+    >
       <h2 id="login-2fa-title">Verificación en dos pasos</h2>
       <p>
         Escribe el código de 6 cifras de tu aplicación de autenticación. Si no tienes el móvil, usa

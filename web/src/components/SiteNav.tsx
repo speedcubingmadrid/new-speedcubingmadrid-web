@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { resolveHeaderState, visibilityFor, type HeaderInfo } from '../lib/client/header-state';
 import { http } from '../lib/client/http';
+import { navId } from '../lib/client/nav-id';
 import {
   dropdownKey,
   MAIN_MENU,
@@ -253,7 +254,7 @@ export default function SiteNav({ currentPath }: Props) {
               item.children ? (
                 <Dropdown
                   key={item.label}
-                  id={`nav-${item.label}`.replace(/s+/g, '-').toLowerCase()}
+                  id={navId(item.label)}
                   label={item.label}
                   parent={item}
                   items={item.children}

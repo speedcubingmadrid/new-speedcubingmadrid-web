@@ -94,7 +94,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form className="form" onSubmit={onSubmit} noValidate>
+    <form method="post" className="form" onSubmit={onSubmit} noValidate>
       {banner && <Alert kind="error">{banner}</Alert>}
       <Field
         id="login-email"
