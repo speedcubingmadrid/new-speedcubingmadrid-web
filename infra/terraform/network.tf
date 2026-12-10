@@ -8,20 +8,38 @@ resource "aws_lightsail_static_ip" "web" {
 resource "aws_lightsail_static_ip_attachment" "web" {
   static_ip_name = aws_lightsail_static_ip.web.name
   instance_name  = aws_lightsail_instance.web.name
+
+  lifecycle {
+    # The instance name does not change when the instance is replaced, but deleting the old instance detaches the IP:
+    # re-attach in the same apply (found 2026-12-09, the first replace needed a second run).
+    replace_triggered_by = [aws_lightsail_instance.web]
+  }
 }
 
 resource "aws_lightsail_instance_public_ports" "web" {
   instance_name = aws_lightsail_instance.web.name
 
+  # Sources are explicit: left unset, AWS fills them in and Terraform plans a replacement of this resource on every run.
   port_info {
-    protocol  = "tcp"
-    from_port = 80
-    to_port   = 80
+    protocol          = "tcp"
+    from_port         = 80
+    to_port           = 80
+    cidrs             = ["0.0.0.0/0"]
+    ipv6_cidrs        = ["::/0"]
+    cidr_list_aliases = []
   }
 
   port_info {
-    protocol  = "tcp"
-    from_port = 443
-    to_port   = 443
+    protocol          = "tcp"
+    from_port         = 443
+    to_port           = 443
+    cidrs             = ["0.0.0.0/0"]
+    ipv6_cidrs        = ["::/0"]
+    cidr_list_aliases = []
+  }
+
+  lifecycle {
+    # A new instance starts with Lightsail's default rules (22 open): always rewrite them after a replacement.
+    replace_triggered_by = [aws_lightsail_instance.web]
   }
 }
