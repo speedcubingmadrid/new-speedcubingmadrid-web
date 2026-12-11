@@ -12,9 +12,12 @@ internal static class EmailTransportFactory
     {
         var mail = sp.GetRequiredService<MailOptions>();
         var app = sp.GetRequiredService<IOptions<AppOptions>>().Value;
-        IEmailTransport transport = string.Equals(mail.Transport, "Smtp", StringComparison.OrdinalIgnoreCase)
-            ? new SmtpEmailTransport(mail)
-            : new FileEmailTransport(mail, sp.GetRequiredService<TimeProvider>());
+        IEmailTransport transport = mail.Transport.ToUpperInvariant() switch
+        {
+            "SMTP" => new SmtpEmailTransport(mail),
+            "GMAIL" => new GmailEmailTransport(sp.GetRequiredService<Ams.Google.IGmailClient>(), mail, sp.GetRequiredService<TimeProvider>()),
+            _ => new FileEmailTransport(mail, sp.GetRequiredService<TimeProvider>()),
+        };
         return app.Mode == AppMode.Staging
             ? new AllowListEmailTransport(transport, mail.AllowList, sp.GetRequiredService<ILogger<AllowListEmailTransport>>())
             : transport;

@@ -9,7 +9,7 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 | `identity` | Identity | `accounts`, `credentials`, `sessions`, `external_logins`, `guardianships`, `email_tokens`, `known_devices`, `account_roles`, `recovery_codes`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `content` | Content | `outbox_messages`, `__ef_migrations_history` |
-| `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `outbox_messages`, `__ef_migrations_history` (see below) |
+| `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `competitions` | Competitions | `competitions`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `audit` | Audit | `audit_log`, `__ef_migrations_history` |
 | `hangfire` | Hangfire.PostgreSql | managed by Hangfire (created on first start) |
@@ -172,6 +172,8 @@ Constraints worth knowing:
 ## `messaging` schema
 
 `email_log` (migration `AddEmailLog`): the persistent e-mail queue and send log. Details and lifecycle in [messaging.md](messaging.md).
+
+`email_bounces` (migration `AddEmailBounces`): failed recipients read from bounce notices (`id`, `gmail_message_id` indexed, `recipient` encrypted and nullable, `status`, `permanent`, `bounced_at`, `created_at` indexed). See [messaging.md](messaging.md#gmail-transport-and-bounces).
 
 | Column | Type | Notes |
 | --- | --- | --- |

@@ -64,8 +64,10 @@ Hangfire worker counts are fixed in code: `default` queue 5, `heavy` queue 1.
 
 | Key / env var | Default | Meaning |
 | --- | --- | --- |
-| `Mail:Transport` / `Mail__Transport` | `File` | `File` (writes `.txt` files) or `Smtp` (Mailpit/plain SMTP, development). The Gmail transport waits for the Google Workspace setup (U-05). |
-| `Mail:From` / `Mail__From` | `notificaciones-web@speedcubingmadrid.org` | Sender address. |
+| `Mail:Transport` / `Mail__Transport` | `File` | `File` (writes `.txt` files), `Smtp` (Mailpit/plain SMTP, development) or `Gmail` (Gmail API with the service account; staging and production; also enables the hourly bounce reader). |
+| `Mail:From` / `Mail__From` | `no-reply@speedcubingmadrid.org` | Sender address. With Gmail it must be the Workspace user the service account impersonates (its mailbox receives the bounces). |
+| `Mail:FromName` / `Mail__FromName` | `Asociación Madrileña de Speedcubing` | Display name of the sender. |
+| `Mail:DefaultReplyTo` / `Mail__DefaultReplyTo` | `notificaciones-web@speedcubingmadrid.org` | `Reply-To` of mails that set none (all but the contact form). Empty = no header. |
 | `Mail:FileDirectory` / `Mail__FileDirectory` | `<temp>/ams-mail` | Output directory of the File transport. |
 | `Mail:SmtpHost` / `Mail__SmtpHost` | `localhost` | SMTP transport host. |
 | `Mail:SmtpPort` / `Mail__SmtpPort` | `1025` | SMTP transport port. |
