@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canErase, confirmationMatches, requesterName } from "./privacy";
+import { canErase, confirmationMatches, isOwnAccount, requesterName } from "./privacy";
 
 describe("requesterName", () => {
   it("joins the names and handles erased accounts", () => {
@@ -22,5 +22,14 @@ describe("confirmationMatches", () => {
     expect(confirmationMatches(" ana.garcia ", "ana.garcia")).toBe(true);
     expect(confirmationMatches("Ana.Garcia", "ana.garcia")).toBe(false);
     expect(confirmationMatches("", null)).toBe(false);
+  });
+});
+
+describe("isOwnAccount", () => {
+  it("is true only for the account linked to the admin session", () => {
+    expect(isOwnAccount("a", "a")).toBe(true);
+    expect(isOwnAccount("a", "b")).toBe(false);
+    expect(isOwnAccount("a", null)).toBe(false);
+    expect(isOwnAccount("a", undefined)).toBe(false);
   });
 });
