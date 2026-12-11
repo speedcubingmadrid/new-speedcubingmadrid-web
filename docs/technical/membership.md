@@ -115,14 +115,14 @@ Derived, never stored. Inputs: periods, latest subscription (`status`, `cancel_a
 
 | State | Rule |
 | --- | --- |
-| `Member` | inside a paid period, subscription not failing and not ending (also manual memberships, which have no subscription) |
+| `Member` | inside a paid period (or just after it, when the subscription is about to renew), subscription not failing and not ending (also manual memberships, which have no subscription) |
 | `ScheduledCancellation` | inside a paid period and `cancel_at_period_end` or the subscription is `canceled` |
-| `PaymentPending` | subscription `past_due`/`unpaid` inside a period, or a period ended less than 8 days ago with the subscription still failing |
+| `PaymentPending` | subscription `past_due`/`unpaid` inside a period, or after the last period while the subscription keeps failing (until Stripe cancels it) |
 | `Expired` | had a period that has ended and none of the above (an open Checkout does not change it) |
 | `PaymentStarted` | never had a started period and a Checkout session is still open |
 | `Registered` | none of the above |
 
-Members are `Member`, `ScheduledCancellation` and `PaymentPending` only. Readings chosen: Stripe retries 3 times in 7 days and the person stays a member meanwhile, so `PaymentPending` outlives the end date by up to **8 days** (7 + 1 for webhook lag); after that, or as soon as Stripe cancels, the period counts as ended at its **original end date**. The `membership-expire` job (M3.6) must therefore not close a period whose account is still `PaymentPending`. A period that has not started yet (manual grant dated in the future) makes nobody a member.
+Members are `Member`, `ScheduledCancellation` and `PaymentPending` only. Board decision (2026-12-11): the person **stays a member until Stripe cancels the subscription**, however long the retries configured in the dashboard last (about 3 weeks today), so `PaymentPending` outlives the end date (`SubscriptionFacts.KeepsMembership`). There is no time limit in our code: Stripe decides and the web copies it. As soon as Stripe cancels (or marks it `unpaid`), the period counts as ended at its **original end date**. The `membership-expire` job (M3.6) must therefore not close a period whose account is still `PaymentPending`. A period that has not started yet (manual grant dated in the future) makes nobody a member.
 
 ### Reminders (`RenewalReminderPlanner`)
 

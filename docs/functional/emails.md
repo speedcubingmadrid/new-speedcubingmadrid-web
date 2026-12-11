@@ -43,3 +43,15 @@ It lists the period, unique visitors, valid requests, the five most viewed pages
 ## Staging
 
 In staging only addresses on the test allow-list receive mail; everything else is silently skipped (and noted in the logs).
+
+## Deliverability
+
+Mails leave through Google Workspace from `no-reply@speedcubingmadrid.org`. The domain publishes the records that let inboxes trust them (checked 2026-12-11):
+
+| Record | Value (summary) |
+| --- | --- |
+| SPF (`speedcubingmadrid.org` TXT) | `v=spf1 include:_spf.google.com ~all` |
+| DKIM (`google._domainkey`) | Google Workspace key published |
+| DMARC (`_dmarc`) | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` (reports to Brevo, set up in the WordPress era) |
+
+A password-reset mail sent from staging arrived in Gmail with **SPF, DKIM and DMARC: PASS** ("Mostrar original"). Still to do: check each template in Outlook (spam folder, layout) and, once the old WordPress/Brevo sending is gone, move DMARC to `p=quarantine` with reports to an address of the association (DNS at Squarespace).

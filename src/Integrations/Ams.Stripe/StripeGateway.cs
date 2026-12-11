@@ -67,6 +67,7 @@ internal sealed class StripeGateway(IOptions<StripeOptions> options, TimeProvide
             AllowPromotionCodes = false,
             ClientReferenceId = request.ClientReferenceId,
             Metadata = metadata,
+            AllowedPaymentMethodTypes = ["card"], // card only; `payment_method_types` is rejected since 2026-09-30.endive
             LineItems = [new SessionLineItemOptions { Price = price.Id, Quantity = 1 }],
             SubscriptionData = new SessionSubscriptionDataOptions
             {
@@ -77,7 +78,6 @@ internal sealed class StripeGateway(IOptions<StripeOptions> options, TimeProvide
             CancelUrl = request.CancelUrl,
             ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddHours(24).AddMinutes(-1), // Stripe caps at 24 h from creation
         };
-        create.AddExtraParam("payment_method_types[0]", "card"); // card only (the typed option no longer exists in this SDK)
         if (!string.IsNullOrEmpty(request.CustomerId))
         {
             create.Customer = request.CustomerId;

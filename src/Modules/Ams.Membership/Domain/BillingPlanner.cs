@@ -73,7 +73,8 @@ internal static class BillingPlanner
             return new ExpiryDecision(ExpiryAction.Superseded);
         }
 
-        if (subscription is { IsFailing: true } && now < period.EndsAt + MembershipStateCalculator.RetryGrace && !others.Any(p => p.Contains(now)))
+        // The subscription only speaks for the latest period; older gaps are over.
+        if (subscription is { KeepsMembership: true } && others.All(p => p.EndsAt <= period.EndsAt))
         {
             return new ExpiryDecision(ExpiryAction.KeepForRetry);
         }

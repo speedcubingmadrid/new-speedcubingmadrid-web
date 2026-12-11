@@ -159,9 +159,11 @@ First drill with a real backup: the files of the first nightly run (`db-20261210
 
 Result: **the backup chain works end to end** (encryption, bucket, decryption, restore, key ring readable). Not yet proven on this data: decrypting real encrypted columns, because staging has none. Repeat step 4 against real cipher text once staging has an account with encrypted fields (the local drill of 2026-11-21 already proved that a restored ring decrypts old values and an empty one refuses them).
 
+**Second run, 2026-12-11** (`*-20261211T030010Z`, the first copy made by the 04:00 timer on its own, now with one real account): decrypt under 1 s, restore 1.0 s, 1 account, 6 audit rows, 1 queued-mail row. Step 4 on real cipher text: **4 encrypted values, 4 decrypted, 0 failures** (`accounts.birth_date`; `email_log` recipients, subject and model); all 4 refused with an empty key ring. Columns with no data on staging yet (2FA secret, NIF, phone, guardian, payer NIF, deletion reason) use the same converter but were not exercised. The Google service account key was installed after this copy, so check it is in the next one.
+
 Still to do on the real server (needs Q-004 / U-02 / U-05):
 
 - ~~Run `backup-db.sh` for real~~ done 2026-12-10 (installed on staging). Still to check: retention after 30 days, heartbeat visible in Sistema.
-- ~~Download, decrypt and restore the latest backup~~ done 2026-12-10 (see above). Left: decrypt real encrypted columns once staging has user data.
+- ~~Download, decrypt and restore the latest backup~~ done 2026-12-10 (see above). Real encrypted columns decrypted 2026-12-11.
 - Confirm an off-host copy exists (bucket lives in the same Lightsail account; decide on a second copy, INFRA-REVIEW IR-05).
 - Re-run the drill every quarter and after any change to the key ring location or the app name.

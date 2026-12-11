@@ -69,8 +69,11 @@ Hangfire recurring job `membership-expire`, 01:00 Europe/Madrid (`MembershipJobs
 | Situation | Action |
 | --- | --- |
 | A later period starts within 48 h of this end | `closed_at = now`, no cause, no event (renewed) |
-| Subscription `past_due`/`unpaid` and now < end + 8 days (Stripe still retrying) and no period covers now | left open (state stays `payment_pending`) |
+| Latest period, subscription `past_due` (Stripe still retrying) | left open until Stripe cancels the subscription (state stays `payment_pending`) |
+| Latest period, subscription `active`/`trialing` and not cancelling | left open (still `member`): Stripe charges about an hour after the end |
 | Otherwise | `closed_at = now`, `end_cause = cancelled` (latest period and subscription cancelled or `cancel_at_period_end`) or `expired`; publishes `MembershipEnded(AccountId, EndedAt = ends_at, Cause)` |
+
+**Stripe decides, the web copies**: there is no retry count or grace period in our code, so changing the retries in the Stripe dashboard needs no change here. Before leaving a period open the job reads the subscription again from Stripe, so a lost cancellation webhook is corrected the same night (if Stripe cannot answer, the local copy stands and a warning is logged).
 
 Closed periods are never revisited, so re-running changes nothing (idempotent). If one account fails the others still run and the job then throws so Hangfire retries. The `ended` e-mail is queued per closed period (key `ended:{periodId}`) before the save; the board summary counts closes from `closed_at`, so nothing else is recorded.
 

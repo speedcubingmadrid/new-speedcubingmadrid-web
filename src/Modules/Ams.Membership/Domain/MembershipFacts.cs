@@ -12,6 +12,13 @@ internal sealed record SubscriptionFacts(string Status, bool CancelAtPeriodEnd)
     /// <summary>A renewal charge failed and Stripe is still retrying (<c>past_due</c>), or gave up without cancelling (<c>unpaid</c>).</summary>
     public bool IsFailing => Status is "past_due" or "unpaid";
 
+    /// <summary>
+    /// Stripe has not finished with it, so the membership goes on after the paid period: it is retrying the renewal
+    /// (<c>past_due</c>) or about to charge it (alive and not asked to stop; the charge comes about an hour after the end).
+    /// <c>unpaid</c> does not count: Stripe gave up (one of the final actions the dashboard offers, like cancelling).
+    /// </summary>
+    public bool KeepsMembership => Status == "past_due" || (Status is "active" or "trialing" && !CancelAtPeriodEnd);
+
     /// <summary>Stripe will never charge it again.</summary>
     public bool IsTerminated => Status is "canceled" or "incomplete_expired";
 }
