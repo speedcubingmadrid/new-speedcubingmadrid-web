@@ -77,6 +77,8 @@ internal static class HangfireSetup
             MembershipJobs.RemindersJobId, DefaultQueue, api => api.SendRemindersAsync(CancellationToken.None), MembershipJobs.RemindersCron, options);
         jobs.AddOrUpdate<IMessagingJobs>(
             MessagingJobs.SweeperJobId, DefaultQueue, api => api.SweepQueuedAsync(CancellationToken.None), MessagingJobs.SweeperCron, options);
+        jobs.AddOrUpdate<IEmailBounceJob>(
+            MessagingJobs.BounceReaderJobId, DefaultQueue, api => api.ReadBouncesAsync(CancellationToken.None), MessagingJobs.BounceReaderCron, options);
         jobs.AddOrUpdate<IPrivacyJobs>(
             PrivacyJobs.RetentionJobId, DefaultQueue, api => api.RunRetentionAsync(CancellationToken.None), PrivacyJobs.RetentionCron, options);
         jobs.AddOrUpdate<IEmailRetentionJob>(

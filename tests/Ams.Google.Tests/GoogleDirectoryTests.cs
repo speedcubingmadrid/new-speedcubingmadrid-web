@@ -46,6 +46,10 @@ public sealed class GoogleDirectoryTests : IDisposable
 
         public bool IsMember { get; set; } = true;
 
+        public HttpStatusCode GmailStatus { get; set; } = HttpStatusCode.OK;
+
+        public List<(HttpRequestMessage Request, string Body)> GmailCalls { get; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
@@ -53,6 +57,20 @@ public sealed class GoogleDirectoryTests : IDisposable
             {
                 TokenRequests.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
                 return Json(HttpStatusCode.OK, """{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}""");
+            }
+
+            if (request.RequestUri.Host == "gmail.googleapis.com")
+            {
+                GmailCalls.Add((request, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
+                if (GmailStatus != HttpStatusCode.OK)
+                {
+                    return Json(GmailStatus, """{"error":{"code":0}}""");
+                }
+
+                var path = request.RequestUri.AbsolutePath;
+                return path.EndsWith("/messages/send", StringComparison.Ordinal) ? Json(HttpStatusCode.OK, """{"id":"sent-1"}""")
+                    : path.EndsWith("/messages", StringComparison.Ordinal) ? Json(HttpStatusCode.OK, """{"messages":[{"id":"m1","threadId":"t"},{"id":"m2","threadId":"t"}]}""")
+                    : Json(HttpStatusCode.OK, """{"id":"m1","raw":"-_8-QQ"}""");
             }
 
             return DirectoryStatus == HttpStatusCode.OK
@@ -66,6 +84,12 @@ public sealed class GoogleDirectoryTests : IDisposable
 
     private (IGoogleDirectory Directory, FakeGoogle Google, FakeTimeProvider Clock) Build()
     {
+        var (provider, google, clock) = BuildProvider();
+        return (provider.GetRequiredService<IGoogleDirectory>(), google, clock);
+    }
+
+    private (ServiceProvider Provider, FakeGoogle Google, FakeTimeProvider Clock) BuildProvider()
+    {
         var google = new FakeGoogle();
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -76,8 +100,7 @@ public sealed class GoogleDirectoryTests : IDisposable
         services.AddSingleton<TimeProvider>(clock);
         services.AddGoogleIntegration(configuration);
         services.Configure<HttpClientFactoryOptions>(ServiceAccountTokenSource.HttpClientName, o => o.HttpMessageHandlerBuilderActions.Add(b => b.PrimaryHandler = google));
-        var provider = services.BuildServiceProvider();
-        return (provider.GetRequiredService<IGoogleDirectory>(), google, clock);
+        return (services.BuildServiceProvider(), google, clock);
     }
 
     [Fact]
@@ -164,6 +187,55 @@ public sealed class GoogleDirectoryTests : IDisposable
         {
             File.Delete(broken);
         }
+    }
+
+    [Fact]
+    public async Task Gmail_send_posts_the_raw_message_base64url_as_the_sender_with_the_send_scope()
+    {
+        var (provider, google, _) = BuildProvider();
+        var gmail = provider.GetRequiredService<IGmailClient>();
+        var raw = Encoding.UTF8.GetBytes("Subject: ñ?>\r\n\r\nhola");
+
+        await gmail.SendAsync("no-reply@speedcubingmadrid.org", raw);
+
+        var (request, body) = Assert.Single(google.GmailCalls);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", request.RequestUri!.AbsoluteUri);
+        using var json = JsonDocument.Parse(body);
+        var encoded = json.RootElement.GetProperty("raw").GetString()!;
+        Assert.DoesNotContain('+', encoded);
+        Assert.DoesNotContain('/', encoded);
+        Assert.Equal(raw, FromBase64Url(encoded));
+
+        var form = System.Web.HttpUtility.ParseQueryString(google.TokenRequests.Single());
+        using var claims = JsonDocument.Parse(FromBase64Url(form["assertion"]!.Split('.')[1]));
+        Assert.Equal("no-reply@speedcubingmadrid.org", claims.RootElement.GetProperty("sub").GetString());
+        Assert.Equal("https://www.googleapis.com/auth/gmail.send", claims.RootElement.GetProperty("scope").GetString());
+    }
+
+    [Fact]
+    public async Task Gmail_list_and_get_read_the_mailbox_with_the_readonly_scope()
+    {
+        var (provider, google, _) = BuildProvider();
+        var gmail = provider.GetRequiredService<IGmailClient>();
+
+        Assert.Equal(["m1", "m2"], await gmail.ListMessageIdsAsync("no-reply@speedcubingmadrid.org", "from:mailer-daemon newer_than:3d", 50));
+        Assert.Equal(new byte[] { 0xFB, 0xFF, 0x3E, 0x41 }, await gmail.GetRawMessageAsync("no-reply@speedcubingmadrid.org", "m1")); // base64url -_8-QQ
+
+        Assert.Contains("q=from%3Amailer-daemon%20newer_than%3A3d", google.GmailCalls[0].Request.RequestUri!.Query, StringComparison.Ordinal);
+        Assert.Contains("maxResults=50", google.GmailCalls[0].Request.RequestUri!.Query, StringComparison.Ordinal);
+        Assert.EndsWith("/messages/m1?format=raw", google.GmailCalls[1].Request.RequestUri!.PathAndQuery, StringComparison.Ordinal);
+        Assert.Single(google.TokenRequests); // one token for both calls (same subject and scope)
+    }
+
+    [Fact]
+    public async Task Gmail_errors_are_failures_without_the_answer_body()
+    {
+        var (provider, google, _) = BuildProvider();
+        google.GmailStatus = HttpStatusCode.Forbidden;
+
+        var error = await Assert.ThrowsAsync<GoogleApiException>(() => provider.GetRequiredService<IGmailClient>().SendAsync("no-reply@speedcubingmadrid.org", [1, 2, 3]));
+        Assert.Equal("Gmail API answered 403 (send).", error.Message);
     }
 
     private static byte[] FromBase64Url(string value)

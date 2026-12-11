@@ -85,7 +85,7 @@ The return URL is kept only if it is a panel path (`/admin` or `/admin/...`, no 
 ### Google Workspace and Cloud setup (done 2026-12-10)
 
 - Cloud project with the Admin SDK API and the Gmail API; OAuth consent screen **Internal**; OAuth client "Web application" with redirect URIs `https://new.speedcubingmadrid.org/api/admin/auth/google/callback`, `https://speedcubingmadrid.org/api/admin/auth/google/callback` and `https://localhost/api/admin/auth/google/callback`.
-- Service account without IAM roles and a JSON key; domain-wide delegation (Admin console → Security → API controls) with the scopes `https://www.googleapis.com/auth/admin.directory.group.member.readonly` and `https://www.googleapis.com/auth/gmail.send` (the second is for the Gmail transport, C5).
+- Service account without IAM roles and a JSON key; domain-wide delegation (Admin console → Security → API controls) with the scopes `https://www.googleapis.com/auth/admin.directory.group.member.readonly` and `https://www.googleapis.com/auth/gmail.send`, plus `https://www.googleapis.com/auth/gmail.readonly` for the bounce reader ([messaging](messaging.md#gmail-transport-and-bounces)).
 - Impersonated user `no-reply@speedcubingmadrid.org` with a custom admin role that can only read groups.
 
 ### Enabling it on a server

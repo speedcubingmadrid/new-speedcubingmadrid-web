@@ -29,6 +29,9 @@ public sealed class GoogleOptions
     /// <summary>Production only: synchronise Google Groups from the web (not built yet).</summary>
     public bool SyncGroups { get; set; }
 
+    /// <summary>Base URL of the Gmail API (tests point it to a fake).</summary>
+    public string GmailBaseUrl { get; set; } = "https://gmail.googleapis.com";
+
     /// <summary>Base URL of the Admin SDK Directory API (tests point it to a fake).</summary>
     public string DirectoryBaseUrl { get; set; } = "https://admin.googleapis.com";
 
