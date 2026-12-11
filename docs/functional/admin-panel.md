@@ -31,6 +31,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 - **Signing out.** "Salir" ends the session and shows the login screen ("Entrar con Google") straight away.
 - **Sistema** (board): the scheduled jobs with their schedule, last run (time and result) and next run; when the last nightly backup finished (or a warning when there is no record); the last 100 audit entries (who, action, entity, identifier, time, never sensitive values); a link to the Hangfire dashboard.
 - **Privacidad** (board): requests from members to delete their data (pending / resolved). For each one: read the reason (this is logged), close it without erasing (rejected or handled, with an internal note) or **erase the account** (type the account's user name to confirm; asks to confirm your sign-in again; refused while the person is still a member). See [accounts](accounts.md#mis-datos-copy-and-erasure).
+- **Borrar cuenta** (board, at the end of the person file): the same erasure without a request from the person, for duplicate or test accounts or a request received by another channel. Type the user name and a reason (kept in the audit log); asks to confirm your sign-in again; refused while the person is a member or has an active subscription (end the membership first) and for your own account. Afterwards the panel returns to Personas.
 - **Historial** tab in the person's file: everything recorded about that person (edits, who looked at sensitive data and why, membership actions), newest first, 50 per page.
 
 ## Web roles (board)
