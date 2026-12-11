@@ -62,7 +62,7 @@ Stripe returns here after payment (`?session_id=...`). The page asks the API eve
 | payment_started | Pago iniciado | button **Terminar el pago** |
 | member | Socio | "Se renueva el <date>" |
 | scheduled_cancellation | Socio (baja programada) | "Tu cuota termina el <date>" |
-| payment_pending | Pago pendiente | warning to update the payment method |
+| payment_pending | Pago pendiente | warning to update the payment method. Still a member, also after the end date, until Stripe gives up (about 3 weeks of retries) and cancels the subscription; the recorded end is then the original date |
 | expired | Cuota caducada | button **Hacerte socio** |
 
 Also shown: "Socio desde <date>" (historical membership), the receipts table (date, amount, status Pagado / Reembolso parcial / Reembolsado, link **Ver recibo**) and, when the person has paid before, the button **Gestionar pago**, which opens the Stripe customer portal (update card, cancel at period end). The portal returns to this tab. An adult whose payments are still in their guardian's name sees a notice ("Los pagos siguen a nombre de tu tutor. Puedes cambiar los datos de pago en «Gestionar pago».") until the payer data in the portal changes.

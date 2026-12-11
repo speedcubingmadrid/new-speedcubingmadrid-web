@@ -29,7 +29,7 @@ internal sealed class PublicMembersCache(IServiceScopeFactory scopes, TimeProvid
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Snapshot? _snapshot;
 
-    private sealed record Entry(string FirstName, string LastName, string? WcaId, bool Visible, DateTimeOffset Starts, DateTimeOffset Ends);
+    private sealed record Entry(string FirstName, string LastName, string? WcaId, bool Visible, DateTimeOffset Starts, DateTimeOffset Ends, DateTimeOffset ActiveUntil);
 
     private sealed record Snapshot(DateTimeOffset LoadedAt, IReadOnlyList<Entry> Entries);
 
@@ -59,7 +59,7 @@ internal sealed class PublicMembersCache(IServiceScopeFactory scopes, TimeProvid
             }
         }
 
-        var active = snapshot.Entries.Where(e => e.Starts <= now && now < e.Ends).ToList();
+        var active = snapshot.Entries.Where(e => e.Starts <= now && now < e.ActiveUntil).ToList();
         var shown = active
             .Where(e => e.Visible)
             .Select(e => new PublicMemberItem(e.FirstName, e.LastName, e.WcaId, MadridTime.DateOf(e.Starts), MadridTime.DateOf(e.Ends)))
@@ -75,7 +75,8 @@ internal sealed class PublicMembersCache(IServiceScopeFactory scopes, TimeProvid
 
     /// <summary>
     /// One entry per member that is active now or will be inside the TTL (so the entry's own start/end decide at read time).
-    /// "Active" here is "inside a paid period" like the rest of the module (payment pending and scheduled cancellation count).
+    /// "Active" here is the same as in the rest of the module: inside a paid period, or past its end while Stripe may still
+    /// charge the renewal (<see cref="SubscriptionFacts.KeepsMembership"/>).
     /// </summary>
     private async Task<IReadOnlyList<Entry>> LoadAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -84,10 +85,30 @@ internal sealed class PublicMembersCache(IServiceScopeFactory scopes, TimeProvid
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
 
         var horizon = now + Ttl;
-        var periods = await db.Periods.AsNoTracking()
-            .Where(p => p.StartsAt <= horizon && p.EndsAt > now)
+        var kept = (await db.Subscriptions.AsNoTracking()
+                .Select(s => new { s.AccountId, s.Status, s.CancelAtPeriodEnd, s.CreatedAt })
+                .ToListAsync(ct))
+            .GroupBy(s => s.AccountId)
+            .Where(g => g.OrderByDescending(s => s.CreatedAt).Select(s => new SubscriptionFacts(s.Status, s.CancelAtPeriodEnd)).First().KeepsMembership)
+            .Select(g => g.Key)
+            .ToHashSet();
+        var candidates = await db.Periods.AsNoTracking()
+            .Where(p => p.StartsAt <= horizon && (p.EndsAt > now || kept.Contains(p.AccountId)))
             .Select(p => new { p.AccountId, p.StartsAt, p.EndsAt })
             .ToListAsync(ct);
+
+        // Only the last period of an account can outlive its end.
+        var lastEnds = candidates.GroupBy(p => p.AccountId).ToDictionary(g => g.Key, g => g.Max(p => p.EndsAt));
+        var periods = candidates
+            .Select(p => new
+            {
+                p.AccountId,
+                p.StartsAt,
+                p.EndsAt, // the paid end, the one shown
+                ActiveUntil = p.EndsAt == lastEnds[p.AccountId] && kept.Contains(p.AccountId) ? DateTimeOffset.MaxValue : p.EndsAt,
+            })
+            .Where(p => p.ActiveUntil > now)
+            .ToList();
         if (periods.Count == 0)
         {
             return [];
@@ -114,7 +135,7 @@ internal sealed class PublicMembersCache(IServiceScopeFactory scopes, TimeProvid
 
             // Without a birth date the age rules cannot be applied: never published.
             var visible = publishers.Contains(period.AccountId) && person.Age is { IsUnder14: false };
-            entries.Add(new Entry(person.FirstName, person.LastName, person.WcaId, visible, period.StartsAt, period.EndsAt));
+            entries.Add(new Entry(person.FirstName, person.LastName, person.WcaId, visible, period.StartsAt, period.EndsAt, period.ActiveUntil));
         }
 
         return entries;

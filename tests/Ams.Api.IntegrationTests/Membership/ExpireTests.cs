@@ -54,7 +54,7 @@ public sealed class ExpireTests(ApiFixture fixture)
     {
         var account = await Host.NewAccountAsync();
         await AddPeriodAsync(account, Now.AddYears(-1).AddDays(-10), Now.AddDays(-10));
-        await AddSubscriptionAsync(account, "active");
+        await AddSubscriptionAsync(account, "unpaid");
 
         Assert.True(await RunJobAsync() >= 1);
         var period = Assert.Single(await PeriodsAsync(account));
@@ -101,23 +101,72 @@ public sealed class ExpireTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task A_failing_renewal_inside_the_retry_window_is_left_open_then_expires()
+    public async Task A_failing_renewal_is_left_open_until_stripe_cancels()
     {
         var account = await Host.NewAccountAsync();
-        await AddPeriodAsync(account, Now.AddYears(-1).AddDays(-2), Now.AddDays(-2));
+        await AddPeriodAsync(account, Now.AddYears(-1).AddDays(-20), Now.AddDays(-20));
+        var before = await ActiveInPublicListAsync();
         await AddSubscriptionAsync(account, "past_due");
+        Assert.Equal(before + 1, await ActiveInPublicListAsync()); // still counted in the public list
 
         await RunJobAsync();
         var period = Assert.Single(await PeriodsAsync(account));
         Assert.Null(period.ClosedAt);
         Assert.Equal(0, await Host.OutboxCountAsync(account, "MembershipEnded"));
 
-        // Stripe gave up (and the grace ended): the same job now closes it.
+        // Stripe gave up and cancelled: the same job now closes it.
         var lapsed = await Host.NewAccountAsync();
         await AddPeriodAsync(lapsed, Now.AddYears(-1).AddDays(-20), Now.AddDays(-20));
-        await AddSubscriptionAsync(lapsed, "past_due");
+        await AddSubscriptionAsync(lapsed, "canceled");
         await RunJobAsync();
-        Assert.Equal(BillingValues.EndExpired, Assert.Single(await PeriodsAsync(lapsed)).EndCause);
+        Assert.Equal(BillingValues.EndCancelled, Assert.Single(await PeriodsAsync(lapsed)).EndCause);
+    }
+
+    [Fact]
+    public async Task A_member_about_to_be_charged_is_not_expired_by_the_night_job()
+    {
+        // Stripe charges about an hour after the period ends; the job may run in between.
+        var account = await Host.NewAccountAsync();
+        await AddPeriodAsync(account, Now.AddYears(-1).AddMinutes(-30), Now.AddMinutes(-30));
+        await AddSubscriptionAsync(account, "active");
+
+        await RunJobAsync();
+
+        Assert.Null(Assert.Single(await PeriodsAsync(account)).ClosedAt);
+        Assert.Equal(0, await Host.OutboxCountAsync(account, "MembershipEnded"));
+    }
+
+    [Fact]
+    public async Task The_night_job_asks_stripe_when_a_cancellation_webhook_was_lost()
+    {
+        // Paid through the fake, so Stripe knows the subscription; then it fails and Stripe cancels it, but no webhook arrives.
+        var account = await Host.NewAccountAsync();
+        var session = await Host.StartCheckoutAsync(account);
+        var done = Host.Fake.CompleteCheckout(session.Id, "Ana García");
+        await AddPeriodAsync(account, Now.AddYears(-1).AddDays(-30), Now.AddDays(-30));
+        await Host.WithDb(async db =>
+        {
+            db.Subscriptions.Add(new Subscription { Id = Guid.CreateVersion7(), AccountId = account, StripeCustomerId = done.CustomerId, StripeSubscriptionId = done.SubscriptionId, Status = "past_due", CreatedAt = Now, UpdatedAt = Now });
+            return await db.SaveChangesAsync();
+        });
+        var remote = (await Host.Fake.GetSubscriptionAsync(done.SubscriptionId, CancellationToken.None))!;
+
+        Host.Fake.SetSubscription(remote with { Status = "past_due" });
+        await RunJobAsync();
+        Assert.Null(Assert.Single(await PeriodsAsync(account)).ClosedAt);
+
+        Host.Fake.SetSubscription(remote with { Status = "canceled", EndedAt = Now });
+        await RunJobAsync();
+        Assert.NotNull(Assert.Single(await PeriodsAsync(account)).ClosedAt);
+        Assert.Equal(1, await Host.OutboxCountAsync(account, "MembershipEnded"));
+        Assert.Equal("canceled", await Host.WithDb(db => db.Subscriptions.AsNoTracking().Where(s => s.AccountId == account).Select(s => s.Status).SingleAsync()));
+    }
+
+    /// <summary>A fresh (uncached) count of the public list.</summary>
+    private async Task<int> ActiveInPublicListAsync()
+    {
+        using var cache = new Ams.Membership.PublicList.PublicMembersCache(Host.Services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System);
+        return (await cache.GetAsync(CancellationToken.None)).TotalActive;
     }
 
     [Fact]
