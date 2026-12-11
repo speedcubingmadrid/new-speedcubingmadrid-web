@@ -1,8 +1,8 @@
 # E-mails sent by the website
 
-All e-mails are in Spanish, come from the association's notifications address, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
+All e-mails are in Spanish, come from **"Asociación Madrileña de Speedcubing" <no-reply@speedcubingmadrid.org>**, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
 
-If a mail cannot be delivered it is retried automatically (up to 5 times over about an hour). Nothing about the content of a delivered mail is kept on the website, only the fact that it was sent.
+Replying to one of them reaches the board (notificaciones-web@), except the contact form mails, whose replies go to the person who wrote. If a mail cannot be sent it is retried automatically (up to 5 times over about an hour). Nothing about the content of a delivered mail is kept on the website, only the fact that it was sent. Every hour the website reads the delivery-failure notices that come back and keeps the failing addresses (for a year) so the board can see them later.
 
 ## Account and security
 

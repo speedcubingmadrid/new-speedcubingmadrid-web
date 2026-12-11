@@ -47,6 +47,13 @@ export function useEraseAccount() {
         confirm: v.confirm,
         reason: v.reason,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    // The erased person leaves the lists; their cached file is dropped (it would show stale personal data).
+    onSuccess: async (_result, v) => {
+      qc.removeQueries({ queryKey: ["person", v.accountId] });
+      qc.removeQueries({ queryKey: ["member", v.accountId] });
+      await qc.invalidateQueries({ queryKey: KEY });
+      await qc.invalidateQueries({ queryKey: ["people"] });
+      await qc.invalidateQueries({ queryKey: ["members"] });
+    },
   });
 }

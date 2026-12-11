@@ -26,6 +26,7 @@ What personal data the system holds, how it is protected, how a person gets a co
 | `membership.deletion_requests` | reason (free text), handler e-mail | medium | reason encrypted | kept as proof of accountability | yes | reason nulled |
 | `membership.retention_notices` | account id + date (warning sent, erased marker) | low | plain | kept | no | kept |
 | `messaging.email_log` | recipients, subject, reply-to, template model | high while queued | all four encrypted | content blanked after delivery; rows older than 90 days blanked (rule to confirm) | metadata only (template, category, status, dates) | blanked, queued mails skipped |
+| `messaging.email_bounces` | an address that bounced | low | recipient encrypted | deleted after 365 days by the bounce job | no | **not removed** (not linked to an account; follow-up) |
 | `audit.audit_log` | actor id and e-mail (board), IP, user agent, field names/reasons | medium | plain, append-only | kept (security and accountability) | not exported | kept |
 | member documents (files) | none personal by design (board uploads) | low | volume | n/a | no | n/a |
 | Hangfire (`hangfire.*`) | job arguments are ids only | low | plain | Hangfire defaults | no | n/a |

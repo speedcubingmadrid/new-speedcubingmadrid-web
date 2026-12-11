@@ -1,6 +1,6 @@
 # Messaging (e-mail queue and templates)
 
-Module `Ams.Messaging` (M2.10, without the Gmail transport and the bounce reader, which wait for the Google Workspace work, U-05). Every automatic e-mail of the web goes through `IEmailService`; modules never talk to `IEmailTransport` directly any more. What each mail says and who gets it: [functional/emails.md](../functional/emails.md).
+Module `Ams.Messaging` (M2.10). Staging and production send through the **Gmail API** and read bounce notices every hour (see [Gmail transport and bounces](#gmail-transport-and-bounces)). Every automatic e-mail of the web goes through `IEmailService`; modules never talk to `IEmailTransport` directly any more. What each mail says and who gets it: [functional/emails.md](../functional/emails.md).
 
 ```mermaid
 flowchart LR
@@ -9,7 +9,7 @@ flowchart LR
     svc -->|schedule| hf[Hangfire job SendEmailJob]
     hf -->|read row| log
     hf --> render["EmailRenderer (Scriban + MJML)"]
-    render --> transport["IEmailTransport (File / SMTP, staging allow-list)"]
+    render --> transport["IEmailTransport (File / SMTP / Gmail, staging allow-list)"]
     hf -->|status, attempts| log
 ```
 
@@ -103,6 +103,21 @@ Rendering (`EmailRenderer`):
 - Integration tests run with `Hangfire__Enabled=false`: inline dispatcher, mail is sent before the HTTP response. Replace `IEmailTransport` with a capturing fake (`CapturingEmailTransport`, `AuthHost`) to read subjects, links and `Reply-To`. Mails raised from domain events (alerts such as "new device" or "password changed") can still arrive after the response, so to check one specific mail use `Mail.WaitForAsync(address, predicate)`; `Mail.WaitAsync(address, count)` is only safe when the count is the exact number of mails the address receives. `EmailQueueTests` covers encryption at rest, dedup, failure recording, retries and the job.
 - Hosts that need a recording `IEmailService` (to test callers without rendering) register their own fake after the module (`services.RemoveAll<IEmailService>()`).
 
+## Gmail transport and bounces
+
+**Sending** (`Mail:Transport=Gmail`, `Infrastructure/GmailEmailTransport.cs`): `EmailMime` builds the message with MimeKit: `From: "Asociación Madrileña de Speedcubing" <no-reply@speedcubingmadrid.org>` (`Mail:FromName`, `Mail:From`), `Reply-To` = the message's own (contact form: the sender) or `Mail:DefaultReplyTo` (`notificaciones-web@`, so replies reach the board and not the unattended sender), `Message-ID` on the sender's domain, `Auto-Submitted: auto-generated` (RFC 3834: vacation responders stay quiet), `multipart/alternative` text + HTML. `Ams.Google.IGmailClient.SendAsync` posts it to `users.messages.send` as `Mail:From`, impersonated by the service account (scope `gmail.send`, domain-wide delegation; same JSON key as the admin sign-in, see [admin-auth](admin-auth.md#google-sign-in)). Any error (no key, 4xx, 5xx, network) is a `GoogleApiException`: the send job retries it like any transport error. Error messages carry the status only, never the answer body. Workspace sends with the domain's SPF/DKIM; checking deliverability is D8.
+
+**Bounces** (`Application/BounceReader.cs`, Hangfire job `email-bounces`, every hour at :17, only with the Gmail transport): lists the sender's mailbox with `from:(mailer-daemon OR postmaster) newer_than:3d` (scope `gmail.readonly`, at most 100 per run), downloads each notice not seen before and stores one row per failed recipient in `messaging.email_bounces`:
+
+| Column | Notes |
+| --- | --- |
+| `gmail_message_id` | Notice id; a notice is never downloaded twice. A notice with no readable recipient is stored once with a null recipient (logged as a warning). |
+| `recipient` | Failed address, lower-case, **encrypted** (purpose `Ams.Messaging.email_bounces.recipient`). |
+| `status`, `permanent` | DSN status (`5.1.1` no such user); `permanent` = 5.x.x or no status. |
+| `bounced_at`, `created_at` | Date of the notice; when it was read. Rows older than 365 days are deleted by the job. |
+
+`BounceParser` reads RFC 3464 reports (`message/delivery-status`: `Action: failed` groups only; `delayed` is ignored) and falls back to Gmail's `X-Failed-Recipients` header. Nothing uses the list yet: the panel screen "direcciones que rebotan" and skipping bouncing addresses come later. Known gap: an account erasure does not remove that address from `email_bounces` (it is not linked to an account); rows expire after 365 days.
+
 ## Configuration
 
-`Mail:*` (transport, sender, allow-list) as in [configuration.md](configuration.md); `Hangfire:Enabled`; `App:PublicBaseUrl` for `base_url`. No new settings.
+`Mail:*` (transport, sender, display name, default reply-to, allow-list) as in [configuration.md](configuration.md); `Google:*` for the service account key; `Hangfire:Enabled`; `App:PublicBaseUrl` for `base_url`.

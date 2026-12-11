@@ -7,7 +7,7 @@ namespace Ams.Google;
 public static class GoogleServiceCollectionExtensions
 {
     /// <summary>
-    /// Binds <see cref="GoogleOptions"/> and registers the service account token source and <see cref="IGoogleDirectory"/>.
+    /// Binds <see cref="GoogleOptions"/> and registers the service account token source, <see cref="IGoogleDirectory"/> and <see cref="IGmailClient"/>.
     /// Safe to call from several modules. Missing settings are tolerated at startup: calls then throw <see cref="GoogleApiException"/>.
     /// </summary>
     public static IServiceCollection AddGoogleIntegration(this IServiceCollection services, IConfiguration configuration)
@@ -26,12 +26,14 @@ public static class GoogleServiceCollectionExtensions
             .Validate(o => o.BoardGroup.Contains('@', StringComparison.Ordinal) && o.ContentEditorGroup.Contains('@', StringComparison.Ordinal), "Google:BoardGroup and Google:ContentEditorGroup must be e-mail addresses.")
             .Validate(o => o.AdminSubject.Contains('@', StringComparison.Ordinal), "Google:AdminSubject must be an e-mail address.")
             .Validate(o => Uri.TryCreate(o.DirectoryBaseUrl, UriKind.Absolute, out _), "Google:DirectoryBaseUrl must be an absolute URL.")
+            .Validate(o => Uri.TryCreate(o.GmailBaseUrl, UriKind.Absolute, out _), "Google:GmailBaseUrl must be an absolute URL.")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpClient(ServiceAccountTokenSource.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
         services.TryAddSingleton<IGoogleAccessTokenSource, ServiceAccountTokenSource>();
         services.TryAddSingleton<IGoogleDirectory, GoogleDirectory>();
+        services.TryAddSingleton<IGmailClient, GmailClient>();
         return services;
     }
 }
