@@ -65,7 +65,7 @@ public sealed record StripeCheckoutSession(
 /// <param name="Id">Subscription id (<c>sub_...</c>).</param>
 /// <param name="CustomerId">Owner customer.</param>
 /// <param name="Status"><c>trialing</c>, <c>active</c>, <c>past_due</c>, <c>canceled</c>, <c>unpaid</c>, <c>incomplete</c>, <c>incomplete_expired</c>, <c>paused</c>.</param>
-/// <param name="CancelAtPeriodEnd">True when the member scheduled the cancellation.</param>
+/// <param name="CancelAtPeriodEnd">True when a cancellation is scheduled (<c>cancel_at_period_end</c>, or a <c>cancel_at</c> date as the Customer Portal sets it).</param>
 /// <param name="CancelAt">Scheduled cancellation instant, if any.</param>
 /// <param name="CanceledAt">When the cancellation was requested.</param>
 /// <param name="EndedAt">When the subscription ended.</param>

@@ -81,13 +81,24 @@ public class MembershipStateCalculatorTests
     }
 
     [Fact]
-    public void Failed_renewal_keeps_the_member_pending_through_the_retry_window_then_expires()
+    public void Failed_renewal_keeps_the_member_pending_until_stripe_cancels()
     {
         var facts = Facts([Year()], new SubscriptionFacts("past_due", false));
         Assert.Equal(MembershipState.PaymentPending, At(facts, End.AddHours(1)));
-        Assert.Equal(MembershipState.PaymentPending, At(facts, End.AddDays(7)));
-        Assert.Equal(MembershipState.PaymentPending, At(facts, End + MembershipStateCalculator.RetryGrace - TimeSpan.FromTicks(1)));
-        Assert.Equal(MembershipState.Expired, At(facts, End + MembershipStateCalculator.RetryGrace));
+        Assert.Equal(MembershipState.PaymentPending, At(facts, End.AddDays(21)));
+        Assert.Equal(MembershipState.PaymentPending, At(facts, End.AddDays(200))); // no limit of our own: the Stripe dashboard decides
+        Assert.Equal(MembershipState.Expired, At(Facts([Year()], new SubscriptionFacts("canceled", false)), End.AddDays(21)));
+        Assert.Equal(MembershipState.Expired, At(Facts([Year()], new SubscriptionFacts("unpaid", false)), End.AddDays(21))); // the other way Stripe gives up
+    }
+
+    [Theory]
+    [InlineData("active")]
+    [InlineData("trialing")]
+    public void A_subscription_about_to_renew_keeps_its_member_while_the_charge_arrives(string status)
+    {
+        var facts = Facts([Year()], new SubscriptionFacts(status, false));
+        Assert.Equal(MembershipState.Member, At(facts, End));
+        Assert.Equal(MembershipState.Member, At(facts, End.AddHours(2)));
     }
 
     [Fact]
@@ -100,7 +111,7 @@ public class MembershipStateCalculatorTests
     [Fact]
     public void Ended_period_without_renewal_is_expired_even_with_an_open_checkout()
     {
-        var facts = Facts([Year()], Active(), checkout: End.AddDays(2));
+        var facts = Facts([Year()], new SubscriptionFacts("canceled", false), checkout: End.AddDays(2));
         Assert.Equal(MembershipState.Expired, At(facts, End.AddDays(1)));
     }
 
@@ -117,7 +128,7 @@ public class MembershipStateCalculatorTests
     public void Lapse_between_periods_is_expired_then_member_again()
     {
         var returnStart = End.AddMonths(3);
-        var facts = Facts([Year(), new PeriodSpan(returnStart, returnStart.AddYears(1))], Active());
+        var facts = Facts([Year(), new PeriodSpan(returnStart, returnStart.AddYears(1))]); // manual memberships: no subscription
         Assert.Equal(MembershipState.Expired, At(facts, End.AddMonths(1)));
         Assert.Equal(MembershipState.Member, At(facts, returnStart));
     }
