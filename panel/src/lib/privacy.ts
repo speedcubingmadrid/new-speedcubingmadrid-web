@@ -23,3 +23,8 @@ export function canErase(item: Pick<DeletionRequestItem, "status" | "accountEras
 export function confirmationMatches(typed: string, username: string | null): boolean {
   return username !== null && typed.trim() === username;
 }
+
+/** The board cannot erase the member account linked to their own admin session (the API answers 409 `cannot_erase_self`). */
+export function isOwnAccount(accountId: string, myAccountId: string | null | undefined): boolean {
+  return !!myAccountId && accountId === myAccountId;
+}
