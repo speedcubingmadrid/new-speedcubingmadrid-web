@@ -3,6 +3,7 @@ import { solveAltcha } from './altcha';
 import { PASSWORD, uniqueEmail } from './env';
 import { linkIn, waitForMail } from './mailpit';
 import { apiCall } from './throttle';
+import { validNif } from './forms';
 
 export interface TestAccount {
   email: string;
@@ -75,6 +76,7 @@ export async function createCompleteAccount(
     data: {
       ...account,
       birthDate: opts.birthDate,
+      nif: validNif(),
       consents: texts.map((t) => ({
         type: t.type,
         granted: t.type === 'data_processing',

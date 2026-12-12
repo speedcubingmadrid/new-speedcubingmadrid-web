@@ -195,7 +195,7 @@ export default function RegisterForm() {
           errors={errors}
           band={band}
           today={today}
-          intro="Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora. Así, cuando quieras hacerte socio, ya tendrás el perfil listo."
+          intro="Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora y, si eres mayor de edad, tu NIF o NIE. Así, cuando quieras hacerte socio, ya tendrás el perfil listo."
         />
       </div>
 

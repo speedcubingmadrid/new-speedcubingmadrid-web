@@ -32,10 +32,13 @@ internal static class ConsentPolicy
     public static bool GuardianDecisionPending(AccountAge? age, bool hasGuardianData, bool keepChosen) =>
         age is { IsMinor: false } && hasGuardianData && !keepChosen;
 
+    /// <summary>The person's own NIF/NIE is mandatory from 18 (board decision 2026-12-12); optional below. Guardians always give theirs.</summary>
+    public static bool NifRequired(AccountAge age) => !age.IsMinor;
+
     /// <summary>
-    /// A profile is complete (ready to join) when the birth date is known, a minor has guardian data, and the mandatory
-    /// data-processing consent is currently granted. NIF and phone are optional for adults.
+    /// A profile is complete (ready to join) when the birth date is known, an adult has a NIF, a minor has guardian data,
+    /// and the mandatory data-processing box is currently ticked. The phone is optional.
     /// </summary>
-    public static bool ProfileComplete(AccountAge? age, bool hasGuardianData, bool dataProcessingGranted) =>
-        age is not null && (!GuardianDataRequired(age) || hasGuardianData) && dataProcessingGranted;
+    public static bool ProfileComplete(AccountAge? age, bool hasGuardianData, bool dataProcessingGranted, bool hasNif) =>
+        age is not null && (!GuardianDataRequired(age) || hasGuardianData) && (!NifRequired(age) || hasNif) && dataProcessingGranted;
 }

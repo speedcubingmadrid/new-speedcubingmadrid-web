@@ -157,6 +157,14 @@ The alert mails "new device", "password changed" and "login e-mail changed" carr
 - The web page is the one to link to, not the API, so a link preview cannot trigger the action and the confirmation is human.
 - Not added to "e-mail change requested" (the request alone changes nothing yet) or "already registered".
 
+### Deactivation for inactivity (board decision 2026-12-12)
+
+- `identity.accounts.deactivated_at` / `reactivated_at`. `AccountDeactivationService`: `DeactivateAsync` (called by the Membership retention job through `IIdentityPrivacyApi.DeactivateForInactivityAsync`) sets `deactivated_at`, revokes every session, audits `account.deactivated` and mails `identity/account-deactivated` with `/reactivar-cuenta?token=...` (purpose `reactivate_account`, **7 days**, single use, a new one voids the older).
+- Login: only **after the right password** (no enumeration), a deactivated account gets 403 `account_inactive`; 2FA is not reached.
+- `POST /api/auth/reactivation/resend {email, password, altcha?}`: same password check, failure counting, ALTCHA and lockout as the login (401 `invalid_credentials`), 409 `not_inactive`, else 202 `{status:"reactivation_sent"}` and a new link. Rate limits: auth IP group + the forgot-password policy.
+- `POST /api/auth/reactivate {token}`: 200 `{status:"account_reactivated"}` (clears `deactivated_at`, sets `reactivated_at`, audits `account.reactivated`) or 400 `invalid_token`. Web page `/reactivar-cuenta` (island `ReactivateAccount.tsx`, personal + noindex).
+- `reactivated_at` counts as activity: `FindInactiveAccountsAsync` and `AccountPrivacyState.LastSignInAt` take the later of the last session and the reactivation. `AccountPrivacyState.IsDeactivated` tells the retention job not to warn again.
+
 ### Audit rows for the board alerts (M5)
 
 Identity writes through `IAuditLog` (constants in `SecurityAuditActions`): `auth.login_failed` (entity `account`, id = account id; **no id for an unknown e-mail**, and the row is written in both cases so timing and behaviour stay identical), `auth.locked_out` (once, when a failure sets the lockout; also at the 2FA step) and `admin.login` (entity `admin`, data `{firstLogin}`, actor = the admin e-mail, `firstLogin` = the linked account never had a role copied from an admin sign-in; unlinked admins count as first). `data` never holds e-mails, IPs or free text. Test: `LoginAuditTests`.

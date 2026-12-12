@@ -9,13 +9,13 @@ Related: [accounts](accounts.md)
 | Data | Who | Notes |
 | --- | --- | --- |
 | Birth date | everyone | Asked once and then fixed; the board corrects mistakes |
-| NIF (DNI or NIE) | optional for adults | Checked with its control letter |
+| NIF (DNI or NIE) | **mandatory from 18**, optional below | Checked with its control letter. Asked at registration and in "Hazte socio"; an adult cannot clear it |
 | Phone | optional | |
 | Guardian: name and surnames, NIF, e-mail, phone (optional) | everyone under 18 | The guardian who authorises the membership, with or without a web account |
 
 ## Where it is asked
 
-At registration (`/registro`, step "Datos" and "Consentimientos": birth date, guardian when under 18, the five consents; only the data-processing one is mandatory and the others start unchecked) and, for anything missing, in "Mi cuenta" through the "Completar perfil" alert ([accounts](accounts.md#complete-your-profile-alert)). Under 14 the registration is filled in together with the guardian, and the consents are recorded as given by the guardian.
+At registration (`/registro`, step "Datos" and "Consentimientos": birth date, guardian when under 18, the five consents; only the data-processing information box is mandatory and the others start unchecked) and, for anything missing, in "Mi cuenta" through the "Completar perfil" alert ([accounts](accounts.md#complete-your-profile-alert)). Under 14 the registration is filled in together with the guardian, and the consents are recorded as given by the guardian.
 
 ## Consents
 
@@ -23,9 +23,9 @@ Five consents, each shown with its text, the date it was given and who gave it:
 
 | Consent | Mandatory |
 | --- | --- |
-| Processing of member data (`data_processing`) | yes, to join and pay |
-| Telegram group | no |
-| Photos | no |
+| Processing of member data (`data_processing`) | yes, to join and pay. **Not a consent** (board decision 2026-12-12): the box reads "He leído la información sobre el tratamiento de mis datos…"; the legal basis is the membership relationship and legal obligations. It is still recorded like the others (date, text version, who), as proof that the person was informed |
+| Telegram group | no. Means "send me the invitation link" (the web does not collect Telegram user names; the board sends the link by hand). Under 14 the member is **not** invited: the guardian receives the invitation and must identify themselves in the group as the guardian of that member |
+| Photos | no. Minors are never named in published images |
 | Publish name in the public members list (`publish_data`) | no |
 | Newsletter | no |
 
@@ -35,8 +35,8 @@ Every answer is kept in a history (date, text version, who gave it); a change ne
 
 | Age | What happens |
 | --- | --- |
-| Under 14 | The guardian gives the consents. The account must first declare the guardian data; until then the consent switches are disabled. Not shown in the public members list, no vote |
-| 14 to 17 | The person gives their own consents. Guardian data is still required. No vote |
+| Under 14 | The guardian gives the consents. The account must first declare the guardian data; until then the consent switches are disabled. Not shown in the public members list; no voice or vote in the assembly |
+| 14 to 17 | The person gives their own consents. Guardian data is still required. Voice but no vote in the assembly |
 | 18 or more | The person gives their own consents. Guardian data can no longer be added |
 
 For now the person using the account of a child under 14 is taken to be the guardian; later, guardians use their own accounts and manage their children's.

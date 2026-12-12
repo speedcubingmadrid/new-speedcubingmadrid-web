@@ -99,16 +99,24 @@ public class ConsentPolicyTests
     // ---- profile completeness ----------------------------------------------------------------------------------------
 
     [Fact]
-    public void Profile_is_complete_with_birth_date_guardian_for_minors_and_data_processing_consent()
+    public void Profile_is_complete_with_birth_date_nif_for_adults_guardian_for_minors_and_data_processing()
     {
         var adult = Age("2000-01-01");
         var minor = Age("2012-11-19");
-        Assert.False(ConsentPolicy.ProfileComplete(null, false, true));
-        Assert.False(ConsentPolicy.ProfileComplete(adult, false, false));
-        Assert.True(ConsentPolicy.ProfileComplete(adult, false, true));
-        Assert.False(ConsentPolicy.ProfileComplete(minor, false, true));
-        Assert.False(ConsentPolicy.ProfileComplete(minor, true, false));
-        Assert.True(ConsentPolicy.ProfileComplete(minor, true, true));
+        Assert.False(ConsentPolicy.ProfileComplete(null, false, true, true));
+        Assert.False(ConsentPolicy.ProfileComplete(adult, false, false, true));
+        Assert.False(ConsentPolicy.ProfileComplete(adult, false, true, false));
+        Assert.True(ConsentPolicy.ProfileComplete(adult, false, true, true));
+        Assert.False(ConsentPolicy.ProfileComplete(minor, false, true, false));
+        Assert.False(ConsentPolicy.ProfileComplete(minor, true, false, false));
+        Assert.True(ConsentPolicy.ProfileComplete(minor, true, true, false));
+    }
+
+    [Fact]
+    public void Nif_is_required_from_18_only()
+    {
+        Assert.True(ConsentPolicy.NifRequired(Age("2000-01-01")));
+        Assert.False(ConsentPolicy.NifRequired(Age("2012-11-19")));
     }
 }
 

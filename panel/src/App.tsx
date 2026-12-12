@@ -12,6 +12,7 @@ import { HomePage } from './pages/HomePage';
 import { MembersPage } from './pages/MembersPage';
 import { PeoplePage } from './pages/PeoplePage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { LegalRecordsPage } from './pages/LegalRecordsPage';
 import { SystemPage } from './pages/SystemPage';
 
 /** Login screen: Google (Workspace account of the association) and, in local development only, the dev form. */
@@ -99,6 +100,7 @@ export function App() {
             <Route path="documentos-socios" element={<DocumentsPage />} />
             <Route path="exportar" element={<ExportPage />} />
             <Route path="privacidad" element={<PrivacyPage />} />
+            <Route path="registros-legales" element={<LegalRecordsPage />} />
             <Route path="sistema" element={<SystemPage />} />
           </>
         ) : null}

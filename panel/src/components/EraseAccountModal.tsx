@@ -29,12 +29,17 @@ export function EraseAccountModal({
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState(defaultReason);
   const username = target?.username ?? null;
-  const ready = confirmationMatches(typed, username) && reason.trim().length >= 3;
+  const ready =
+    confirmationMatches(typed, username) && reason.trim().length >= 3;
 
   const submit = () => {
     if (!target) return;
     erase.mutate(
-      { accountId: target.accountId, confirm: typed.trim(), reason: reason.trim() },
+      {
+        accountId: target.accountId,
+        confirm: typed.trim(),
+        reason: reason.trim(),
+      },
       {
         onSuccess: () => {
           notifications.show({ color: "green", message: "Cuenta borrada." });
@@ -47,12 +52,20 @@ export function EraseAccountModal({
   };
 
   return (
-    <Modal opened={target !== null} onClose={onClose} title="Borrar la cuenta" centered>
+    <Modal
+      opened={target !== null}
+      onClose={onClose}
+      title="Borrar la cuenta"
+      centered
+    >
       <Stack>
         <Alert color="red" title="No se puede deshacer">
-          Se anonimizan los datos de la cuenta, el perfil y los datos del tutor, se cierran sus sesiones y se
-          vacían los correos guardados. Los pagos se conservan sin nombre ni NIF del pagador, y el registro de
-          auditoría se mantiene. Si la persona sigue siendo socia, da de baja su cuota antes.
+          Se borra todo lo relacionado con la cuenta (perfil, datos del tutor,
+          pagos, consentimientos, periodos de socio y correos guardados), se
+          cierran sus sesiones y la cuenta queda anonimizada. Lo que la ley
+          obliga a conservar se guarda solo cifrado durante 6 años, y el
+          registro de auditoría se mantiene. Si la persona sigue siendo socia,
+          da de baja su cuota antes.
         </Alert>
         <TextInput
           label={`Escribe el usuario «${username ?? ""}» para confirmar`}
@@ -66,12 +79,23 @@ export function EraseAccountModal({
           maxLength={200}
           onChange={(e) => setReason(e.currentTarget.value)}
         />
-        {erase.isError ? <Alert color="red">{errorMessage(erase.error)}</Alert> : null}
+        {erase.isError ? (
+          <Alert color="red">{errorMessage(erase.error)}</Alert>
+        ) : null}
         <Group justify="flex-end">
-          <Button variant="default" onClick={onClose} disabled={erase.isPending}>
+          <Button
+            variant="default"
+            onClick={onClose}
+            disabled={erase.isPending}
+          >
             Cancelar
           </Button>
-          <Button color="red" onClick={submit} disabled={!ready} loading={erase.isPending}>
+          <Button
+            color="red"
+            onClick={submit}
+            disabled={!ready}
+            loading={erase.isPending}
+          >
             Borrar cuenta
           </Button>
         </Group>

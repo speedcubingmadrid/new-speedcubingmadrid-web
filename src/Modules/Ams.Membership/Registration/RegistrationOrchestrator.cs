@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Ams.Membership.Registration;
 
 /// <summary>The validated membership data to store for a freshly created account.</summary>
-internal sealed record RegistrationPlan(DateOnly BirthDate, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents);
+internal sealed record RegistrationPlan(DateOnly BirthDate, string? Nif, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents);
 
 /// <summary>Creates the account through Identity and, only when it was created, stores the membership data for it.</summary>
 internal sealed partial class RegistrationOrchestrator(
@@ -15,17 +15,20 @@ internal sealed partial class RegistrationOrchestrator(
     ILogger<RegistrationOrchestrator> logger)
 {
     /// <summary>Validates the membership part; adds codes to <paramref name="errors"/>. Null when anything is invalid.</summary>
-    public RegistrationPlan? Plan(string? birthDate, GuardianData? guardian, IReadOnlyList<ConsentAnswer>? consents, IDictionary<string, string[]> errors)
+    public RegistrationPlan? Plan(string? birthDate, string? nif, GuardianData? guardian, IReadOnlyList<ConsentAnswer>? consents, IDictionary<string, string[]> errors)
     {
         var date = RegistrationValidation.BirthDate(birthDate, time, errors);
         GuardianData? cleanGuardian = null;
+        string? cleanNif = null;
         if (date is { } d)
         {
-            cleanGuardian = RegistrationValidation.Guardian(AgeRules.Describe(d, time), guardian, errors);
+            var age = AgeRules.Describe(d, time);
+            cleanNif = RegistrationValidation.Nif(age, nif, errors);
+            cleanGuardian = RegistrationValidation.Guardian(age, guardian, errors);
         }
 
         var cleanConsents = RegistrationValidation.Consents(consents, errors);
-        return errors.Count > 0 || date is null || cleanConsents is null ? null : new RegistrationPlan(date.Value, cleanGuardian, cleanConsents);
+        return errors.Count > 0 || date is null || cleanConsents is null ? null : new RegistrationPlan(date.Value, cleanNif, cleanGuardian, cleanConsents);
     }
 
     /// <summary>
@@ -47,6 +50,16 @@ internal sealed partial class RegistrationOrchestrator(
             {
                 LogStepFailed(accountId, "birth_date", birth.ToString());
                 return;
+            }
+
+            if (plan.Nif is not null)
+            {
+                var nifSaved = await membership.SetNifAsync(accountId, plan.Nif, cancellationToken);
+                if (!nifSaved.Succeeded)
+                {
+                    LogStepFailed(accountId, "nif", string.Join(',', nifSaved.Errors?.Keys ?? []));
+                    return;
+                }
             }
 
             if (plan.Guardian is not null)

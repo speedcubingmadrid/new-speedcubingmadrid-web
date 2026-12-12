@@ -35,6 +35,10 @@ internal static class AuthEndpoints
         // "Close all sessions" link of the alert e-mails. The web page behind the link only shows a button (GET changes nothing); this POST does the work.
         auth.MapPost("/close-sessions", CloseSessions).AddEndpointFilter<ValidationFilter<TokenBody>>();
         auth.MapPost("/confirm-email", ConfirmEmail).AddEndpointFilter<ValidationFilter<TokenBody>>();
+
+        // Deactivation for inactivity: the e-mail link reactivates; from the login page a new link is asked with the password.
+        auth.MapPost("/reactivate", Reactivate).AddEndpointFilter<ValidationFilter<TokenBody>>();
+        auth.MapPost("/reactivation/resend", ResendReactivation).RequireRateLimiting(AuthConstants.PolicyForgot);
         auth.MapPost("/forgot-password", ForgotPassword).AddEndpointFilter<ValidationFilter<ForgotPasswordBody>>()
             .RequireRateLimiting(AuthConstants.PolicyForgot);
         auth.MapPost("/reset-password", ResetPassword).AddEndpointFilter<ValidationFilter<ResetPasswordBody>>();
@@ -176,7 +180,13 @@ internal static class AuthEndpoints
         }
 
         failures.Reset(key);
-        if (credential!.TwoFactorEnabled)
+        if (await IsDeactivatedAsync(db, credential!.AccountId, ct))
+        {
+            // Only after the right password, so it reveals nothing about other people's accounts.
+            return AccountInactive();
+        }
+
+        if (credential.TwoFactorEnabled)
         {
             // Second step. The failed-access counter is deliberately NOT cleared here: otherwise someone who knows the password
             // could guess codes forever (each correct password would reset the lockout). The code step clears it.
@@ -323,6 +333,90 @@ internal static class AuthEndpoints
         var closeToken = await tokens.IssueCloseSessionsAsync(changing.AccountId, ct);
         mailer.Enqueue(IdentityEmails.EmailChanged(oldEmail, name, links.Reset, links.CloseSessions(closeToken), changing.AccountId));
         return TypedResults.Ok(new StatusResponse("email_changed"));
+    }
+
+    private static IResult AccountInactive() =>
+        Problem(403, "account_inactive", "Tu cuenta está desactivada por inactividad. Revisa tu correo: te enviamos un enlace para reactivarla.");
+
+    private static Task<bool> IsDeactivatedAsync(IdentityDbContext db, Guid accountId, CancellationToken ct) =>
+        db.Accounts.AnyAsync(a => a.Id == accountId && a.DeactivatedAt != null, ct);
+
+    private static async Task<IResult> Reactivate(TokenBody body, EmailTokenService tokens, AccountDeactivationService deactivation, CancellationToken ct)
+    {
+        var token = await tokens.ConsumeAsync(body.Token, EmailTokenPurpose.ReactivateAccount, ct);
+        return token is not null && await deactivation.ReactivateAsync(token.AccountId, ct)
+            ? TypedResults.Ok(new StatusResponse("account_reactivated"))
+            : InvalidToken();
+    }
+
+    /// <summary>
+    /// "Reenviar el correo de activación" on the login page: the same e-mail + password check as the login (same failure counting,
+    /// ALTCHA and lockout), then a new reactivation link when the account is deactivated.
+    /// </summary>
+    private static async Task<IResult> ResendReactivation(
+        LoginBody body,
+        HttpContext http,
+        CredentialService credentials,
+        LoginFailureTracker failures,
+        IAltchaService altcha,
+        AccountDeactivationService deactivation,
+        IdentityDbContext db,
+        IAuditLog audit,
+        CancellationToken ct)
+    {
+        var email = IdentityRules.NormalizeEmail(body?.Email);
+        if (body is null || email.Length == 0 || string.IsNullOrEmpty(body.Password))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["credentials_required"] });
+        }
+
+        var key = LoginFailureTracker.Key(http.Connection.RemoteIpAddress?.ToString(), email);
+        if (failures.RequiresAltcha(key) && !altcha.Verify(body.Altcha))
+        {
+            return Problem(401, "altcha_required", "Completa la comprobación anti-spam para continuar.");
+        }
+
+        var credential = email.Length <= IdentityRules.EmailMaxLength && body.Password.Length <= IdentityRules.PasswordMaxLength
+            ? await credentials.FindByEmailAsync(email)
+            : null;
+        var success = false;
+        if (credential is null)
+        {
+            credentials.BurnPasswordCheck(body.Password);
+        }
+        else
+        {
+            var passwordOk = await credentials.CheckPasswordAsync(credential, body.Password);
+            var lockedOut = await credentials.IsLockedOutAsync(credential);
+            success = passwordOk && !lockedOut;
+            if (!passwordOk && !lockedOut)
+            {
+                await credentials.RegisterFailureAsync(credential);
+            }
+        }
+
+        if (!success)
+        {
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, "account", credential?.AccountId.ToString(), null, ct);
+            var count = failures.RecordFailure(key);
+            return TypedResults.Problem(
+                title: "Correo o contraseña incorrectos.",
+                statusCode: 401,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["code"] = "invalid_credentials",
+                    ["altchaRequired"] = count >= LoginFailureTracker.AltchaThreshold,
+                });
+        }
+
+        failures.Reset(key);
+        if (!await IsDeactivatedAsync(db, credential!.AccountId, ct))
+        {
+            return Problem(409, "not_inactive", "Tu cuenta ya está activa: puedes iniciar sesión.");
+        }
+
+        await deactivation.SendReactivationAsync(credential.AccountId, ct);
+        return TypedResults.Json(new StatusResponse("reactivation_sent"), statusCode: StatusCodes.Status202Accepted);
     }
 
     private static IResult InvalidToken() =>

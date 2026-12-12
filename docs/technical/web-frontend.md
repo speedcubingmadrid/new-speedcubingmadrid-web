@@ -268,3 +268,7 @@ node scripts/partner-logos.mjs "../initial-docs/asociaciones"   # optional 2nd a
 ```
 
 Still open (U-07): final vector logo (SVG), confirmation of the measured colours, sponsor logos. The logo blue is no longer the UI primary (see Design system); it stays as `--color-brand` / `--cube-blue`.
+
+## Cookie notice
+
+`components/CookieNotice.astro` (in `Base.astro`) renders a `hidden` fixed bar; `lib/client/cookie-notice.ts` shows it unless `localStorage["ams-cookie-notice"] === "1"` and stores that value on "Entendido". Storage errors (private mode, blocked site data) only mean the notice shows again. No inline script (CSP): the script is bundled by Astro. The e2e config starts every test with the key set; `01-public-site` checks the notice with an empty storage state.

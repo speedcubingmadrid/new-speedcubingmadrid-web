@@ -105,9 +105,10 @@ See [data-protection](data-protection.md). Defaults follow D-055.
 | `Privacy:Retention:ExMembers:Enabled` | `true` | Anonymise ex-members N years after their last period ended (confirmed by the board). |
 | `Privacy:Retention:ExMembers:Years` / `MaxPerRun` | `5` / `100` | Years after the last period / accounts per daily run. |
 | `Privacy:Retention:ExMembers:DryRun` | `true` | Only log how many would be anonymised. On by default (irreversible action, D-055); set `false` after reviewing a dry run. |
-| `Privacy:Retention:InactiveAccounts:Enabled` | `false` | Warn and then erase non-member accounts with no activity (**to confirm** with the board). |
-| `Privacy:Retention:InactiveAccounts:Years` / `GraceDays` / `MaxPerRun` / `DryRun` | `2` / `30` / `100` / `false` | Inactivity, days between the warning mail and the erasure, cap per run, count only. |
-| `Privacy:Retention:EmailLog:Enabled` | `false` | Blank addresses/subject/model of `email_log` rows older than `Days` (**to confirm**). |
+| `Privacy:Retention:InactiveAccounts:Enabled` | `true` | Warn and then erase non-member accounts with no activity (confirmed by the board 2026-12-12). |
+| `Privacy:Retention:InactiveAccounts:Years` / `GraceDays` / `MaxPerRun` / `DryRun` | `2` / `30` / `100` / `true` | Inactivity, days between the warning mail and the erasure, cap per run, count only (on by default: set `false` after reviewing the first counts). |
+| `Privacy:Retention:InactiveAccounts:DeactivateAfterYears` / `DeactivateGraceDays` | `1` / `30` | Non-member accounts this long without signing in get the deactivation notice; deactivated after the grace days (same `Enabled`, `DryRun` and `MaxPerRun`). |
+| `Privacy:Retention:EmailLog:Enabled` | `true` | Blank addresses/subject/model of `email_log` rows older than `Days` (confirmed by the board 2026-12-12). |
 | `Privacy:Retention:EmailLog:Days` / `BatchSize` / `DryRun` | `90` / `500` / `false` | Age, rows per daily run, count only. |
 
 ## Identity

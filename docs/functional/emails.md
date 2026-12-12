@@ -17,6 +17,8 @@ Replying to one of them reaches the board (notificaciones-web@), except the cont
 | Solicitud de cambio de correo en AMS | The requested new address already belongs to another account | The would-be new address |
 | Solicitud de cambio de correo en tu cuenta de AMS | A change of login address was requested | The **old** address |
 | El correo de acceso de tu cuenta de AMS ha cambiado | The change was confirmed | The old address |
+| Tu cuenta de AMS se ha desactivado por inactividad | The account was deactivated after a year without signing in and 30 days after the notice, or the person asked a new link from the login page; carries the reactivation link (7 days, single use) | The account's login address |
+| Tu cuenta de la AMS se desactivará por inactividad | A non-member account has not signed in for a year: sign in before the date (30 days) to keep it active | The account's login address |
 | Verificación en dos pasos desactivada en tu cuenta de AMS | The board reset the two-step verification of the account at the member request (says what happened, that all sessions were closed, a "si no lo has pedido tú, escribe a contacto@speedcubingmadrid.org" line and the "Cerrar todas las sesiones de mi cuenta" link) | The address of the account |
 
 Links in these mails (confirm, reset) expire after 1 hour and work once. The page that asks for a reset never reveals whether the address has an account.

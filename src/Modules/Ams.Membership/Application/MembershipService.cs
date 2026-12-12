@@ -18,6 +18,8 @@ internal sealed class MembershipService(
     PublicList.PublicMembersCache publicList,
     TimeProvider time) : IMembershipApi
 {
+    private static readonly string[] NifField = ["nif"];
+
     public async Task<MemberProfile?> GetProfileAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.AccountId == accountId, cancellationToken);
@@ -35,7 +37,7 @@ internal sealed class MembershipService(
             age?.BirthDate,
             age?.IsMinor ?? false,
             age?.IsUnder14 ?? false,
-            ConsentPolicy.ProfileComplete(age, hasGuardian, dataProcessing),
+            ConsentPolicy.ProfileComplete(age, hasGuardian, dataProcessing, member?.Nif is not null),
             guardian,
             ConsentPolicy.GuardianDecisionPending(age, hasGuardian, member?.GuardianKeptAt is not null));
     }
@@ -48,6 +50,17 @@ internal sealed class MembershipService(
         if (errors.Count > 0)
         {
             return new MembershipResult(MembershipOutcome.Invalid, errors);
+        }
+
+        // Adults must keep a NIF: checked with the age the account will have after this call (a new birth date counts).
+        var currentAge = await identity.GetAgeAsync(accountId, cancellationToken);
+        // An out-of-range new date is left to SetBirthDateAsync, which reports it.
+        var effectiveAge = currentAge ?? (birthDate is { } newDate && newDate >= new DateOnly(1900, 1, 1) && newDate <= Registration.RegistrationValidation.MadridToday(time)
+            ? AgeRules.Describe(newDate, time)
+            : null);
+        if (cleanNif is null && effectiveAge is not null && ConsentPolicy.NifRequired(effectiveAge))
+        {
+            return MembershipResult.Invalid("nif", "nif_required");
         }
 
         var changed = new List<string>();
@@ -90,6 +103,28 @@ internal sealed class MembershipService(
             await audit.RecordAsync("member.profile_updated", "member", accountId.ToString(), new { fields = changed }, cancellationToken);
         }
 
+        return MembershipResult.Ok;
+    }
+
+    public async Task<MembershipResult> SetNifAsync(Guid accountId, string nif, CancellationToken cancellationToken = default)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var clean = ProfileValidation.Nif(nif, "nif", "nif_required", "nif_invalid", errors, required: true);
+        if (clean is null)
+        {
+            return new MembershipResult(MembershipOutcome.Invalid, errors);
+        }
+
+        var member = await GetOrCreateMemberAsync(accountId, cancellationToken);
+        if (member.Nif == clean)
+        {
+            return MembershipResult.Ok;
+        }
+
+        member.Nif = clean;
+        member.UpdatedAt = time.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync("member.profile_updated", "member", accountId.ToString(), new { fields = NifField }, cancellationToken);
         return MembershipResult.Ok;
     }
 
