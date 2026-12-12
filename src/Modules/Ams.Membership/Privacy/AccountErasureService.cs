@@ -17,7 +17,7 @@ internal static class ErasureSources
 }
 
 /// <summary>What an erasure changed (counts only).</summary>
-internal sealed record ErasureReport(IdentityErasureOutcome Identity, int PaymentsDetached, int MailRowsBlanked, bool MemberRowDeleted, int StripeEventsBlanked);
+internal sealed record ErasureReport(IdentityErasureOutcome Identity, int PaymentsDetached, int MailRowsBlanked, bool MemberRowDeleted, int StripeEventsBlanked, int BouncesDeleted);
 
 /// <summary>
 /// Right to erasure (art. 17 GDPR) across modules. Order matters: every Membership/Messaging step is idempotent and Identity runs
@@ -38,7 +38,13 @@ internal sealed partial class AccountErasureService(
     public async Task<ErasureReport> EraseAsync(Guid accountId, string source, string? reason, CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        var customerId = await db.Members.AsNoTracking().Where(m => m.AccountId == accountId).Select(m => m.StripeCustomerId).FirstOrDefaultAsync(ct);
+        var memberKeys = await db.Members.AsNoTracking().Where(m => m.AccountId == accountId).Select(m => new { m.StripeCustomerId, m.GuardianEmail }).FirstOrDefaultAsync(ct);
+        var customerId = memberKeys?.StripeCustomerId;
+
+        // Bounce records are keyed by address only: collect every address of the person before any of them is removed.
+        var identityData = await identity.ExportAsync(accountId, ct);
+        string?[] addresses = [identityData?.Login?.LoginEmail, identityData?.Account.ContactEmail, memberKeys?.GuardianEmail];
+        var bounces = await messaging.ForgetBouncesAsync(accountId, [.. addresses.OfType<string>()], ct);
 
         var payments = await db.Payments
             .Where(p => (p.AccountId == accountId || p.PaidByAccountId == accountId) && (p.PayerName != null || p.PayerNif != null || p.ReceiptUrl != null))
@@ -83,14 +89,14 @@ internal sealed partial class AccountErasureService(
             await db.SaveChangesAsync(ct);
         }
 
-        var report = new ErasureReport(outcome, payments, mails, memberRow, events);
+        var report = new ErasureReport(outcome, payments, mails, memberRow, events, bounces);
         if (outcome == IdentityErasureOutcome.Erased)
         {
             await audit.RecordAsync(
                 "account.erased",
                 "account",
                 account,
-                new { source, reason, paymentsDetached = payments, mailRowsBlanked = mails, memberRowDeleted = memberRow, stripeEventsBlanked = events },
+                new { source, reason, paymentsDetached = payments, mailRowsBlanked = mails, memberRowDeleted = memberRow, stripeEventsBlanked = events, bouncesDeleted = bounces },
                 ct);
             LogErased(source, payments, mails);
         }

@@ -14,4 +14,11 @@ public interface IMessagingApi
     /// closed as <c>skipped</c> so they are never sent. Idempotent. Returns how many rows changed.
     /// </summary>
     Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Erasure: deletes the bounce records (<c>messaging.email_bounces</c>) of <paramref name="addresses"/> and of every address
+    /// still readable in the account's e-mail log. Call it before <see cref="ScrubAccountAsync"/>, which blanks those addresses.
+    /// Case-insensitive. Idempotent. Returns how many rows were deleted.
+    /// </summary>
+    Task<int> ForgetBouncesAsync(Guid accountId, IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default);
 }

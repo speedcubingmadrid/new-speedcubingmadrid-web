@@ -146,6 +146,49 @@ public sealed class ErasureTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Erasure_deletes_the_bounce_records_of_every_address_of_the_person()
+    {
+        var s = await SeedAsync();
+        using var member = s.Client;
+        using var second = s.SecondSession;
+        var guardian = $"tutor-{s.Tag}@example.test";
+        var logged = $"antigua-{s.Tag}@example.test";
+        var stranger = $"otra-{s.Tag}@example.test";
+        await Host.SetMemberAsync(s.Id, m => m.GuardianEmail = guardian);
+        await Host.AddMailLogAsync(s.Id, "sent", DateTimeOffset.UtcNow.AddDays(-3), logged);
+        var gmailId = "bounce-" + s.Tag;
+        await Host.WithScoped(async sp =>
+        {
+            var db = sp.GetRequiredService<Ams.Messaging.Infrastructure.MessagingDbContext>();
+            foreach (var address in new[] { s.Email.ToLowerInvariant(), guardian, logged, stranger })
+            {
+                db.EmailBounces.Add(new Ams.Messaging.Domain.EmailBounce
+                {
+                    Id = Guid.CreateVersion7(),
+                    GmailMessageId = gmailId,
+                    Recipient = address,
+                    Status = "5.1.1",
+                    Permanent = true,
+                    BouncedAt = DateTimeOffset.UtcNow,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                });
+            }
+
+            return await db.SaveChangesAsync();
+        });
+
+        var report = await Host.WithScoped(sp => sp.GetRequiredService<AccountErasureService>().EraseAsync(s.Id, ErasureSources.Admin, "prueba", CancellationToken.None));
+
+        Assert.Equal(3, report.BouncesDeleted);
+        var left = await Host.WithScoped(sp => sp.GetRequiredService<Ams.Messaging.Infrastructure.MessagingDbContext>()
+            .EmailBounces.AsNoTracking().Where(b => b.GmailMessageId == gmailId).Select(b => b.Recipient).ToListAsync());
+        Assert.Equal([stranger], left);
+        var audit = await Host.LastAuditDataAsync("account.erased", s.Id.ToString());
+        Assert.NotNull(audit);
+        Assert.Contains("\"bouncesDeleted\":3", audit.Replace(" ", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Running_the_erasure_again_is_harmless()
     {
         var s = await SeedAsync();

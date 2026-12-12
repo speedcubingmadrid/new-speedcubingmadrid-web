@@ -116,7 +116,7 @@ Rendering (`EmailRenderer`):
 | `status`, `permanent` | DSN status (`5.1.1` no such user); `permanent` = 5.x.x or no status. |
 | `bounced_at`, `created_at` | Date of the notice; when it was read. Rows older than 365 days are deleted by the job. |
 
-`BounceParser` reads RFC 3464 reports (`message/delivery-status`: `Action: failed` groups only; `delayed` is ignored) and falls back to Gmail's `X-Failed-Recipients` header. Nothing uses the list yet: the panel screen "direcciones que rebotan" and skipping bouncing addresses come later. Known gap: an account erasure does not remove that address from `email_bounces` (it is not linked to an account); rows expire after 365 days.
+`BounceParser` reads RFC 3464 reports (`message/delivery-status`: `Action: failed` groups only; `delayed` is ignored) and falls back to Gmail's `X-Failed-Recipients` header. Nothing uses the list yet: the panel screen "direcciones que rebotan" and skipping bouncing addresses come later. An account erasure deletes the rows of the person's addresses (`IMessagingApi.ForgetBouncesAsync`: login and contact e-mail, guardian e-mail and the addresses still in the account's e-mail log, compared case-insensitively after decryption); other rows expire after 365 days. A guardian e-mail shared by siblings loses its bounce record when one of them is erased: accepted, it is only a delivery hint.
 
 ## Configuration
 
