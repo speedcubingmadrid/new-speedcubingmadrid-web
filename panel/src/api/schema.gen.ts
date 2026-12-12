@@ -4217,11 +4217,12 @@ export interface components {
         };
         EraseAccountResponse: {
             erased: boolean;
+            legalRecordKept: boolean;
             /** Format: int32 */
-            mailRowsBlanked: number;
+            mailRowsDeleted: number;
             memberRowDeleted: boolean;
             /** Format: int32 */
-            paymentsDetached: number;
+            paymentsDeleted: number;
         };
         ExportBody: {
             columns?: null | string[];

@@ -78,10 +78,9 @@ public sealed class RetentionJobTests(ApiFixture fixture)
         Assert.False(await IsErasedAsync(host, subscribedId));
         Assert.False(await IsErasedAsync(host, boardId));
 
-        var payment = await host.WithMembership(db => db.Payments.AsNoTracking().SingleAsync(p => p.AccountId == old));
-        Assert.Null(payment.PayerName);
-        Assert.Null(payment.PayerNif);
-        Assert.Equal(20m, payment.AmountGross);
+        // Everything of the account is deleted (board decision 2026-12-12); the payment is kept only in the encrypted legal
+        // record, which lives until 6 years after the last fact (the period ended 6 years ago, so it would already be due: none).
+        Assert.False(await host.WithMembership(db => db.Payments.AnyAsync(p => p.AccountId == old)));
         Assert.Contains("\"source\": \"retention_ex_member\"", await host.LastAuditDataAsync("account.erased", old.ToString()), StringComparison.Ordinal);
 
         // Second run: nothing more happens to the same accounts, no second audit row.

@@ -601,23 +601,27 @@
           "erased": {
             "type": "boolean"
           },
-          "mailRowsBlanked": {
+          "legalRecordKept": {
+            "type": "boolean"
+          },
+          "mailRowsDeleted": {
             "format": "int32",
             "type": "integer"
           },
           "memberRowDeleted": {
             "type": "boolean"
           },
-          "paymentsDetached": {
+          "paymentsDeleted": {
             "format": "int32",
             "type": "integer"
           }
         },
         "required": [
           "erased",
-          "paymentsDetached",
-          "mailRowsBlanked",
-          "memberRowDeleted"
+          "paymentsDeleted",
+          "mailRowsDeleted",
+          "memberRowDeleted",
+          "legalRecordKept"
         ],
         "type": "object"
       },

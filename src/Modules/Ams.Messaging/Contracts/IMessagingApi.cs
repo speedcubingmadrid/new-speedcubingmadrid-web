@@ -10,14 +10,14 @@ public interface IMessagingApi
     Task<IReadOnlyList<MailHistoryEntry>> GetAccountMailHistoryAsync(Guid accountId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Erasure: blanks recipients, subject, reply-to and model of every log row of the account. Mails still <c>queued</c> are
-    /// closed as <c>skipped</c> so they are never sent. Idempotent. Returns how many rows changed.
+    /// Erasure: deletes every e-mail log row of the account (mails still <c>queued</c> are never sent: the send job ignores a
+    /// missing row). Idempotent. Returns how many rows were deleted.
     /// </summary>
     Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Erasure: deletes the bounce records (<c>messaging.email_bounces</c>) of <paramref name="addresses"/> and of every address
-    /// still readable in the account's e-mail log. Call it before <see cref="ScrubAccountAsync"/>, which blanks those addresses.
+    /// still readable in the account's e-mail log. Call it before <see cref="ScrubAccountAsync"/>, which deletes those log rows.
     /// Case-insensitive. Idempotent. Returns how many rows were deleted.
     /// </summary>
     Task<int> ForgetBouncesAsync(Guid accountId, IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default);

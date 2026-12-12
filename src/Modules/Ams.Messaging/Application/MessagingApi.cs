@@ -22,23 +22,8 @@ internal sealed partial class MessagingApi(
             .Select(e => new MailHistoryEntry(e.Template, e.Category, e.Status, e.CreatedAt, e.SentAt))
             .ToListAsync(cancellationToken);
 
-    public async Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default)
-    {
-        var now = time.GetUtcNow();
-        var rows = await db.EmailLog.Where(e => e.AccountId == accountId && e.ScrubbedAt == null).ToListAsync(cancellationToken);
-        foreach (var row in rows)
-        {
-            Blank(row, now);
-            if (row.Status == EmailStatus.Queued)
-            {
-                row.Status = EmailStatus.Skipped;
-            }
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        db.ChangeTracker.Clear();
-        return rows.Count;
-    }
+    public Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default) =>
+        db.EmailLog.Where(e => e.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
 
     public async Task<int> ForgetBouncesAsync(Guid accountId, IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default)
     {

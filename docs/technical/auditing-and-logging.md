@@ -25,7 +25,11 @@ Passwords, tokens, NIF/NIE, birth dates, guardian data, phone numbers and TOTP s
 - `IAuditLog.RecordAsync(action, entity, entityId, data)` (abstraction in `Ams.SharedKernel.Auditing`, EF implementation in `Ams.Audit`). The actor (`actor_id`), the account acted on behalf of (`acting_as_id`), IP and user agent are filled automatically from `ICurrentUser`; outside an HTTP request (background jobs) they are empty.
 - Action names are stable dotted strings (`member.updated`, `payment.refunded`). `data` is a small JSON object with **non-sensitive** context (ids, field names, not values).
 - The write happens in its own `SaveChanges` on the audit schema, not in the caller's transaction: an audit entry may exist for an operation that later fails, but a committed operation cannot silently lack its entry if the caller records after committing.
-- Append-only is enforced by database triggers: `UPDATE`, `DELETE` and `TRUNCATE` raise `integrity_constraint_violation` (SQLSTATE 23000). An integration test covers it.
+- Append-only is enforced by database triggers: `UPDATE`, `DELETE` and `TRUNCATE` raise `integrity_constraint_violation` (SQLSTATE 23000). The only exception is the daily `audit-retention` job: in a transaction with `SET LOCAL ams.audit_purge = 'on'` it may delete rows **older than 6 years** (board decision 2026-12-12). Integration tests cover both.
+
+### Legal records
+
+`ILegalRecordStore.StoreAsync(entity, entityId, kind, record, keepUntil)` (abstraction in `Ams.SharedKernel.Auditing`, table `audit.legal_records`): an encrypted JSON snapshot of what the law requires to keep after an account erasure. Unlike audit `data`, it may hold sensitive values because the whole payload is encrypted (purpose `Ams.Audit.legal_records.payload`). `audit-retention` deletes it after `keep_until`. Reading it (panel lookup, export for an auditor) is a later task (B12).
 
 ### Sensitive access log
 

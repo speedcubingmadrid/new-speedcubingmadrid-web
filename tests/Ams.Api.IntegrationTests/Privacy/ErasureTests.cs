@@ -54,7 +54,7 @@ public sealed class ErasureTests(ApiFixture fixture)
     private static object Confirm(string username, string reason = "Solicitud de la persona") => new { confirm = username, reason };
 
     [Fact]
-    public async Task Erasure_anonymises_identity_keeps_fiscal_data_detached_and_logs_it()
+    public async Task Erasure_deletes_everything_but_an_encrypted_legal_record_and_the_audit_log()
     {
         var s = await SeedAsync();
         using var member = s.Client;
@@ -73,7 +73,8 @@ public sealed class ErasureTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ApiClient.JsonAsync(response);
         Assert.True(body.GetProperty("erased").GetBoolean());
-        Assert.Equal(1, body.GetProperty("paymentsDetached").GetInt32());
+        Assert.Equal(1, body.GetProperty("paymentsDeleted").GetInt32());
+        Assert.True(body.GetProperty("legalRecordKept").GetBoolean());
 
         // Identity: anonymised, credentials and sessions gone, both open sessions stop working at once.
         Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/me")).StatusCode);
@@ -96,34 +97,28 @@ public sealed class ErasureTests(ApiFixture fixture)
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.LoginAsync(s.Email, AuthHost.Password)).StatusCode);
         }
 
-        // Membership: profile and guardian data gone; payment kept with amounts, ids and receipt number but no personal field.
+        // Membership: everything of the account is gone (board decision 2026-12-12).
         Assert.False(await Host.WithMembership(db => db.Members.AnyAsync(m => m.AccountId == s.Id)));
-        var payment = await Host.WithMembership(db => db.Payments.AsNoTracking().SingleAsync(p => p.AccountId == s.Id));
-        Assert.Null(payment.PayerName);
-        Assert.Null(payment.PayerNif);
-        Assert.Null(payment.ReceiptUrl);
-        Assert.Equal(20m, payment.AmountGross);
-        Assert.Equal(0.55m, payment.StripeFee);
-        Assert.NotNull(payment.ReceiptNumber);
-        Assert.NotNull(payment.StripeInvoiceId);
-        var consents = await Host.WithMembership(db => db.Consents.AsNoTracking().Where(c => c.AccountId == s.Id).ToListAsync());
-        Assert.NotEmpty(consents);
-        Assert.All(consents, c => Assert.Null(c.IpHash));
-        var period = await Host.WithMembership(db => db.Periods.AsNoTracking().SingleAsync(p => p.AccountId == s.Id));
-        Assert.Null(period.EndReason);
-        var request = await Host.WithMembership(db => db.DeletionRequests.AsNoTracking().SingleAsync(r => r.AccountId == s.Id));
-        Assert.Equal(DeletionRequestValues.OutcomeErased, request.Outcome);
-        Assert.Null(request.Reason);
+        Assert.False(await Host.WithMembership(db => db.Payments.AnyAsync(p => p.AccountId == s.Id)));
+        Assert.False(await Host.WithMembership(db => db.Consents.AnyAsync(c => c.AccountId == s.Id)));
+        Assert.False(await Host.WithMembership(db => db.Periods.AnyAsync(p => p.AccountId == s.Id)));
+        Assert.False(await Host.WithMembership(db => db.DeletionRequests.AnyAsync(r => r.AccountId == s.Id)));
 
-        // Messaging: addresses blanked, the queued mail is never sent.
-        var queued = await Host.MailLogAsync(s.QueuedMail);
-        Assert.Equal("skipped", queued.Status);
-        Assert.Equal("[]", queued.Recipients);
-        var sent = await Host.MailLogAsync(s.SentMail);
-        Assert.Equal("sent", sent.Status);
-        Assert.Equal("[]", sent.Recipients);
-        Assert.Equal(string.Empty, sent.Subject);
-        Assert.NotNull(sent.ScrubbedAt);
+        // Messaging: the log rows are gone, so the queued mail is never sent.
+        Assert.False(await Host.WithScoped(sp => sp.GetRequiredService<Ams.Messaging.Infrastructure.MessagingDbContext>()
+            .EmailLog.AnyAsync(e => e.AccountId == s.Id)));
+
+        // What the law requires is kept only as an encrypted legal record, for 6 years after the last fact.
+        var legal = await Host.WithScoped(sp => sp.GetRequiredService<Ams.Audit.Infrastructure.AuditDbContext>()
+            .LegalRecords.AsNoTracking().SingleAsync(r => r.EntityId == s.Id.ToString()));
+        Assert.Equal(AccountErasureService.LegalRecordKind, legal.Kind);
+        Assert.Contains("Pagador " + s.Tag, legal.Payload, StringComparison.Ordinal);
+        Assert.Contains("87654321X", legal.Payload, StringComparison.Ordinal);
+        Assert.Contains("data_processing", legal.Payload, StringComparison.Ordinal);
+        Assert.True(legal.KeepUntil > DateTimeOffset.UtcNow.AddYears(5));
+        var raw = await Host.WithScoped(sp => sp.GetRequiredService<Ams.Audit.Infrastructure.AuditDbContext>().Database
+            .SqlQuery<string>($"SELECT payload AS \"Value\" FROM audit.legal_records WHERE entity_id = {s.Id.ToString()}").SingleAsync());
+        Assert.DoesNotContain(s.Tag, raw, StringComparison.Ordinal);
 
         // Raw Stripe webhook bodies of this customer are blanked, other people's are not.
         var payloads = await Host.WithMembership(db => db.Database
@@ -136,6 +131,9 @@ public sealed class ErasureTests(ApiFixture fixture)
         Assert.True(actions.Count > auditBefore);
         Assert.Contains("account.erased", actions);
         Assert.Contains("consent.changed", actions);
+        var resolved = await Host.WithScoped(sp => sp.GetRequiredService<Ams.Audit.Infrastructure.AuditDbContext>()
+            .AuditLog.AsNoTracking().Where(a => a.Action == "deletion_request.resolved").Select(a => a.Data).ToListAsync());
+        Assert.Contains(resolved, d => d != null && d.Contains(s.Id.ToString(), StringComparison.Ordinal));
         var data = await Host.LastAuditDataAsync("account.erased", s.Id.ToString());
         Assert.Contains("Solicitud de la persona", data, StringComparison.Ordinal);
         Assert.DoesNotContain(s.Email, data, StringComparison.Ordinal);
@@ -200,7 +198,7 @@ public sealed class ErasureTests(ApiFixture fixture)
 
         Assert.Equal(IdentityErasureOutcome.Erased, first.Identity);
         Assert.Equal(IdentityErasureOutcome.AlreadyErased, again.Identity);
-        Assert.Equal(0, again.PaymentsDetached);
+        Assert.Equal(0, again.PaymentsDeleted);
         Assert.Equal(1, (await Host.AuditActionsAsync(s.Id.ToString())).Count(a => a == "account.erased"));
     }
 

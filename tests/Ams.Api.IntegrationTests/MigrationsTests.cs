@@ -52,6 +52,7 @@ public class MigrationsTests(ApiFixture fixture)
     {
         Assert.True(await TableExists("audit", "__ef_migrations_history"));
         Assert.True(await TableExists("audit", "audit_log"));
+        Assert.True(await TableExists("audit", "legal_records"));
     }
 
     [Fact]

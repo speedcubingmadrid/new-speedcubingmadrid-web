@@ -20,6 +20,8 @@ public static class AuditModule
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<Contracts.IAuditApi, AuditReader>();
         services.AddScoped<ISensitiveAccessLog, SensitiveAccessLog>();
+        services.AddScoped<ILegalRecordStore, LegalRecordStore>();
+        services.AddScoped<Contracts.IAuditRetentionJob, AuditRetentionService>();
         services.AddOptions<SecurityAlertOptions>()
             .Bind(configuration.GetSection(SecurityAlertOptions.SectionName))
             .PostConfigure(o =>
