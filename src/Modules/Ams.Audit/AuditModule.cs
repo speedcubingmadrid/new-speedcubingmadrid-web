@@ -21,6 +21,7 @@ public static class AuditModule
         services.AddScoped<Contracts.IAuditApi, AuditReader>();
         services.AddScoped<ISensitiveAccessLog, SensitiveAccessLog>();
         services.AddScoped<ILegalRecordStore, LegalRecordStore>();
+        services.AddScoped<LegalRecordService>();
         services.AddScoped<Contracts.IAuditRetentionJob, AuditRetentionService>();
         services.AddOptions<SecurityAlertOptions>()
             .Bind(configuration.GetSection(SecurityAlertOptions.SectionName))
@@ -40,6 +41,7 @@ public static class AuditModule
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        return AuditEndpoints.Map(endpoints);
+        AuditEndpoints.Map(endpoints);
+        return LegalRecordEndpoints.Map(endpoints);
     }
 }

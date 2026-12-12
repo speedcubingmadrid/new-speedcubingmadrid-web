@@ -29,7 +29,9 @@ Passwords, tokens, NIF/NIE, birth dates, guardian data, phone numbers and TOTP s
 
 ### Legal records
 
-`ILegalRecordStore.StoreAsync(entity, entityId, kind, record, keepUntil)` (abstraction in `Ams.SharedKernel.Auditing`, table `audit.legal_records`): an encrypted JSON snapshot of what the law requires to keep after an account erasure. Unlike audit `data`, it may hold sensitive values because the whole payload is encrypted (purpose `Ams.Audit.legal_records.payload`). `audit-retention` deletes it after `keep_until`. Reading it (panel lookup, export for an auditor) is a later task (B12).
+`ILegalRecordStore.StoreAsync(entity, entityId, kind, record, keepUntil)` (abstraction in `Ams.SharedKernel.Auditing`, table `audit.legal_records`): an encrypted JSON snapshot of what the law requires to keep after an account erasure. Unlike audit `data`, it may hold sensitive values because the whole payload is encrypted (purpose `Ams.Audit.legal_records.payload`). `audit-retention` deletes it after `keep_until`.
+
+Reading (B12, board, `LegalRecordEndpoints`, never cached): `GET /api/admin/legal-records` lists the records still kept **without content** (id, entity, entity id, kind, created, keep until); `POST /api/admin/legal-records/{id}/reveal {reason}` returns the decrypted JSON (`recent_auth`; 400 `reason_required`, 404 `not_found`; writes `sensitive.view` on `legal_record` with the reason); `POST /api/admin/legal-records/export {reason}` returns `registros-legales-<yyyyMMdd-HHmm>.json` with `generatedAt`, `generatedBy` (admin e-mail), `reason` and every kept record decrypted (`recent_auth`; audit `legal_records.exported` with reason and count). Panel page "Registros legales".
 
 ### Sensitive access log
 
