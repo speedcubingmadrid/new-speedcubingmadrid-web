@@ -31,10 +31,10 @@ export const DEFAULT_VALUES: RegisterValues = {
 
 const SHORT: Record<ConsentType, string> = {
   data_processing:
-    'Acepto que la AMS trate mis datos para gestionar mi condición de socio. Obligatorio.',
-  telegram: 'Quiero que me añadan al grupo de Telegram de socios.',
+    'He leído la información sobre el tratamiento de mis datos como socio o socia. Obligatorio.',
+  telegram: 'Quiero recibir la invitación al grupo de Telegram de socios (a partir de 14 años; si no, la recibe mi tutor o tutora).',
   photos: 'Autorizo el uso de fotos y vídeos en los que aparezca.',
-  publish_data: 'Autorizo la publicación de mis datos de competidor.',
+  publish_data: 'Quiero aparecer en la lista pública de socios.',
   newsletter: 'Quiero recibir comunicaciones de la asociación.',
 };
 

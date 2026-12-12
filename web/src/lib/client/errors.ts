@@ -75,7 +75,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   text_version_stale: 'Los textos han cambiado. Los hemos recargado: revísalos y vuelve a guardar.',
   consents_required: 'Responde a los consentimientos.',
   data_processing_required:
-    'Para crear la cuenta de socio necesitas aceptar el tratamiento de datos.',
+    'Para hacerte socio o socia tienes que marcar que has leído la información sobre el tratamiento de datos.',
   consent_type_unknown: 'Consentimiento desconocido. Recarga la página.',
   consent_duplicate: 'Consentimiento repetido. Recarga la página.',
   // membership join / payment (docs/functional/membership.md)

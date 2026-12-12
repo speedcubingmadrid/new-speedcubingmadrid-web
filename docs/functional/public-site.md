@@ -57,5 +57,5 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 
 - Form: name, e-mail, subject (General, Socios, Liga, Competiciones, Otro), message (10 to 5000 characters, with a live counter), the privacy checkbox (link to `/legal/privacidad`) and the anti-spam check. A line explains: "Solo usamos tus datos para responderte; no guardamos el mensaje." On success: "Mensaje enviado", and the sender also gets a copy by e-mail.
 - Also shows the contact e-mail `contacto@speedcubingmadrid.org`.
-- An FAQ with the old site questions (organise a competition, WCA, how to compete, speed, categories) and the new age rules: any age can join; under 18 with a guardian; under 14 the guardian gives the consents and there is no vote.
+- An FAQ with the old site questions (organise a competition, WCA, how to compete, speed, categories) and the new age rules: any age can join; under 18 with a guardian; under 14 the guardian gives the consents; in the assembly, voice from 14 and voice and vote from 18 (board 2026-12-12).
 - The page is public and cached like the rest; the form sends its data directly to the API from the browser.
