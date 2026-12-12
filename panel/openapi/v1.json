@@ -4911,6 +4911,50 @@
         ]
       }
     },
+    "/api/auth/reactivate": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "AuthEndpoints"
+        ]
+      }
+    },
+    "/api/auth/reactivation/resend": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "AuthEndpoints"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "requestBody": {

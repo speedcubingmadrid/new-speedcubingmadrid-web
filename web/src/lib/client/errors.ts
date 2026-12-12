@@ -42,6 +42,9 @@ export const ERROR_MESSAGES: Record<string, string> = {
   altcha_required: 'Completa la comprobación anti-spam para continuar.',
   altcha_pending: 'Espera a que termine la comprobación anti-spam.',
   invalid_credentials: 'Correo o contraseña incorrectos.',
+  account_inactive:
+    'Tu cuenta está desactivada por inactividad. Revisa tu correo: te enviamos un enlace para reactivarla.',
+  not_inactive: 'Tu cuenta ya está activa: puedes iniciar sesión.',
   // two-step verification (docs/functional/accounts.md)
   invalid_two_factor_code:
     'El código no es correcto. Revisa que el reloj de tu móvil esté en hora o usa un código de recuperación.',

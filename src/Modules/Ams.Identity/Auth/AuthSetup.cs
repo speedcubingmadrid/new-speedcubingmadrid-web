@@ -25,6 +25,7 @@ internal static class AuthSetup
 
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<EmailTokenService>();
+        services.AddScoped<AccountDeactivationService>();
         services.AddScoped<CredentialService>();
         services.AddScoped<SignInService>();
         services.AddScoped<TwoFactorService>();

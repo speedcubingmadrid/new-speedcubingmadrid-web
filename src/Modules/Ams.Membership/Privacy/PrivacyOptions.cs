@@ -47,6 +47,11 @@ internal sealed class InactiveRetention
 
     public int GraceDays { get; set; } = 30;
 
+    /// <summary>A year without signing in: warned, then deactivated <see cref="DeactivateGraceDays"/> later (board decision 2026-12-12).</summary>
+    public int DeactivateAfterYears { get; set; } = 1;
+
+    public int DeactivateGraceDays { get; set; } = 30;
+
     /// <summary>
     /// Only log how many would be warned or erased. Defaults to true like the ex-member rule: the erasure is irreversible, so the
     /// board reviews the first counts on production before setting <c>Privacy__Retention__InactiveAccounts__DryRun=false</c>.

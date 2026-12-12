@@ -52,8 +52,9 @@ public enum IdentityErasureOutcome
 
 /// <summary>What the retention jobs need to know about an account before they touch it.</summary>
 /// <param name="HasRoles">The account has a web role (board / content editor): never removed by a job.</param>
-/// <param name="LastSignInAt">Last activity of any session, or null when it never signed in.</param>
-public sealed record AccountPrivacyState(Guid AccountId, bool IsErased, bool HasRoles, DateTimeOffset CreatedAt, DateTimeOffset? LastSignInAt);
+/// <param name="LastSignInAt">Last activity of any session or last reactivation by the e-mail link, or null when there is none.</param>
+/// <param name="IsDeactivated">Deactivated for inactivity (cannot sign in until reactivated).</param>
+public sealed record AccountPrivacyState(Guid AccountId, bool IsErased, bool HasRoles, DateTimeOffset CreatedAt, DateTimeOffset? LastSignInAt, bool IsDeactivated = false);
 
 /// <summary>Data-protection surface of Identity (GDPR export and erasure, retention). Used by Membership, which orchestrates the cross-module flows.</summary>
 public interface IIdentityPrivacyApi
@@ -75,4 +76,10 @@ public interface IIdentityPrivacyApi
     /// also before it (or that never signed in), oldest first.
     /// </summary>
     Task<IReadOnlyList<Guid>> FindInactiveAccountsAsync(DateTimeOffset inactiveSince, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deactivates an account for inactivity: sessions closed, sign-in refused until the person uses the reactivation link mailed
+    /// now (board decision 2026-12-12). False when it was already deactivated, erased or does not exist.
+    /// </summary>
+    Task<bool> DeactivateForInactivityAsync(Guid accountId, CancellationToken cancellationToken = default);
 }

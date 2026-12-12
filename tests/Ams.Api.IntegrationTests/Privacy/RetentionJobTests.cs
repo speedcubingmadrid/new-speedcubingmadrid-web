@@ -1,3 +1,4 @@
+using System.Net;
 using Ams.Api.IntegrationTests.Infrastructure;
 using Ams.Identity.Contracts;
 using Ams.Identity.Infrastructure;
@@ -166,6 +167,79 @@ public sealed class RetentionJobTests(ApiFixture fixture)
         Assert.False(await IsErasedAsync(host, fresh));
         Assert.False(await IsErasedAsync(host, member));
         Assert.Contains("\"source\": \"retention_inactive\"", await host.LastAuditDataAsync("account.erased", inactive.ToString()), StringComparison.Ordinal);
+    }
+
+    private static async Task<TemplatedEmail> WaitForMailAsync(PrivacyHost host, Guid account, string template)
+    {
+        // Identity mails go through a background queue: give it a moment.
+        for (var i = 0; i < 50; i++)
+        {
+            var mail = host.Mails.All.LastOrDefault(m => m.AccountId == account && m.Template == template);
+            if (mail is not null)
+            {
+                return mail;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new Xunit.Sdk.XunitException($"no {template} mail for the account");
+    }
+
+    [Fact]
+    public async Task A_year_without_signing_in_warns_then_deactivates_and_the_link_reactivates()
+    {
+        var host = PrivacyHost.AllRetention(fixture);
+        var (account, email) = await host.NewAccountAsync("Desactivar");
+        await host.AgeAccountAsync(account, TimeSpan.FromDays(400));
+
+        var first = await RunAsync(host);
+
+        Assert.True(first.DeactivationWarned >= 1);
+        var notice = Assert.Single(host.Mails.For(account));
+        Assert.Equal("membership/deactivation-notice", notice.Template);
+        Assert.Equal([email], notice.To);
+
+        // Not yet: the 30 days have not passed.
+        Assert.Equal(0, (await RunAsync(host)).Deactivated);
+        Assert.Single(host.Mails.For(account));
+
+        await host.WithMembership(db => db.RetentionNotices
+            .Where(n => n.AccountId == account)
+            .ExecuteUpdateAsync(x => x.SetProperty(n => n.NotifiedAt, Ago(TimeSpan.FromDays(31)))));
+        var later = await RunAsync(host);
+
+        Assert.True(later.Deactivated >= 1);
+        Assert.NotNull(await host.WithIdentity(db => db.Accounts.Where(a => a.Id == account).Select(a => a.DeactivatedAt).SingleAsync()));
+        Assert.False(await IsErasedAsync(host, account));
+        var deactivatedMail = await WaitForMailAsync(host, account, "identity/account-deactivated");
+
+        // The right password is told the account is inactive (a wrong one gets the usual answer).
+        using var client = host.NewClient();
+        var refused = await client.LoginAsync(email, AuthHost.Password);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("account_inactive", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync(email, AuthHost.Password + "x")).StatusCode);
+
+        // "Reenviar el correo de activación" needs the password too and mails a new link (the old one stops working).
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/auth/reactivation/resend", new { email, password = "mal" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsync("/api/auth/reactivation/resend", new { email, password = AuthHost.Password })).StatusCode);
+        string LinkToken(TemplatedEmail mail) => new Uri((string)mail.Model["link"]!).Query.Split("token=")[1];
+        var oldToken = Uri.UnescapeDataString(LinkToken(deactivatedMail));
+        await Task.Delay(300);
+        var newToken = Uri.UnescapeDataString(LinkToken(await WaitForMailAsync(host, account, "identity/account-deactivated")));
+        Assert.NotEqual(oldToken, newToken);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/auth/reactivate", new { token = oldToken })).StatusCode);
+
+        var reactivated = await client.PostAsync("/api/auth/reactivate", new { token = newToken });
+        Assert.Equal(HttpStatusCode.OK, reactivated.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync(email, AuthHost.Password)).StatusCode);
+        Assert.Contains("account.reactivated", await host.AuditActionsAsync(account.ToString()));
+
+        // The reactivation counts as activity: nothing happens on the next run.
+        await RunAsync(host);
+        Assert.Single(host.Mails.For(account));
+        Assert.Null(await host.WithIdentity(db => db.Accounts.Where(a => a.Id == account).Select(a => a.DeactivatedAt).SingleAsync()));
     }
 
     [Fact]
