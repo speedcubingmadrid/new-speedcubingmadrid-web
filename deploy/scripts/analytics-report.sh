@@ -25,7 +25,7 @@ chmod 755 "$tmp"
 
 echo "[analytics] running GoAccess over the Caddy logs"
 # The container runs as root (the Caddy log files are root-only) and makes the outputs world-readable itself.
-# access*.log = the live file plus the rotated ones (Caddy keeps 5 x 10 MB, see deploy/Caddyfile).
+# access*.log = the live file plus the rotated ones (daily, uncompressed, kept 90 days, see deploy/Caddyfile).
 # --no-query-string: URLs without query (tokens never reach a report). --ignore-crawlers: bots out of the numbers.
 docker run --rm \
   -v "$LOG_VOLUME:/logs:ro" \

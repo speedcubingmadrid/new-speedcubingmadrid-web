@@ -107,10 +107,10 @@ public sealed class RetentionJobTests(ApiFixture fixture)
         Assert.False(await host.WithMembership(db => db.RetentionNotices.AnyAsync(n => n.AccountId == inactive)));
     }
 
-    // ---- inactive accounts and e-mail log (to confirm: off by default) ----
+    // ---- inactive accounts and e-mail log (on by default since 2026-12-12; switched off here) ----
 
     [Fact]
-    public async Task The_to_confirm_rules_do_nothing_by_default()
+    public async Task Rules_switched_off_do_nothing()
     {
         var host = PrivacyHost.Default(fixture);
         var (inactive, _) = await host.NewAccountAsync("InactivaDefecto");
