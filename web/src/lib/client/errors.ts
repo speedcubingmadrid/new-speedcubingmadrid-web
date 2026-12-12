@@ -4,6 +4,9 @@ import { ApiRequestError, type FieldErrors } from './http';
 
 export const ERROR_MESSAGES: Record<string, string> = {
   // generic
+  already_confirmed: 'Tu correo ya está confirmado. Recarga la página.',
+  resend_too_soon:
+    'Ya te hemos enviado un correo hace un momento. Espera un par de minutos antes de pedir otro.',
   body_required: 'Faltan datos en el formulario.',
   required: 'Este campo es obligatorio.',
   invalid: 'Revisa este campo.',
@@ -122,8 +125,8 @@ export function fieldMessages(errors: FieldErrors): Record<string, string> {
 export function describeRequestError(error: unknown, fallback = GENERIC_MESSAGE): string {
   if (!(error instanceof ApiRequestError)) return fallback;
   if (error.isNetwork) return NETWORK_MESSAGE;
-  if (error.isRateLimited) return RATE_LIMIT_MESSAGE;
   if (error.code && error.code in ERROR_MESSAGES) return ERROR_MESSAGES[error.code]!;
+  if (error.isRateLimited) return RATE_LIMIT_MESSAGE;
   if (error.status === 401) return SESSION_EXPIRED_MESSAGE;
   // Errors not tied to a visible field (e.g. `guardian: still_minor`): show the first known message.
   const known = Object.values(error.errors)
