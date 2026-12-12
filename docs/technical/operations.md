@@ -93,6 +93,8 @@ Load from the developer machine with `autocannon@9.0.0 -c 20` (GET only, no form
 
 Memory: host `used` 816 MB idle → **860 MB peak (45 % of 1,905 MB)**, available never below 1,045 MB, swap 11 MB unchanged. Containers at peak: web 75 / 350 MiB, caddy 23 / 100 MiB, api 144 / 600 MiB, db 53 / 600 MiB. CPU is the first limit: web about one full core (Node is single-threaded; the micro-cache serves the HTML), Caddy about 80 %. The samples stopped at 21:16:04 when the browser console reconnected (a background loop dies with the session; use `nohup` next time), so the `/api/system/info` phase and the nightly backup were not sampled.
 
+Backup run (2026-12-12, forced with `sudo systemctl start ams-backup.service`, `/proc/meminfo` sampled every 2 s): 6.4 s end to end (dump, archive, upload, prune), **memory peak 45.2 %** (`MemTotal - MemAvailable`), swap 36 MB. Small database for now; repeat when real member data is in.
+
 ## Alerts
 
 - `deploy/scripts/disk-alert.sh`: exits non-zero when `/` is above 75 % (stub, no notification channel yet).
