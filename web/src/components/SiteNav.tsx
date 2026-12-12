@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { resolveHeaderState, visibilityFor, type HeaderInfo } from '../lib/client/header-state';
 import { http } from '../lib/client/http';
 import { navId } from '../lib/client/nav-id';
+import { signOut } from '../lib/client/sign-out';
 import {
   dropdownKey,
   MAIN_MENU,
@@ -9,6 +10,19 @@ import {
   type MenuItem,
   type MenuLeaf,
 } from '../lib/client/menu';
+
+/** "Mi cuenta" in the user area: the tabs of /cuenta and "Cerrar sesión" (to switch accounts). */
+const ACCOUNT_LABEL = 'Mi cuenta';
+
+function accountMenu(onSignOut: () => void): MenuLeaf[] {
+  return [
+    { label: 'Datos', href: '/cuenta?tab=datos' },
+    { label: 'Acceso y seguridad', href: '/cuenta?tab=acceso' },
+    { label: 'Socio', href: '/cuenta?tab=socio' },
+    // href is the no-JS fallback (the sign-in page); with JS the click signs out first.
+    { label: 'Cerrar sesión', href: '/acceder', onSelect: onSignOut },
+  ];
+}
 
 interface Props {
   /** Path of the page being rendered (the micro-cache key is the path, so this is safe to render server-side). */
@@ -116,7 +130,13 @@ function Dropdown({
                 itemRefs.current[i] = el;
               }}
               onKeyDown={(e) => onKeyDown(e, i)}
-              onClick={() => onOpenChange(false)}
+              onClick={(event) => {
+                onOpenChange(false);
+                if (leaf.onSelect) {
+                  event.preventDefault();
+                  leaf.onSelect();
+                }
+              }}
             >
               {leaf.label}
             </a>
@@ -131,7 +151,9 @@ function Dropdown({
  * Site header navigation. The server-rendered HTML (micro-cached, shared) contains only the public main menu; the
  * island adds, once it knows who is visiting (`GET /api/auth/session` then `GET /api/me/membership`, cached together in
  * sessionStorage for a few minutes), the members-only Galería entry in the menu and the separate user area
- * (top-right, outside the menu): Acceder / Registro, Hazte socio, Mi cuenta, Área socios, Panel. Space is reserved.
+ * (top-right, outside the menu): Acceder / Registro, Hazte socio, Mi cuenta (with "Cerrar sesión"), Área socios; and, for the board, the
+ * padlock button to the admin panel at the right end of the menu row.
+ * Space is reserved.
  */
 export default function SiteNav({ currentPath }: Props) {
   const [known, setKnown] = useState<HeaderInfo | null>(null);
@@ -169,6 +191,17 @@ export default function SiteNav({ currentPath }: Props) {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [openId]);
 
+  const onSignOut = useCallback(() => {
+    void signOut({
+      post: () => http.post('/api/auth/logout'),
+      reset: () => http.resetCsrf(),
+      navigate: (url) => window.location.assign(url),
+    }).catch(() => {
+      // The session stays; Mi cuenta > Acceso shows the reason if it fails again.
+      window.location.assign('/cuenta?tab=acceso');
+    });
+  }, []);
+
   const setOpen = useCallback(
     (id: string) => (open: boolean) => setOpenId((cur) => (open ? id : cur === id ? null : cur)),
     [],
@@ -182,57 +215,78 @@ export default function SiteNav({ currentPath }: Props) {
 
   return (
     <>
-      <div ref={userRef} className="userbar" role="group" aria-label="Usuario">
-        <ul className="userbar__list">
-          {info === null && (
-            <li className="userbar__item userbar__skeleton" aria-hidden="true">
-              <span />
-            </li>
-          )}
-          {show.guestLinks && (
-            <li className="userbar__item">
-              <a href="/acceder" aria-current={currentPath === '/acceder' ? 'page' : undefined}>
-                Acceder
-              </a>
-              <span aria-hidden="true"> / </span>
-              <a href="/registro" aria-current={currentPath === '/registro' ? 'page' : undefined}>
-                Registro
-              </a>
-            </li>
-          )}
-          {show.panel && (
-            <li className="userbar__item">
-              <a className="userbar__panel" href="/admin/">
-                Admin
-              </a>
-            </li>
-          )}
-          {show.membersMenu && (
-            <Dropdown
-              id="nav-area-socios"
-              className="userbar__item"
-              label={MEMBERS_MENU.label}
-              items={MEMBERS_MENU.children}
-              open={openId === MEMBERS_MENU.label}
-              onOpenChange={setOpen(MEMBERS_MENU.label)}
-              currentPath={currentPath}
-            />
-          )}
-          {show.account && (
-            <li className="userbar__item">
-              <a href="/cuenta" aria-current={currentPath === '/cuenta' ? 'page' : undefined}>
-                Mi cuenta
-              </a>
-            </li>
-          )}
-          {show.join && (
-            <li className="userbar__item">
-              <a className="btn" href="/hazte-socio">
-                Hazte socio
-              </a>
-            </li>
-          )}
-        </ul>
+      {/* Right end of the header: admin padlock and user area (one block on wide screens, so the menu can be centred). */}
+      <div className="header-end">
+        {show.panel && (
+          // Board only: an icon button before the user area (desktop) or next to "Menú" (mobile), never inside the user area.
+          <a
+            className="admin-lock"
+            href="/admin/"
+            aria-label="Panel de administración"
+            title="Panel de administración"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path
+                d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm6 4v3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </a>
+        )}
+        <div ref={userRef} className="userbar" role="group" aria-label="Usuario">
+          <ul className="userbar__list">
+            {info === null && (
+              <li className="userbar__item userbar__skeleton" aria-hidden="true">
+                <span />
+              </li>
+            )}
+            {show.membersMenu && (
+              <Dropdown
+                id="nav-area-socios"
+                className="userbar__item"
+                label={MEMBERS_MENU.label}
+                items={MEMBERS_MENU.children}
+                open={openId === MEMBERS_MENU.label}
+                onOpenChange={setOpen(MEMBERS_MENU.label)}
+                currentPath={currentPath}
+              />
+            )}
+            {show.join && (
+              <li className="userbar__item">
+                <a className="btn" href="/hazte-socio">
+                  Hazte socio
+                </a>
+              </li>
+            )}
+            {show.account && (
+              <Dropdown
+                id="nav-mi-cuenta"
+                className="userbar__item"
+                label={ACCOUNT_LABEL}
+                parent={{ label: ACCOUNT_LABEL, href: '/cuenta' }}
+                items={accountMenu(onSignOut)}
+                open={openId === ACCOUNT_LABEL}
+                onOpenChange={setOpen(ACCOUNT_LABEL)}
+                currentPath={currentPath}
+              />
+            )}
+            {show.guestLinks && (
+              <li className="userbar__item">
+                <a href="/acceder" aria-current={currentPath === '/acceder' ? 'page' : undefined}>
+                  Acceder
+                </a>
+                <span aria-hidden="true"> / </span>
+                <a href="/registro" aria-current={currentPath === '/registro' ? 'page' : undefined}>
+                  Registro
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
       </div>
       <nav
         ref={navRef}

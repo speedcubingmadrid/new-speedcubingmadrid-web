@@ -42,7 +42,7 @@ test.describe('Public site', () => {
     await expect(bar.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/hazte-socio');
     await expect(bar.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
     await expect(bar.getByRole('button', { name: 'Área socios' })).toHaveCount(0);
-    await expect(bar.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Panel de administración' })).toHaveCount(0);
   });
 
   test('pages that do not exist yet show the "no disponible" toast @smoke', async ({ page }) => {

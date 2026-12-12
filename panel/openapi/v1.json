@@ -5254,6 +5254,18 @@
         ]
       }
     },
+    "/api/me/resend-confirmation": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "AuthEndpoints"
+        ]
+      }
+    },
     "/api/me/sessions": {
       "delete": {
         "responses": {
