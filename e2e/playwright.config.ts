@@ -30,6 +30,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
+    // The cookie notice is fixed to the bottom of every page and could cover buttons: start every test with it already
+    // closed. 01-public-site checks the notice itself with an empty storage state.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'ams-cookie-notice', value: '1' }] }],
+    },
   },
   projects: [{ name: 'edge' }],
 });
