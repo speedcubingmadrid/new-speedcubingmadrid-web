@@ -2,7 +2,7 @@ import { solveAltcha } from '../helpers/altcha';
 import { createConfirmedAccount, loginViaApi, loginViaUi, type TestAccount } from '../helpers/accounts';
 import { PASSWORD, birthDateForAge, uniqueEmail } from '../helpers/env';
 import { expect, test } from '../helpers/fixtures';
-import { clickNext, fillAccountStep, fillDataStep, grantConsents, waitForAltcha } from '../helpers/forms';
+import { clickNext, fillAccountStep, fillDataStep, grantConsents, validNif, waitForAltcha } from '../helpers/forms';
 import { countMails, linkIn, waitForMail } from '../helpers/mailpit';
 
 // Register -> confirm -> login -> complete profile -> consents (docs/functional/accounts.md).
@@ -105,6 +105,7 @@ test.describe('Incomplete profile', () => {
     // Step 1: personal data (the birth date can be set once).
     await expect(page.getByRole('heading', { name: 'Datos personales' })).toBeVisible();
     await page.getByLabel('Fecha de nacimiento').fill(birthDateForAge(28));
+    await page.getByLabel('NIF / NIE', { exact: true }).fill(validNif()); // mandatory from 18
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
     // Step 2: the mandatory consent.
