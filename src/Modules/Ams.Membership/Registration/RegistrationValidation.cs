@@ -52,6 +52,13 @@ internal static class RegistrationValidation
         return date;
     }
 
+    /// <summary>The person's own NIF: required from 18, optional (validated when given) below.</summary>
+    public static string? Nif(AccountAge age, string? input, IDictionary<string, string[]> errors)
+    {
+        ArgumentNullException.ThrowIfNull(age);
+        return ProfileValidation.Nif(input, "nif", "nif_required", "nif_invalid", errors, required: ConsentPolicy.NifRequired(age));
+    }
+
     /// <summary>
     /// Guardian data is required below 18 and ignored (returns null, no error) for adults. Field names get the
     /// <c>guardian.</c> prefix.

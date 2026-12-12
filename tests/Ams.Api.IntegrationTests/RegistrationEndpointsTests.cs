@@ -40,6 +40,7 @@ public class RegistrationEndpointsTests(ApiFixture fixture)
         email,
         password = AuthHost.Password,
         birthDate,
+        nif = "12345678Z",
         guardian,
         consents = consents ?? Consents(),
         altcha = altcha ?? await client.SolveAltchaAsync(),
@@ -201,6 +202,18 @@ public class RegistrationEndpointsTests(ApiFixture fixture)
         Assert.Equal("consents_required", (await ApiClient.JsonAsync(none)).GetProperty("errors").GetProperty("consents")[0].GetString());
     }
 
+    [Fact]
+    public async Task An_adult_cannot_register_without_a_nif()
+    {
+        using var client = Host.NewClient();
+        var body = new { firstName = "Ana", lastName = "Pérez", email = AuthHost.NewEmail(), password = AuthHost.Password, birthDate = Adult, consents = Consents(), altcha = await client.SolveAltchaAsync() };
+
+        var response = await client.PostAsync("/api/membership/register", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("nif_required", (await ApiClient.JsonAsync(response)).GetProperty("errors").GetProperty("nif")[0].GetString());
+    }
+
     [Theory]
     [InlineData("", "birth_date_required")]
     [InlineData("not-a-date", "birth_date_invalid")]
@@ -238,7 +251,7 @@ public class RegistrationEndpointsTests(ApiFixture fixture)
         using var client = Host.NewClient();
         var solution = await client.SolveAltchaAsync();
 
-        var missing = await client.PostAsync("/api/membership/register", new { firstName = "A", lastName = "B", email = AuthHost.NewEmail(), password = AuthHost.Password, birthDate = Adult, consents = Consents() });
+        var missing = await client.PostAsync("/api/membership/register", new { firstName = "A", lastName = "B", email = AuthHost.NewEmail(), password = AuthHost.Password, birthDate = Adult, nif = "12345678Z", consents = Consents() });
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         Assert.Equal("altcha_invalid", (await ApiClient.JsonAsync(missing)).GetProperty("code").GetString());
 

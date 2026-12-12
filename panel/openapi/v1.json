@@ -888,6 +888,12 @@
             "default": "",
             "type": "string"
           },
+          "nif": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "password": {
             "default": "",
             "type": "string"

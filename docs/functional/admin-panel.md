@@ -15,7 +15,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 - **Members list**: search (name, user name, e-mail, WCA ID), filters (state, origin Stripe/manual/migrated, minor, joined between dates), 50 per page.
 - **Member file**: periods, payments (with origin and method), consents and their history, subscription status. NIF, phone and guardian data stay hidden until the board presses "Ver" and types a reason (3-200 characters); every view is logged.
 - **Historical "member since"**: editable with a reason; if someone else edited the file meanwhile the board is asked to reload.
-- **Manual membership** (cash, transfer, Bizum): payment date, amount and method create a 12-month period. If the person is already a member the action is refused, except to renew in the last 30 days (the new year starts when the current one ends). Optional welcome mail.
+- **Manual membership** (cash, transfer, Bizum): payment date, amount and method create a 12-month period. An adult without NIF is refused ("debe añadirlo en «Mi cuenta» antes del alta"). If the person is already a member the action is refused, except to renew in the last 30 days (the new year starts when the current one ends). Optional welcome mail.
 - **Manual termination**: at the end of the period or immediately, with a reason; with a Stripe subscription the board chooses to cancel it (default) or leave it. Optional notice mail.
 - **Resend welcome mail**: at most once per hour per person.
 - **Invitation to renew**: 30 days before a manual membership ends the member gets a mail; paying online then starts charging exactly when the paid year ends.

@@ -32,7 +32,7 @@ internal sealed partial class JoinService(
     TimeProvider time,
     ILogger<JoinService> logger)
 {
-    private sealed record ProfileWrites(DateOnly? BirthDate, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents);
+    private sealed record ProfileWrites(DateOnly? BirthDate, string? Nif, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents);
 
     /// <summary>Anonymous shape: creates the account and signs it in (cookie), stores the profile, opens the Checkout.</summary>
     public async Task<JoinResult> JoinAnonymousAsync(RegisterAccountRequest account, JoinBody body, CancellationToken cancellationToken)
@@ -43,7 +43,7 @@ internal sealed partial class JoinService(
             errors[field] = codes;
         }
 
-        var plan = orchestrator.Plan(body.BirthDate, body.GuardianData(), body.ConsentAnswers(), errors);
+        var plan = orchestrator.Plan(body.BirthDate, body.Nif, body.GuardianData(), body.ConsentAnswers(), errors);
         if (errors.Count > 0 || plan is null)
         {
             return new JoinResult(JoinOutcome.Invalid, Errors: errors);
@@ -53,7 +53,7 @@ internal sealed partial class JoinService(
         switch (registered)
         {
             case { Outcome: RegisterOutcome.Created, AccountId: { } accountId }:
-                return await StoreThenCheckoutAsync(accountId, new ProfileWrites(plan.BirthDate, plan.Guardian, plan.Consents), cancellationToken);
+                return await StoreThenCheckoutAsync(accountId, new ProfileWrites(plan.BirthDate, plan.Nif, plan.Guardian, plan.Consents), cancellationToken);
             case { Outcome: RegisterOutcome.EmailAlreadyRegistered }:
                 return new JoinResult(JoinOutcome.AccountExists);
             default:
@@ -61,7 +61,7 @@ internal sealed partial class JoinService(
         }
     }
 
-    /// <summary>Signed-in shape: fills the missing birth date / guardian, records the consents, opens the Checkout.</summary>
+    /// <summary>Signed-in shape: fills the missing birth date / NIF / guardian, records the consents, opens the Checkout.</summary>
     public async Task<JoinResult> JoinSignedInAsync(Guid accountId, JoinBody body, CancellationToken cancellationToken)
     {
         if ((await reader.ReadAsync(accountId, cancellationToken)).IsMember)
@@ -81,6 +81,13 @@ internal sealed partial class JoinService(
             age = newBirthDate is { } date ? AgeRules.Describe(date, time) : null;
         }
 
+        // A stored NIF is kept; an adult without one must send it (minors may, optionally).
+        string? newNif = null;
+        if (age is not null && profile?.Nif is null)
+        {
+            newNif = RegistrationValidation.Nif(age, body.Nif, errors);
+        }
+
         GuardianData? newGuardian = null;
         if (age is not null && ConsentPolicy.GuardianDataRequired(age) && profile?.Guardian is null)
         {
@@ -93,7 +100,7 @@ internal sealed partial class JoinService(
             return new JoinResult(JoinOutcome.Invalid, Errors: errors);
         }
 
-        return await StoreThenCheckoutAsync(accountId, new ProfileWrites(newBirthDate, newGuardian, consents), cancellationToken);
+        return await StoreThenCheckoutAsync(accountId, new ProfileWrites(newBirthDate, newNif, newGuardian, consents), cancellationToken);
     }
 
     private async Task<JoinResult> StoreThenCheckoutAsync(Guid accountId, ProfileWrites writes, CancellationToken cancellationToken)
@@ -113,7 +120,7 @@ internal sealed partial class JoinService(
         };
     }
 
-    /// <summary>Writes birth date (when new), guardian (when new) and consents (as the account itself, Q-015). False when a step fails.</summary>
+    /// <summary>Writes birth date (when new), NIF (when new), guardian (when new) and consents (as the account itself, Q-015). False when a step fails.</summary>
     private async Task<bool> StoreAsync(Guid accountId, ProfileWrites writes, CancellationToken cancellationToken)
     {
         if (writes.BirthDate is { } date)
@@ -122,6 +129,16 @@ internal sealed partial class JoinService(
             if (outcome is not (SetBirthDateOutcome.Set or SetBirthDateOutcome.Unchanged))
             {
                 LogStepFailed(accountId, "birth_date", outcome.ToString());
+                return false;
+            }
+        }
+
+        if (writes.Nif is not null)
+        {
+            var nifSaved = await membership.SetNifAsync(accountId, writes.Nif, cancellationToken);
+            if (!nifSaved.Succeeded)
+            {
+                LogStepFailed(accountId, "nif", string.Join(',', nifSaved.Errors?.Keys ?? []));
                 return false;
             }
         }

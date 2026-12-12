@@ -142,6 +142,14 @@ internal sealed partial class MemberCommands(
             return NotFound<ManualMembershipResponse>();
         }
 
+        // Board decision 2026-12-12: every adult member has a NIF (minors: their guardian's, asked with the guardian data).
+        var age = await identity.GetAgeAsync(accountId, ct);
+        if (age is not null && ConsentPolicy.NifRequired(age)
+            && !await db.Members.AsNoTracking().AnyAsync(m => m.AccountId == accountId && m.Nif != null, ct))
+        {
+            return AdminResult<ManualMembershipResponse>.Fail(409, "nif_required", "La persona es mayor de edad y no tiene NIF: debe añadirlo en «Mi cuenta» antes del alta.");
+        }
+
         var snapshot = await reader.ReadAsync(accountId, ct);
         if (snapshot.Subscription is { } existing && IsLive(existing) && !existing.CancelAtPeriodEnd)
         {

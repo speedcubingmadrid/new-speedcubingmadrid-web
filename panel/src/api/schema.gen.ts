@@ -4289,6 +4289,7 @@ export interface components {
             guardian?: null | components["schemas"]["RegisterGuardianBody"];
             /** @default  */
             lastName: string;
+            nif?: null | string;
             /** @default  */
             password: string;
         };

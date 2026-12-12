@@ -9,7 +9,7 @@ Related: [accounts](accounts.md)
 | Data | Who | Notes |
 | --- | --- | --- |
 | Birth date | everyone | Asked once and then fixed; the board corrects mistakes |
-| NIF (DNI or NIE) | optional for adults | Checked with its control letter |
+| NIF (DNI or NIE) | **mandatory from 18**, optional below | Checked with its control letter. Asked at registration and in "Hazte socio"; an adult cannot clear it |
 | Phone | optional | |
 | Guardian: name and surnames, NIF, e-mail, phone (optional) | everyone under 18 | The guardian who authorises the membership, with or without a web account |
 

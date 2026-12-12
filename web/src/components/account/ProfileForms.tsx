@@ -86,7 +86,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
         hint={
           profile.isMinor
             ? 'Opcional para menores de edad.'
-            : 'Necesario para hacerte socio. Solo lo usamos para la gestión de la asociación.'
+            : 'Obligatorio para mayores de edad. Solo lo usamos para la gestión de la asociación.'
         }
         registration={register('nif')}
         error={errors.nif?.message}
