@@ -574,6 +574,44 @@ public class AuthEndpointsTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
     }
 
+    // ---- resend confirmation -----------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_new_confirmation_link_can_be_asked_once_every_few_minutes_and_voids_the_old_one()
+    {
+        var email = await NewUser();
+        using var client = await SignedIn(email);
+        var first = CapturingEmailTransport.TokenFrom((await Host.Mail.WaitAsync(email))[0]);
+
+        var tooSoon = await client.PostAsync("/api/me/resend-confirmation");
+        Assert.Equal(HttpStatusCode.TooManyRequests, tooSoon.StatusCode);
+        Assert.Equal("resend_too_soon", (await ApiClient.JsonAsync(tooSoon)).GetProperty("code").GetString());
+
+        // The registration mail was sent a while ago.
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            var accountId = await db.Credentials.Where(c => c.UserName == email).Select(c => c.AccountId).SingleAsync();
+            await db.EmailTokens.Where(t => t.AccountId == accountId).ExecuteUpdateAsync(set => set.SetProperty(t => t.CreatedAt, t => t.CreatedAt.AddMinutes(-3)));
+        }
+
+        var resent = await client.PostAsync("/api/me/resend-confirmation");
+        Assert.Equal(HttpStatusCode.Accepted, resent.StatusCode);
+        var mail = await Host.Mail.WaitForAsync(email, m => CapturingEmailTransport.TokenFrom(m) != first);
+        Assert.Contains("Confirma tu correo", mail.Subject, StringComparison.Ordinal);
+
+        using var anonymous = Host.NewClient();
+        Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.PostAsync("/api/auth/confirm-email", new { token = first })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.PostAsync("/api/auth/confirm-email", new { token = CapturingEmailTransport.TokenFrom(mail) })).StatusCode);
+
+        var done = await client.PostAsync("/api/me/resend-confirmation");
+        Assert.Equal(HttpStatusCode.Conflict, done.StatusCode);
+        Assert.Equal("already_confirmed", (await ApiClient.JsonAsync(done)).GetProperty("code").GetString());
+
+        using var visitor = Host.NewClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.PostAsync("/api/me/resend-confirmation", csrf: false)).StatusCode);
+    }
+
     // ---- change e-mail -----------------------------------------------------------------------------------------------
 
     [Fact]

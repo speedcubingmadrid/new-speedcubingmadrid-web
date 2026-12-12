@@ -133,6 +133,7 @@ Mapped by `AuthEndpoints` (`MapGroup`, `TypedResults`, FluentValidation endpoint
 | `POST /api/auth/reset-password` | no | `token, newPassword` | 200 `{status:"password_reset"}` | password validated before the token is consumed; revokes every session |
 | `GET /api/me` | cookie | none | 200 `MeResponse` | `id, username, firstName, lastName, loginEmail, emailConfirmed, contactEmail, birthDate, wcaId, createdAt, roles, showAdminPanel, twoFactorEnabled` (`roles`: web roles from `identity.account_roles`, sorted; `showAdminPanel` = has the `board` role; content editors do not get the button). Login and `PUT /api/me/account` return the same shape |
 | `PUT /api/me/account` | cookie + CSRF | `firstName, lastName, contactEmail?` | 200 `MeResponse` | username is fixed; contact e-mail is separate from the login e-mail |
+| `POST /api/me/resend-confirmation` | cookie + CSRF | none | **202** `{status:"confirmation_sent"}` | `409 already_confirmed`; `429 resend_too_soon` when a confirmation link was issued less than 2 minutes ago (the registration one counts). Issues a new link to the login e-mail and voids the previous one |
 | `PUT /api/me/email` | cookie + CSRF | `newEmail, password` | **202** | `400 invalid_password` (counts as a failed attempt). Mails a confirmation link to the new address and an alert to the old one; the address changes only when the link is confirmed |
 | `PUT /api/me/password` | cookie + CSRF | `currentPassword, newPassword` | 204 | revokes other sessions, alert mail |
 | `GET /api/me/2fa` | cookie | none | 200 `{enabled, recoveryCodesRemaining}` | |
@@ -212,7 +213,7 @@ Built-in `AddRateLimiter` (fixed windows, `429` ProblemDetails `code: "rate_limi
 | --- | --- | --- |
 | `auth-ip` | `/api/auth/*` and `/api/altcha/challenge` | 20 per minute per IP |
 | `forgot` | `POST /api/auth/forgot-password` (on top of `auth-ip`) | 5 per hour per IP |
-| `auth-account` | `PUT /api/me/email`, `PUT /api/me/password` | 10 per minute per account |
+| `auth-account` | `POST /api/me/resend-confirmation`, `PUT /api/me/email`, `PUT /api/me/password` | 10 per minute per account |
 
 ### New-device detection
 

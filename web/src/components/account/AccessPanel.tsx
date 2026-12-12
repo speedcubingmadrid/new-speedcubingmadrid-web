@@ -7,6 +7,7 @@ import { Alert, Field, SubmitButton } from '../ui';
 import { describeRequestError } from '../../lib/client/errors';
 import { describeUserAgent, formatDateTime } from '../../lib/client/format';
 import { http } from '../../lib/client/http';
+import { signOut } from '../../lib/client/sign-out';
 import { changeEmailSchema, changePasswordSchema } from '../../lib/client/schemas';
 import type { SessionInfo } from '../../lib/client/types';
 import { handleUnauthorized, useResource } from './hooks';
@@ -225,9 +226,11 @@ export default function AccessPanel() {
   const logout = async () => {
     setError(null);
     try {
-      await http.post('/api/auth/logout');
-      http.resetCsrf();
-      window.location.assign('/acceder');
+      await signOut({
+        post: () => http.post('/api/auth/logout'),
+        reset: () => http.resetCsrf(),
+        navigate: (url) => window.location.assign(url),
+      });
     } catch (e) {
       setError(describeRequestError(e));
     }

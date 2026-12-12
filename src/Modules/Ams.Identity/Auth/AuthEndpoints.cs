@@ -44,6 +44,8 @@ internal static class AuthEndpoints
             .AddEndpointFilter(NoStoreFilter);
         me.MapGet("", GetMe);
         me.MapPut("/account", UpdateAccount).AddEndpointFilter<ValidationFilter<UpdateAccountBody>>();
+        // "No me ha llegado el correo de confirmación": a new link to the login e-mail, at most one every few minutes.
+        me.MapPost("/resend-confirmation", ResendConfirmation).RequireRateLimiting(AuthConstants.PolicyAuthAccount);
         me.MapPut("/email", ChangeEmail).AddEndpointFilter<ValidationFilter<ChangeEmailBody>>()
             .RequireRateLimiting(AuthConstants.PolicyAuthAccount);
         me.MapPut("/password", ChangePassword).AddEndpointFilter<ValidationFilter<ChangePasswordBody>>()
@@ -482,6 +484,46 @@ internal static class AuthEndpoints
         }
 
         mailer.Enqueue(IdentityEmails.EmailChangeRequested(credential.UserName!, name, links.Reset, credential.AccountId));
+        return TypedResults.Json(new StatusResponse("confirmation_sent"), statusCode: StatusCodes.Status202Accepted);
+    }
+
+    /// <summary>Minimum time between two confirmation mails asked from the account (each one voids the previous link).</summary>
+    internal static readonly TimeSpan ResendConfirmationCooldown = TimeSpan.FromMinutes(2);
+
+    private static async Task<IResult> ResendConfirmation(
+        HttpContext http,
+        IdentityDbContext db,
+        EmailTokenService tokens,
+        IdentityMailer mailer,
+        AuthLinks links,
+        TimeProvider time,
+        CancellationToken ct)
+    {
+        if (!Caller.TryGet(http.User, out var caller))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caller.CredentialId, ct);
+        if (credential is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (credential.EmailConfirmed)
+        {
+            return Problem(409, "already_confirmed", "Tu correo ya está confirmado.");
+        }
+
+        var since = time.GetUtcNow() - ResendConfirmationCooldown;
+        if (await db.EmailTokens.AnyAsync(t => t.AccountId == credential.AccountId && t.Purpose == EmailTokenPurpose.ConfirmEmail && t.CreatedAt > since, ct))
+        {
+            return Problem(429, "resend_too_soon", "Ya te hemos enviado un correo hace un momento. Espera un par de minutos antes de pedir otro.");
+        }
+
+        var name = await db.Accounts.Where(a => a.Id == credential.AccountId).Select(a => a.FirstName).FirstOrDefaultAsync(ct);
+        var token = await tokens.IssueAsync(credential.AccountId, EmailTokenPurpose.ConfirmEmail, cancellationToken: ct);
+        mailer.Enqueue(IdentityEmails.ConfirmEmail(credential.UserName!, name, links.ConfirmEmail(token), credential.AccountId));
         return TypedResults.Json(new StatusResponse("confirmation_sent"), statusCode: StatusCodes.Status202Accepted);
     }
 
