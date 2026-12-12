@@ -16,7 +16,7 @@ What the system does, from the point of view of the people who use it. Files are
 | [membership.md](membership.md) | "Hazte socio" wizard, thank-you page, Mi cuenta → Socio (states, receipts, portal) | web done (M3.7/M3.8); renewal/cancellation e-mails later | M3 |
 | [admin-panel.md](admin-panel.md) | Screens and what each role sees (member parts) | partial (members) | M4 |
 | [public-members-list.md](public-members-list.md) | Public `/socios` list rules | done (API) | M4 |
-| _public-members-list.md_ | `/socios` rules | planned | M4 |
+| [mvp-review-notes.md](mvp-review-notes.md) | Board walk-through script for staging (Spanish) and the review notes | script ready, review pending | E1 |
 
 When a document is created, replace the italic name with a link and set the status.
 
