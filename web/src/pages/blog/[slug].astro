@@ -50,8 +50,12 @@ const minutes = readingMinutes(post.body);
 </Base>
 
 <style>
+  /* Wider than the 48rem prose measure (board review 2026-12-13): the text fills the article column. */
   .article-wrap {
-    max-width: 46rem;
+    max-width: 60rem;
+  }
+  .article-wrap :global(.prose) {
+    max-width: none;
   }
   .meta {
     color: var(--color-muted);
