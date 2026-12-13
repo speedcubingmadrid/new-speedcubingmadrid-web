@@ -1,4 +1,4 @@
-# INFRA-REVIEW (IR-08): untested. Install to /etc/systemd/system/ on the server.
+# INFRA-REVIEW (IR-13). Installed on staging 2026-12-10 (docs/technical/analytics.md).
 [Unit]
 Description=AMS weekly cookieless analytics report (GoAccess)
 After=docker.service
