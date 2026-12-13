@@ -64,8 +64,10 @@ Hangfire worker counts are fixed in code: `default` queue 5, `heavy` queue 1.
 
 | Key / env var | Default | Meaning |
 | --- | --- | --- |
-| `Mail:Transport` / `Mail__Transport` | `File` | `File` (writes `.txt` files) or `Smtp` (Mailpit/plain SMTP, development). The Gmail transport waits for the Google Workspace setup (U-05). |
-| `Mail:From` / `Mail__From` | `notificaciones-web@speedcubingmadrid.org` | Sender address. |
+| `Mail:Transport` / `Mail__Transport` | `File` | `File` (writes `.txt` files), `Smtp` (Mailpit/plain SMTP, development) or `Gmail` (Gmail API with the service account; staging and production; also enables the hourly bounce reader). |
+| `Mail:From` / `Mail__From` | `no-reply@speedcubingmadrid.org` | Sender address. With Gmail it must be the Workspace user the service account impersonates (its mailbox receives the bounces). |
+| `Mail:FromName` / `Mail__FromName` | `Asociación Madrileña de Speedcubing` | Display name of the sender. |
+| `Mail:DefaultReplyTo` / `Mail__DefaultReplyTo` | `notificaciones-web@speedcubingmadrid.org` | `Reply-To` of mails that set none (all but the contact form). Empty = no header. |
 | `Mail:FileDirectory` / `Mail__FileDirectory` | `<temp>/ams-mail` | Output directory of the File transport. |
 | `Mail:SmtpHost` / `Mail__SmtpHost` | `localhost` | SMTP transport host. |
 | `Mail:SmtpPort` / `Mail__SmtpPort` | `1025` | SMTP transport port. |
@@ -103,9 +105,10 @@ See [data-protection](data-protection.md). Defaults follow D-055.
 | `Privacy:Retention:ExMembers:Enabled` | `true` | Anonymise ex-members N years after their last period ended (confirmed by the board). |
 | `Privacy:Retention:ExMembers:Years` / `MaxPerRun` | `5` / `100` | Years after the last period / accounts per daily run. |
 | `Privacy:Retention:ExMembers:DryRun` | `true` | Only log how many would be anonymised. On by default (irreversible action, D-055); set `false` after reviewing a dry run. |
-| `Privacy:Retention:InactiveAccounts:Enabled` | `false` | Warn and then erase non-member accounts with no activity (**to confirm** with the board). |
-| `Privacy:Retention:InactiveAccounts:Years` / `GraceDays` / `MaxPerRun` / `DryRun` | `2` / `30` / `100` / `false` | Inactivity, days between the warning mail and the erasure, cap per run, count only. |
-| `Privacy:Retention:EmailLog:Enabled` | `false` | Blank addresses/subject/model of `email_log` rows older than `Days` (**to confirm**). |
+| `Privacy:Retention:InactiveAccounts:Enabled` | `true` | Warn and then erase non-member accounts with no activity (confirmed by the board 2026-12-12). |
+| `Privacy:Retention:InactiveAccounts:Years` / `GraceDays` / `MaxPerRun` / `DryRun` | `2` / `30` / `100` / `true` | Inactivity, days between the warning mail and the erasure, cap per run, count only (on by default: set `false` after reviewing the first counts). |
+| `Privacy:Retention:InactiveAccounts:DeactivateAfterYears` / `DeactivateGraceDays` | `1` / `30` | Non-member accounts this long without signing in get the deactivation notice; deactivated after the grace days (same `Enabled`, `DryRun` and `MaxPerRun`). |
+| `Privacy:Retention:EmailLog:Enabled` | `true` | Blank addresses/subject/model of `email_log` rows older than `Days` (confirmed by the board 2026-12-12). |
 | `Privacy:Retention:EmailLog:Days` / `BatchSize` / `DryRun` | `90` / `500` / `false` | Age, rows per daily run, count only. |
 
 ## Identity
@@ -154,6 +157,22 @@ Integration tests start a PostgreSQL container (Testcontainers; Docker required)
 | `AdminAuth:DevLogin` (`AdminAuth__DevLogin`) | `false` | Enables `/api/dev/admin-login` (dev sign-in form for the admin panel). The host refuses to start with `App:Mode=Production` and this on. Set in `deploy/docker-compose.dev.yml` only. |
 | `AdminAuth:RecentAuthMinutes` (`AdminAuth__RecentAuthMinutes`) | `15` | Maximum age of the last (re-)authentication for sensitive actions (`recent_auth` policy); 1-480. |
 | `Backup:HeartbeatFile` (`Backup__HeartbeatFile`) | empty (compose: `/data/status/backup-last-success`) | File written by `backup-db.sh` (`$STATUS_DIR/backup-last-success`, ISO UTC) shown in the Sistema screen; empty = no heartbeat. The compose files mount the host `STATUS_DIR` read-only at `/data/status` (default `/opt/ams/status`; dev: `<repo>/.local/status`). |
+
+## Google
+
+Read late (options), so a host without them starts and simply does not offer Google sign-in. See [admin-auth](admin-auth.md#google-sign-in).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Google:ClientId` (`Google__ClientId`) | empty | OAuth client of the admin sign-in (not secret). |
+| `Google:ClientSecret` (`Google__ClientSecret`) | empty | Its secret. Server `.env` only. |
+| `Google:ServiceAccountKeyPath` (`Google__ServiceAccountKeyPath`) | empty | JSON key of the service account inside the container: `/keys/google-service-account.json` (installed with `deploy/scripts/install-google-key.sh`). Google sign-in is offered only when this and the client id and secret are set. |
+| `Google:HostedDomain` | `speedcubingmadrid.org` | Only accounts of this Workspace domain may sign in. |
+| `Google:AdminSubject` | `no-reply@speedcubingmadrid.org` | User the service account impersonates (custom "groups read" admin role). |
+| `Google:BoardGroup` | `juntadirectiva@speedcubingmadrid.org` | Members get the `board` role. |
+| `Google:ContentEditorGroup` | `editores-web@speedcubingmadrid.org` | Members get the `content_editor` role. |
+| `Google:SyncGroups` | `false` | Production only, not built yet. |
+| `Google:DirectoryBaseUrl` | `https://admin.googleapis.com` | Tests only. |
 
 ## Analytics
 

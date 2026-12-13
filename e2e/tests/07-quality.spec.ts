@@ -87,12 +87,13 @@ test.describe('Third parties and cookies', () => {
     }
     expect(await context.cookies(), 'cookies after visiting public pages').toEqual([]);
     // Documented exception: the header caches the anonymous/signed-in visitor state for a few minutes in
-    // sessionStorage (key ams.header.v2, tab-scoped, never sent anywhere). Nothing else may use web storage.
+    // sessionStorage (key ams.header.v2, tab-scoped, never sent anywhere), and the closed cookie notice is remembered in
+    // localStorage (key ams-cookie-notice, set by the e2e config). Nothing else may use web storage.
     const storage = await page.evaluate(() => ({
       local: Object.keys(localStorage),
       session: Object.keys(sessionStorage),
     }));
-    expect(storage.local).toEqual([]);
+    expect(storage.local.filter((k) => k !== 'ams-cookie-notice')).toEqual([]);
     expect(storage.session.filter((k) => k !== 'ams.header.v2')).toEqual([]);
   });
 

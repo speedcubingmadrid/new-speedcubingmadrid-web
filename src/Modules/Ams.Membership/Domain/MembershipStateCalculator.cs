@@ -8,19 +8,17 @@ namespace Ams.Membership.Domain;
 /// <list type="number">
 /// <item>Inside a paid period: failing subscription gives <c>PaymentPending</c>; scheduled or finished cancellation gives
 /// <c>ScheduledCancellation</c>; otherwise <c>Member</c> (also manual memberships, which have no subscription).</item>
-/// <item>No period covers <c>now</c> but one ended less than <see cref="RetryGrace"/> ago and the subscription is failing:
-/// still <c>PaymentPending</c> (spec: Stripe retries 3 times in 7 days and the member stays a member meanwhile; the extra
-/// day absorbs webhook lag). After that, or when Stripe cancelled, the period ends at its original date: <c>Expired</c>.</item>
+/// <item>No period covers <c>now</c> but Stripe keeps the subscription alive (<see cref="SubscriptionFacts.KeepsMembership"/>): failing gives
+/// <c>PaymentPending</c> until Stripe cancels the subscription (board decision 2026-12-11: nobody stops being a member
+/// while Stripe is still retrying), about to renew gives <c>Member</c>. Once Stripe cancels: <c>Expired</c>. There is no time
+/// limit of our own on purpose: how many retries and for how long is decided only in the Stripe dashboard.</item>
 /// <item>Otherwise, a period already ended: <c>Expired</c> (an open Checkout does not change that: renewing is not yet being a member).</item>
 /// <item>Never had a period that started: <c>PaymentStarted</c> while a Checkout session is open, else <c>Registered</c>.</item>
 /// </list>
-/// The expiry job must not close a period whose account is still <c>PaymentPending</c> by rule 2.
+/// The expiry job must not close a period kept alive by rule 2.
 /// </remarks>
 internal static class MembershipStateCalculator
 {
-    /// <summary>Stripe retries a failed renewal 3 times in 7 days; one extra day for webhook delivery.</summary>
-    public static readonly TimeSpan RetryGrace = TimeSpan.FromDays(8);
-
     public static MembershipState Calculate(MembershipFacts facts, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(facts);
@@ -41,13 +39,14 @@ internal static class MembershipStateCalculator
             return MembershipState.Member;
         }
 
-        var ended = facts.Periods.Where(p => p.EndsAt <= now).ToList();
-        if (ended.Count > 0)
+        if (facts.Periods.Any(p => p.EndsAt <= now))
         {
-            var lastEnd = ended.Max(p => p.EndsAt);
-            return subscription is { IsFailing: true } && now < lastEnd + RetryGrace
-                ? MembershipState.PaymentPending
-                : MembershipState.Expired;
+            if (subscription is not { KeepsMembership: true })
+            {
+                return MembershipState.Expired;
+            }
+
+            return subscription.IsFailing ? MembershipState.PaymentPending : MembershipState.Member;
         }
 
         // Periods that have not started yet (a manual grant dated in the future) do not make anyone a member or an ex-member.

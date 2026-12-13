@@ -1,3 +1,4 @@
+using Ams.Google;
 using Ams.Messaging.Application;
 using Ams.Messaging.Contracts;
 using Ams.Messaging.Endpoints;
@@ -23,6 +24,8 @@ public static class MessagingModule
         services.AddSingleton<EmailRenderer>();
         services.AddScoped<SendEmailJob>();
         services.AddScoped<IMessagingJobs, EmailSweeper>();
+        services.AddGoogleIntegration(configuration);
+        services.AddScoped<IEmailBounceJob, BounceReader>();
         services.AddScoped<IEmailService, EmailService>();
         services.Configure<Domain.EmailRetentionOptions>(configuration.GetSection(Domain.EmailRetentionOptions.SectionName));
         services.AddScoped<MessagingApi>();

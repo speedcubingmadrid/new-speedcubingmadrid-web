@@ -72,32 +72,36 @@ internal sealed class AccountRoleService(IdentityDbContext db, IAuditLog audit, 
     }
 
     /// <summary>
-    /// Admin sign-in seam: grants the roles of the admin session to the member account (same login e-mail), source <c>admin_login</c>.
-    /// Never removes anything. TODO(M2.9): with Google, the group membership check becomes the source of truth and may also revoke
-    /// roles that have source <c>admin_login</c>.
+    /// Admin sign-in seam: copies the roles of the admin session to the member account (same login e-mail), source <c>admin_login</c>.
+    /// The dev login only adds. With Google (<paramref name="authoritative"/>) the Workspace groups are the source of truth: roles
+    /// with source <c>admin_login</c> that the groups no longer give are removed. Roles set by hand in the panel are never touched.
     /// </summary>
-    public async Task GrantFromAdminLoginAsync(Guid accountId, string adminEmail, IReadOnlyCollection<string> roles, CancellationToken ct)
+    public async Task GrantFromAdminLoginAsync(Guid accountId, string adminEmail, IReadOnlyCollection<string> roles, CancellationToken ct, bool authoritative = false)
     {
         var wanted = roles.Where(r => r is AdminAuth.RoleBoard or AdminAuth.RoleContentEditor).Distinct().ToList();
-        if (wanted.Count == 0)
+        var existing = await db.AccountRoles.Where(r => r.AccountId == accountId).ToListAsync(ct);
+        var added = wanted.Where(r => existing.All(e => e.Role != r)).ToList();
+        var removed = authoritative
+            ? existing.Where(e => e.Source == AccountRoleSources.AdminLogin && !wanted.Contains(e.Role)).ToList()
+            : [];
+        if (added.Count == 0 && removed.Count == 0)
         {
             return;
         }
 
-        var existing = await db.AccountRoles.AsNoTracking().Where(r => r.AccountId == accountId).Select(r => r.Role).ToListAsync(ct);
-        var added = wanted.Where(r => !existing.Contains(r)).ToList();
-        if (added.Count == 0)
-        {
-            return;
-        }
-
+        db.AccountRoles.RemoveRange(removed);
         foreach (var role in added)
         {
             db.AccountRoles.Add(NewRole(accountId, role, adminEmail, AccountRoleSources.AdminLogin));
         }
 
         await db.SaveChangesAsync(ct);
-        await audit.RecordAsync("identity.person.roles_changed", "account", accountId.ToString(), new { added, source = AccountRoleSources.AdminLogin }, ct);
+        await audit.RecordAsync(
+            "identity.person.roles_changed",
+            "account",
+            accountId.ToString(),
+            new { added, removed = removed.Select(r => r.Role).ToArray(), source = AccountRoleSources.AdminLogin },
+            ct);
     }
 
     private AccountRole NewRole(Guid accountId, string role, string? by, string source) => new()

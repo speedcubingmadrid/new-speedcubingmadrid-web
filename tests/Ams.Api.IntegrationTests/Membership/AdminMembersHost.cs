@@ -163,7 +163,7 @@ internal sealed class AdminMembersHost : IDisposable
     }
 
     /// <summary>A real account (credentials included) through <see cref="IIdentityApi"/>.</summary>
-    public async Task<(Guid Id, string Email)> NewAccountAsync(string lastName, DateOnly? birth = null, string firstName = "Ana")
+    public async Task<(Guid Id, string Email)> NewAccountAsync(string lastName, DateOnly? birth = null, string firstName = "Ana", bool withNif = true)
     {
         await using var scope = Services.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
@@ -173,6 +173,11 @@ internal sealed class AdminMembersHost : IDisposable
         if (birth is { } date)
         {
             Assert.Equal(SetBirthDateOutcome.Set, await identity.SetBirthDateAsync(result.AccountId!.Value, date));
+            if (withNif && date <= DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-18))
+            {
+                // Adults always have a NIF (board decision 2026-12-12).
+                Assert.True((await scope.ServiceProvider.GetRequiredService<Ams.Membership.Contracts.IMembershipApi>().SetNifAsync(result.AccountId!.Value, "12345678Z")).Succeeded);
+            }
         }
 
         return (result.AccountId!.Value, email);

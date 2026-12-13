@@ -25,6 +25,7 @@
     <Project Path="tests/Ams.Membership.Tests/Ams.Membership.Tests.csproj" />
     <Project Path="tests/Ams.SharedKernel.Tests/Ams.SharedKernel.Tests.csproj" />
     <Project Path="tests/Ams.Stripe.Tests/Ams.Stripe.Tests.csproj" />
+    <Project Path="tests/Ams.Google.Tests/Ams.Google.Tests.csproj" />
     <Project Path="tests/Ams.Wca.Tests/Ams.Wca.Tests.csproj" />
   </Folder>
 </Solution>

@@ -65,8 +65,14 @@ public interface IMembershipApi
 {
     Task<MemberProfile?> GetProfileAsync(Guid accountId, CancellationToken cancellationToken = default);
 
-    /// <summary>Sets NIF, phone and (once) the birth date. Null clears NIF/phone; a null birth date leaves it untouched.</summary>
+    /// <summary>
+    /// Sets NIF, phone and (once) the birth date. Null clears NIF/phone; a null birth date leaves it untouched. An adult
+    /// (with the birth date stored or sent) cannot be left without NIF: <c>nif_required</c>.
+    /// </summary>
     Task<MembershipResult> UpdateProfileAsync(Guid accountId, string? nif, string? phone, DateOnly? birthDate, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets only the NIF (registration and join flows; the phone is left as it is).</summary>
+    Task<MembershipResult> SetNifAsync(Guid accountId, string nif, CancellationToken cancellationToken = default);
 
     /// <summary>One entry per consent type with the current text version.</summary>
     Task<IReadOnlyList<ConsentView>> GetConsentsAsync(Guid accountId, CancellationToken cancellationToken = default);

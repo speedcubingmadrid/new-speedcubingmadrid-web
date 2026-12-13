@@ -25,6 +25,9 @@ internal static class AuthEndpoints
             .RequireRateLimiting(AuthConstants.PolicyAuthIp)
             .AddEndpointFilter(NoStoreFilter);
         auth.MapGet("/csrf", GetCsrf);
+        // Header of every public page: always 200, so anonymous visitors do not log a 401 in the browser console
+        // (Lighthouse best practices, 2026-12-10). Only what the menu needs; the full profile stays behind /api/me.
+        auth.MapGet("/session", GetSession).AddEndpointFilter(NoStoreFilter);
         auth.MapPost("/register", Register);
         auth.MapPost("/login", Login);
         auth.MapPost("/login/2fa", LoginTwoFactor).AddEndpointFilter<ValidationFilter<TwoFactorLoginBody>>();
@@ -32,6 +35,10 @@ internal static class AuthEndpoints
         // "Close all sessions" link of the alert e-mails. The web page behind the link only shows a button (GET changes nothing); this POST does the work.
         auth.MapPost("/close-sessions", CloseSessions).AddEndpointFilter<ValidationFilter<TokenBody>>();
         auth.MapPost("/confirm-email", ConfirmEmail).AddEndpointFilter<ValidationFilter<TokenBody>>();
+
+        // Deactivation for inactivity: the e-mail link reactivates; from the login page a new link is asked with the password.
+        auth.MapPost("/reactivate", Reactivate).AddEndpointFilter<ValidationFilter<TokenBody>>();
+        auth.MapPost("/reactivation/resend", ResendReactivation).RequireRateLimiting(AuthConstants.PolicyForgot);
         auth.MapPost("/forgot-password", ForgotPassword).AddEndpointFilter<ValidationFilter<ForgotPasswordBody>>()
             .RequireRateLimiting(AuthConstants.PolicyForgot);
         auth.MapPost("/reset-password", ResetPassword).AddEndpointFilter<ValidationFilter<ResetPasswordBody>>();
@@ -41,6 +48,8 @@ internal static class AuthEndpoints
             .AddEndpointFilter(NoStoreFilter);
         me.MapGet("", GetMe);
         me.MapPut("/account", UpdateAccount).AddEndpointFilter<ValidationFilter<UpdateAccountBody>>();
+        // "No me ha llegado el correo de confirmación": a new link to the login e-mail, at most one every few minutes.
+        me.MapPost("/resend-confirmation", ResendConfirmation).RequireRateLimiting(AuthConstants.PolicyAuthAccount);
         me.MapPut("/email", ChangeEmail).AddEndpointFilter<ValidationFilter<ChangeEmailBody>>()
             .RequireRateLimiting(AuthConstants.PolicyAuthAccount);
         me.MapPut("/password", ChangePassword).AddEndpointFilter<ValidationFilter<ChangePasswordBody>>()
@@ -171,7 +180,13 @@ internal static class AuthEndpoints
         }
 
         failures.Reset(key);
-        if (credential!.TwoFactorEnabled)
+        if (await IsDeactivatedAsync(db, credential!.AccountId, ct))
+        {
+            // Only after the right password, so it reveals nothing about other people's accounts.
+            return AccountInactive();
+        }
+
+        if (credential.TwoFactorEnabled)
         {
             // Second step. The failed-access counter is deliberately NOT cleared here: otherwise someone who knows the password
             // could guess codes forever (each correct password would reset the lockout). The code step clears it.
@@ -320,6 +335,90 @@ internal static class AuthEndpoints
         return TypedResults.Ok(new StatusResponse("email_changed"));
     }
 
+    private static IResult AccountInactive() =>
+        Problem(403, "account_inactive", "Tu cuenta está desactivada por inactividad. Revisa tu correo: te enviamos un enlace para reactivarla.");
+
+    private static Task<bool> IsDeactivatedAsync(IdentityDbContext db, Guid accountId, CancellationToken ct) =>
+        db.Accounts.AnyAsync(a => a.Id == accountId && a.DeactivatedAt != null, ct);
+
+    private static async Task<IResult> Reactivate(TokenBody body, EmailTokenService tokens, AccountDeactivationService deactivation, CancellationToken ct)
+    {
+        var token = await tokens.ConsumeAsync(body.Token, EmailTokenPurpose.ReactivateAccount, ct);
+        return token is not null && await deactivation.ReactivateAsync(token.AccountId, ct)
+            ? TypedResults.Ok(new StatusResponse("account_reactivated"))
+            : InvalidToken();
+    }
+
+    /// <summary>
+    /// "Reenviar el correo de activación" on the login page: the same e-mail + password check as the login (same failure counting,
+    /// ALTCHA and lockout), then a new reactivation link when the account is deactivated.
+    /// </summary>
+    private static async Task<IResult> ResendReactivation(
+        LoginBody body,
+        HttpContext http,
+        CredentialService credentials,
+        LoginFailureTracker failures,
+        IAltchaService altcha,
+        AccountDeactivationService deactivation,
+        IdentityDbContext db,
+        IAuditLog audit,
+        CancellationToken ct)
+    {
+        var email = IdentityRules.NormalizeEmail(body?.Email);
+        if (body is null || email.Length == 0 || string.IsNullOrEmpty(body.Password))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["credentials_required"] });
+        }
+
+        var key = LoginFailureTracker.Key(http.Connection.RemoteIpAddress?.ToString(), email);
+        if (failures.RequiresAltcha(key) && !altcha.Verify(body.Altcha))
+        {
+            return Problem(401, "altcha_required", "Completa la comprobación anti-spam para continuar.");
+        }
+
+        var credential = email.Length <= IdentityRules.EmailMaxLength && body.Password.Length <= IdentityRules.PasswordMaxLength
+            ? await credentials.FindByEmailAsync(email)
+            : null;
+        var success = false;
+        if (credential is null)
+        {
+            credentials.BurnPasswordCheck(body.Password);
+        }
+        else
+        {
+            var passwordOk = await credentials.CheckPasswordAsync(credential, body.Password);
+            var lockedOut = await credentials.IsLockedOutAsync(credential);
+            success = passwordOk && !lockedOut;
+            if (!passwordOk && !lockedOut)
+            {
+                await credentials.RegisterFailureAsync(credential);
+            }
+        }
+
+        if (!success)
+        {
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, "account", credential?.AccountId.ToString(), null, ct);
+            var count = failures.RecordFailure(key);
+            return TypedResults.Problem(
+                title: "Correo o contraseña incorrectos.",
+                statusCode: 401,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["code"] = "invalid_credentials",
+                    ["altchaRequired"] = count >= LoginFailureTracker.AltchaThreshold,
+                });
+        }
+
+        failures.Reset(key);
+        if (!await IsDeactivatedAsync(db, credential!.AccountId, ct))
+        {
+            return Problem(409, "not_inactive", "Tu cuenta ya está activa: puedes iniciar sesión.");
+        }
+
+        await deactivation.SendReactivationAsync(credential.AccountId, ct);
+        return TypedResults.Json(new StatusResponse("reactivation_sent"), statusCode: StatusCodes.Status202Accepted);
+    }
+
     private static IResult InvalidToken() =>
         Problem(400, "invalid_token", "El enlace no es válido o ha caducado. Pide uno nuevo.");
 
@@ -382,6 +481,18 @@ internal static class AuthEndpoints
     }
 
     // ---- /api/me ---------------------------------------------------------------------------------------------------
+
+    private static async Task<Microsoft.AspNetCore.Http.HttpResults.Ok<SessionStateResponse>> GetSession(HttpContext http, IdentityDbContext db, CancellationToken ct)
+    {
+        if (!Caller.TryGet(http.User, out var caller)
+            || !await db.Accounts.AsNoTracking().AnyAsync(a => a.Id == caller.AccountId && a.DeletedAt == null, ct))
+        {
+            return TypedResults.Ok(SessionStateResponse.Anonymous);
+        }
+
+        var roles = await AccountRoleStore.RolesAsync(db, caller.AccountId, ct);
+        return TypedResults.Ok(new SessionStateResponse(true, roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard)));
+    }
 
     private static async Task<IResult> GetMe(HttpContext http, IdentityDbContext db, CancellationToken ct)
     {
@@ -467,6 +578,46 @@ internal static class AuthEndpoints
         }
 
         mailer.Enqueue(IdentityEmails.EmailChangeRequested(credential.UserName!, name, links.Reset, credential.AccountId));
+        return TypedResults.Json(new StatusResponse("confirmation_sent"), statusCode: StatusCodes.Status202Accepted);
+    }
+
+    /// <summary>Minimum time between two confirmation mails asked from the account (each one voids the previous link).</summary>
+    internal static readonly TimeSpan ResendConfirmationCooldown = TimeSpan.FromMinutes(2);
+
+    private static async Task<IResult> ResendConfirmation(
+        HttpContext http,
+        IdentityDbContext db,
+        EmailTokenService tokens,
+        IdentityMailer mailer,
+        AuthLinks links,
+        TimeProvider time,
+        CancellationToken ct)
+    {
+        if (!Caller.TryGet(http.User, out var caller))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caller.CredentialId, ct);
+        if (credential is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (credential.EmailConfirmed)
+        {
+            return Problem(409, "already_confirmed", "Tu correo ya está confirmado.");
+        }
+
+        var since = time.GetUtcNow() - ResendConfirmationCooldown;
+        if (await db.EmailTokens.AnyAsync(t => t.AccountId == credential.AccountId && t.Purpose == EmailTokenPurpose.ConfirmEmail && t.CreatedAt > since, ct))
+        {
+            return Problem(429, "resend_too_soon", "Ya te hemos enviado un correo hace un momento. Espera un par de minutos antes de pedir otro.");
+        }
+
+        var name = await db.Accounts.Where(a => a.Id == credential.AccountId).Select(a => a.FirstName).FirstOrDefaultAsync(ct);
+        var token = await tokens.IssueAsync(credential.AccountId, EmailTokenPurpose.ConfirmEmail, cancellationToken: ct);
+        mailer.Enqueue(IdentityEmails.ConfirmEmail(credential.UserName!, name, links.ConfirmEmail(token), credential.AccountId));
         return TypedResults.Json(new StatusResponse("confirmation_sent"), statusCode: StatusCodes.Status202Accepted);
     }
 

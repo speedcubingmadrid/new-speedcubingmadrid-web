@@ -1,0 +1,8 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    <mj-text>Hace más de un año que no entras en tu cuenta de la web de la AMS y no tienes ninguna cuota activa. Si no inicias sesión antes del {{ deactivate_on }}, desactivaremos la cuenta.</mj-text>
+    <mj-text>Para mantenerla activa, solo tienes que iniciar sesión. Si se desactiva, te enviaremos un enlace para reactivarla.</mj-text>
+    <mj-button href="{{ login_url }}">Iniciar sesión</mj-button>
+  </mj-column>
+</mj-section>

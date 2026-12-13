@@ -15,6 +15,8 @@ internal sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> op
 
     public DbSet<EmailLog> EmailLog => Set<EmailLog>();
 
+    public DbSet<EmailBounce> EmailBounces => Set<EmailBounce>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -37,6 +39,18 @@ internal sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> op
             e.Property(x => x.DeduplicationKey).HasMaxLength(200);
             e.HasIndex(x => x.DeduplicationKey).IsUnique().HasFilter("deduplication_key IS NOT NULL");
             e.HasIndex(x => x.AccountId);
+            e.HasIndex(x => x.CreatedAt);
+        });
+
+        modelBuilder.Entity<EmailBounce>(e =>
+        {
+            e.ToTable("email_bounces");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.GmailMessageId).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Recipient).HasConversion((ValueConverter)new EncryptedStringConverter(dataProtection.CreateProtector("Ams.Messaging.email_bounces.recipient")));
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.HasIndex(x => x.GmailMessageId);
             e.HasIndex(x => x.CreatedAt);
         });
     }

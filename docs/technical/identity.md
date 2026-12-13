@@ -122,6 +122,7 @@ Mapped by `AuthEndpoints` (`MapGroup`, `TypedResults`, FluentValidation endpoint
 | --- | --- | --- | --- | --- |
 | `GET /api/altcha/challenge` | no | none | 200 challenge JSON | ALTCHA v1 format |
 | `GET /api/auth/csrf` | no | none | 200 `{headerName, token}` | |
+| `GET /api/auth/session` | no (reads the cookie when present) | none | **always 200** `{signedIn, showAdminPanel}`, `no-store` | Header of every public page. Visitors get `signedIn: false` instead of a 401, so no error is logged in the browser console (Lighthouse, 2026-12-10). The full profile stays behind `GET /api/me` (401 when signed out) |
 | `POST /api/auth/register` | no | `firstName, lastName, email, password, altcha` | **202** `{status:"pending_confirmation"}` | ALTCHA required. Same 202 for an e-mail that already exists. Does not sign in |
 | `POST /api/auth/login` | no | `email, password, rememberMe, altcha?, returnUrl?` | 200 `{me, returnUrl}` + cookies, or **200 `{status:"2fa_required", ticket, expiresInSeconds}` with no cookie** when the account has 2FA | `401 invalid_credentials` (`altchaRequired` flag), `401 altcha_required` |
 | `POST /api/auth/login/2fa` | no | `ticket, code` | 200 `{me, returnUrl}` + cookies | `401 invalid_ticket`, `401 invalid_two_factor_code` (wrong, replayed, spent recovery code or locked account: same answer). See [Two-step verification](#two-step-verification-m5-totp) |
@@ -132,6 +133,7 @@ Mapped by `AuthEndpoints` (`MapGroup`, `TypedResults`, FluentValidation endpoint
 | `POST /api/auth/reset-password` | no | `token, newPassword` | 200 `{status:"password_reset"}` | password validated before the token is consumed; revokes every session |
 | `GET /api/me` | cookie | none | 200 `MeResponse` | `id, username, firstName, lastName, loginEmail, emailConfirmed, contactEmail, birthDate, wcaId, createdAt, roles, showAdminPanel, twoFactorEnabled` (`roles`: web roles from `identity.account_roles`, sorted; `showAdminPanel` = has the `board` role; content editors do not get the button). Login and `PUT /api/me/account` return the same shape |
 | `PUT /api/me/account` | cookie + CSRF | `firstName, lastName, contactEmail?` | 200 `MeResponse` | username is fixed; contact e-mail is separate from the login e-mail |
+| `POST /api/me/resend-confirmation` | cookie + CSRF | none | **202** `{status:"confirmation_sent"}` | `409 already_confirmed`; `429 resend_too_soon` when a confirmation link was issued less than 2 minutes ago (the registration one counts). Issues a new link to the login e-mail and voids the previous one |
 | `PUT /api/me/email` | cookie + CSRF | `newEmail, password` | **202** | `400 invalid_password` (counts as a failed attempt). Mails a confirmation link to the new address and an alert to the old one; the address changes only when the link is confirmed |
 | `PUT /api/me/password` | cookie + CSRF | `currentPassword, newPassword` | 204 | revokes other sessions, alert mail |
 | `GET /api/me/2fa` | cookie | none | 200 `{enabled, recoveryCodesRemaining}` | |
@@ -154,6 +156,14 @@ The alert mails "new device", "password changed" and "login e-mail changed" carr
 - Token: `email_tokens` row of purpose `close_sessions` (see [E-mail tokens](#e-mail-tokens-d-008-identityemail_tokens)): 32 random bytes, only the SHA-256 stored, **single use, 24 h** (`EmailTokenService.IssueCloseSessionsAsync`). Unlike the other purposes, issuing one does **not** void older ones: each alert mail keeps a working link. A token of another purpose never works here and vice versa.
 - The web page is the one to link to, not the API, so a link preview cannot trigger the action and the confirmation is human.
 - Not added to "e-mail change requested" (the request alone changes nothing yet) or "already registered".
+
+### Deactivation for inactivity (board decision 2026-12-12)
+
+- `identity.accounts.deactivated_at` / `reactivated_at`. `AccountDeactivationService`: `DeactivateAsync` (called by the Membership retention job through `IIdentityPrivacyApi.DeactivateForInactivityAsync`) sets `deactivated_at`, revokes every session, audits `account.deactivated` and mails `identity/account-deactivated` with `/reactivar-cuenta?token=...` (purpose `reactivate_account`, **7 days**, single use, a new one voids the older).
+- Login: only **after the right password** (no enumeration), a deactivated account gets 403 `account_inactive`; 2FA is not reached.
+- `POST /api/auth/reactivation/resend {email, password, altcha?}`: same password check, failure counting, ALTCHA and lockout as the login (401 `invalid_credentials`), 409 `not_inactive`, else 202 `{status:"reactivation_sent"}` and a new link. Rate limits: auth IP group + the forgot-password policy.
+- `POST /api/auth/reactivate {token}`: 200 `{status:"account_reactivated"}` (clears `deactivated_at`, sets `reactivated_at`, audits `account.reactivated`) or 400 `invalid_token`. Web page `/reactivar-cuenta` (island `ReactivateAccount.tsx`, personal + noindex).
+- `reactivated_at` counts as activity: `FindInactiveAccountsAsync` and `AccountPrivacyState.LastSignInAt` take the later of the last session and the reactivation. `AccountPrivacyState.IsDeactivated` tells the retention job not to warn again.
 
 ### Audit rows for the board alerts (M5)
 
@@ -211,7 +221,7 @@ Built-in `AddRateLimiter` (fixed windows, `429` ProblemDetails `code: "rate_limi
 | --- | --- | --- |
 | `auth-ip` | `/api/auth/*` and `/api/altcha/challenge` | 20 per minute per IP |
 | `forgot` | `POST /api/auth/forgot-password` (on top of `auth-ip`) | 5 per hour per IP |
-| `auth-account` | `PUT /api/me/email`, `PUT /api/me/password` | 10 per minute per account |
+| `auth-account` | `POST /api/me/resend-confirmation`, `PUT /api/me/email`, `PUT /api/me/password` | 10 per minute per account |
 
 ### New-device detection
 

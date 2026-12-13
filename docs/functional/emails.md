@@ -1,8 +1,8 @@
 # E-mails sent by the website
 
-All e-mails are in Spanish, come from the association's notifications address, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
+All e-mails are in Spanish, come from **"Asociación Madrileña de Speedcubing" <no-reply@speedcubingmadrid.org>**, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
 
-If a mail cannot be delivered it is retried automatically (up to 5 times over about an hour). Nothing about the content of a delivered mail is kept on the website, only the fact that it was sent.
+Replying to one of them reaches the board (notificaciones-web@), except the contact form mails, whose replies go to the person who wrote. If a mail cannot be sent it is retried automatically (up to 5 times over about an hour). Nothing about the content of a delivered mail is kept on the website, only the fact that it was sent. Every hour the website reads the delivery-failure notices that come back and keeps the failing addresses (for a year) so the board can see them later.
 
 ## Account and security
 
@@ -17,6 +17,8 @@ If a mail cannot be delivered it is retried automatically (up to 5 times over ab
 | Solicitud de cambio de correo en AMS | The requested new address already belongs to another account | The would-be new address |
 | Solicitud de cambio de correo en tu cuenta de AMS | A change of login address was requested | The **old** address |
 | El correo de acceso de tu cuenta de AMS ha cambiado | The change was confirmed | The old address |
+| Tu cuenta de AMS se ha desactivado por inactividad | The account was deactivated after a year without signing in and 30 days after the notice, or the person asked a new link from the login page; carries the reactivation link (7 days, single use) | The account's login address |
+| Tu cuenta de la AMS se desactivará por inactividad | A non-member account has not signed in for a year: sign in before the date (30 days) to keep it active | The account's login address |
 | Verificación en dos pasos desactivada en tu cuenta de AMS | The board reset the two-step verification of the account at the member request (says what happened, that all sessions were closed, a "si no lo has pedido tú, escribe a contacto@speedcubingmadrid.org" line and the "Cerrar todas las sesiones de mi cuenta" link) | The address of the account |
 
 Links in these mails (confirm, reset) expire after 1 hour and work once. The page that asks for a reset never reveals whether the address has an account.
@@ -43,3 +45,15 @@ It lists the period, unique visitors, valid requests, the five most viewed pages
 ## Staging
 
 In staging only addresses on the test allow-list receive mail; everything else is silently skipped (and noted in the logs).
+
+## Deliverability
+
+Mails leave through Google Workspace from `no-reply@speedcubingmadrid.org`. The domain publishes the records that let inboxes trust them (checked 2026-12-11):
+
+| Record | Value (summary) |
+| --- | --- |
+| SPF (`speedcubingmadrid.org` TXT) | `v=spf1 include:_spf.google.com ~all` |
+| DKIM (`google._domainkey`) | Google Workspace key published |
+| DMARC (`_dmarc`) | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` (reports to Brevo, set up in the WordPress era) |
+
+A password-reset mail sent from staging arrived in Gmail with **SPF, DKIM and DMARC: PASS** ("Mostrar original"). In Outlook/Hotmail (2026-12-12) staging mails arrive in **Junk**: authentication passes, but Microsoft gives no reputation to a sender with almost no history and DMARC `p=none`. Still to do: read the verdict in the message headers (`Authentication-Results`, `X-MS-Exchange-Organization-SCL`), recheck once real volume exists, check each template in Outlook (layout) and, once the old WordPress/Brevo sending is gone, move DMARC to `p=quarantine` with reports to an address of the association (DNS at Squarespace).

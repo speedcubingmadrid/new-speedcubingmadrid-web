@@ -25,7 +25,7 @@ export interface HeaderVisibility {
 /** What the header island knows about the visitor. */
 export interface HeaderInfo {
   state: HeaderState;
-  /** `GET /api/me` `showAdminPanel` (absent in older APIs = false). */
+  /** `GET /api/auth/session` `showAdminPanel` (absent = false). */
   showAdminPanel: boolean;
 }
 
@@ -111,8 +111,8 @@ export function clearCachedState(storage: StorageLike | null = browserStorage())
 }
 
 export interface HeaderDeps {
-  /** `GET /api/me`; must throw an error with `status` 401 when signed out. */
-  fetchMe: () => Promise<{ showAdminPanel?: boolean; roles?: string[] }>;
+  /** `GET /api/auth/session`: always 200, `signedIn: false` for visitors (a 401 is still read as signed out). */
+  fetchSession: () => Promise<{ signedIn?: boolean; showAdminPanel?: boolean }>;
   /** `GET /api/me/membership`, only called once the visitor is known to be signed in. */
   fetchMembership: () => Promise<{ isMember: boolean }>;
   storage?: StorageLike | null;
@@ -124,8 +124,9 @@ const isUnauthorized = (error: unknown) => (error as { status?: unknown } | null
 const ANONYMOUS: HeaderInfo = { state: 'anonymous', showAdminPanel: false };
 
 /**
- * Resolves the header info: cache first, then `GET /api/me` (401 = signed out, stop) and, when signed in,
- * `GET /api/me/membership`; both answers are cached together. Any other failure of `/api/me` resolves to `null`
+ * Resolves the header info: cache first, then `GET /api/auth/session` (`signedIn: false` or 401 = signed out, stop)
+ * and, when signed in, `GET /api/me/membership`; both answers are cached together. Any other failure of the session
+ * call resolves to `null`
  * (unknown, not cached) so the caller can fall back to the public items. If only the membership call fails, the
  * visitor is shown as a signed-in non-member for now (not cached).
  */
@@ -134,15 +135,18 @@ export async function resolveHeaderState(deps: HeaderDeps): Promise<HeaderInfo |
   const now = deps.now ?? Date.now;
   const cached = readCachedState(storage, now());
   if (cached) return cached;
-  let me: { showAdminPanel?: boolean };
+  let session: { signedIn?: boolean; showAdminPanel?: boolean };
   try {
-    me = await deps.fetchMe();
+    session = await deps.fetchSession();
   } catch (error) {
     if (!isUnauthorized(error)) return null;
+    session = { signedIn: false };
+  }
+  if (session.signedIn !== true) {
     writeCachedState(ANONYMOUS, storage, now());
     return ANONYMOUS;
   }
-  const showAdminPanel = me.showAdminPanel === true;
+  const showAdminPanel = session.showAdminPanel === true;
   try {
     const membership = await deps.fetchMembership();
     const info: HeaderInfo = { state: membership.isMember ? 'member' : 'user', showAdminPanel };

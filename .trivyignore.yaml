@@ -17,3 +17,12 @@ vulnerabilities:
     # picked up; then delete this entry.
     statement: "Upstream caddy:2 binary; no HTML parsing in our config; waiting for a Caddy release with x/net >= 0.62.0"
     expired_at: 2027-01-31
+  - id: CVE-2026-116591
+    paths:
+      - "usr/bin/caddy"
+    # github.com/klauspost/compress/zstd DoS on crafted zstd *input*, inside the upstream Caddy binary (v2.11.9, latest
+    # release on 2026-12-11; reported by the Trivy DB that day). Our Caddyfile only compresses responses (encode) and
+    # never decompresses request or upstream bodies (request_body only caps sizes). Expires so the next upstream
+    # release is picked up; then delete this entry.
+    statement: "Upstream caddy:2 binary; zstd is only used to compress responses in our config; waiting for a Caddy release with klauspost/compress >= 1.20.2"
+    expired_at: 2027-01-31

@@ -86,7 +86,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
         hint={
           profile.isMinor
             ? 'Opcional para menores de edad.'
-            : 'Necesario para hacerte socio. Solo lo usamos para la gestión de la asociación.'
+            : 'Obligatorio para mayores de edad. Solo lo usamos para la gestión de la asociación.'
         }
         registration={register('nif')}
         error={errors.nif?.message}
@@ -154,7 +154,7 @@ export function GuardianForm({ profile, onSaved }: { profile: Profile; onSaved: 
       <h3 id="guardian-title">Datos del tutor o tutora</h3>
       <p>
         {profile.isUnder14
-          ? 'Al ser menor de 14 años, tu tutor o tutora da los consentimientos y no hay derecho a voto.'
+          ? 'Al ser menor de 14 años, tu tutor o tutora da los consentimientos. En la asamblea se tiene voz desde los 14 años y voto desde los 18.'
           : 'Al ser menor de 18 años necesitamos los datos de tu tutor o tutora.'}
       </p>
       {banner && <Alert kind="error">{banner}</Alert>}

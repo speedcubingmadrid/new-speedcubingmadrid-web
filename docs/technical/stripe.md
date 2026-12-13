@@ -1,6 +1,6 @@
 # Stripe integration (`Ams.Stripe`)
 
-Library `src/Integrations/Ams.Stripe`: the only place that knows `Stripe.net`. It exposes our own DTO records, so no Stripe type leaks into the modules. It has no database, jobs or endpoints: Membership consumes it (webhooks and jobs: [membership-billing](membership-billing.md)). Status: **code part of M3.1 done, no Stripe account yet (U-04)**; everything runs against the fake.
+Library `src/Integrations/Ams.Stripe`: the only place that knows `Stripe.net`. It exposes our own DTO records, so no Stripe type leaks into the modules. It has no database, jobs or endpoints: Membership consumes it (webhooks and jobs: [membership-billing](membership-billing.md)). Status: **checked against the real test mode on 2026-12-11** ([results](#test-clock-results)); normal tests run against the fake.
 
 Related: [membership](membership.md) (periods, states, reminders) · [data-model](data-model.md#membership-schema) · [configuration](configuration.md#stripe) · [wca-integration](wca-integration.md) (same integration pattern)
 
@@ -18,9 +18,10 @@ Mapping consequences of the pinned version (basil and later):
 - `current_period_start/end` are read from the **subscription items**, not the subscription (`StripeSubscription.CurrentPeriodEnd` = latest end among items).
 - `invoice.payment_intent` no longer exists: the payment intent that paid an invoice comes from the expanded `invoice.payments`, and the charge from `payment_intent.latest_charge` (`GetInvoiceAsync` does the extra call).
 - The invoice subscription id comes from `invoice.parent.subscription_details`; tax from `invoice.total_taxes`; the service period from the first invoice line (`StripeInvoice.PeriodStart/End`), which is what the spec calls "the invoice period".
-- `payment_method_types` is not a typed option any more: card only is sent with `AddExtraParam("payment_method_types[0]", "card")`.
+- Checkout rejects `payment_method_types` (removed in `2026-09-30.endive`): card only is `AllowedPaymentMethodTypes = ["card"]`. Without it the dashboard defaults apply (card and Klarna).
+- New subscriptions use **flexible billing**: the Customer Portal schedules a cancellation as a `cancel_at` date and leaves `cancel_at_period_end` false. `StripeSubscription.CancelAtPeriodEnd` is true for either; `cancel_at_period_end=false` undoes both (sending the two parameters together is an error).
 
-Fixtures with this shape are in `tests/Ams.Stripe.Tests/Fixtures` (`subscription-basil.json`, `invoice-basil.json`) and exercised by `StripeMappingTests`. They are hand-written from the API reference; replace them with sanitised real responses once a test account exists (M3.10).
+Fixtures with this shape are in `tests/Ams.Stripe.Tests/Fixtures` (`subscription.json`, `invoice.json`), sanitised test-mode responses of 2026-12-11, exercised by `StripeMappingTests`.
 
 ## Public surface
 
@@ -66,9 +67,9 @@ Integration tests replace `IStripeGateway` with an instance of it; no test ever 
 - A missing `Stripe:SecretKey` is **not** an error at startup (U-04 pending, and the app has other features); any gateway call then throws `StripeNotConfiguredException`.
 - Logging: personal fields of the DTOs (`CustomerEmail`, `CustomerName`, `BillingName`) are `[Sensitive]`. Never log webhook payloads or keys.
 
-## Stripe dashboard steps (user side, M3.1, pending U-04)
+## Stripe dashboard steps (user side, M3.1)
 
-Not done by code; do them in **test mode** first and record the result here:
+Not done by code. Done in **test mode** on 2026-12-10/11 (except the e-mails, which cannot be edited there); repeat them in live mode before the cutover:
 
 1. Product "Cuota socio AMS" with a yearly price of 10 EUR and `lookup_key = membership_yearly`.
 2. Customer Portal: update card, view and download invoices, cancel **at period end** only, no plan switching, no pause. Disable Stripe's customer e-mails (the web sends them).
@@ -77,7 +78,31 @@ Not done by code; do them in **test mode** first and record the result here:
 
 ## Test clock results
 
-Filled in by M3.10 (manual `StripeLive` harness): renewal, failure with `4000000000000341`, cancel then expiry, reactivation, abandoned checkout. Nothing run yet.
+Harness: `tests/Ams.Api.IntegrationTests/StripeLive` (`Category=StripeLive`). It uses the real gateway, real test clocks and the real event bodies: read from `/v1/events`, signed with a local secret and posted to `/webhooks/stripe`, so no Stripe CLI or public URL is needed. Every test deletes its clock, which deletes its customer and subscription. Tests are **skipped unless `STRIPE_TEST_SECRET_KEY` is a test key**, so CI never reaches Stripe. The key lives in the git-ignored `.env`:
+
+```bash
+export STRIPE_TEST_SECRET_KEY="$(sed -n 's/^STRIPE_TEST_SECRET_KEY=//p' .env | tr -d '')"
+dotnet test tests/Ams.Api.IntegrationTests --filter Category=StripeLive   # about 4 minutes, needs Docker
+```
+
+Use the filter: these tests move their host clock a year ahead on the shared test database. `STRIPE_FIXTURES_DIR` makes one of them save raw responses to refresh the fixtures (sanitise before committing). The staging webhook also receives these events and answers `unknown_account` (harmless).
+
+Run of 2026-12-11, all passed:
+
+| Case | Result |
+| --- | --- |
+| Join | Payment of 10.00 EUR with charge, balance transaction and fee (0.57 with Stripe's generic test card, not the real cost); 12-month period; welcome mail |
+| Renewal (+1 year) | Second payment; the new year starts where the first ends |
+| Duplicate and out-of-order events | Replayed events answer `duplicate`; nothing changes |
+| Failed renewal (card 0341), then new card | `past_due` and one "payment failed" mail; paying recovers it and adds the year |
+| Failed renewal, never paid | 5 attempts, **cancelled after 3 weeks** (the dashboard default, kept by board decision); member all that time, then closed |
+| Cancel at period end | Keeps the year, then `canceled`; no second charge |
+| Cancel by date (as the portal does), undo, cancel again | Seen as scheduled, undone and ended. **Failed before the fix** of `cancel_at` |
+| Reactivation | Renews normally |
+| Refund | Recorded; membership kept |
+| Our Checkout and portal sessions | Accepted, card only. **Checkout was rejected before the fix** of `payment_method_types` |
+
+Not covered by the harness: the hosted payment page with cards 4242, decline and 3DS, and the portal buttons. By hand on staging, pending.
 
 ## Tests
 

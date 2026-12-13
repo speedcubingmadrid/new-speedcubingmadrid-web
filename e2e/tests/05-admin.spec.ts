@@ -172,7 +172,7 @@ test.describe('Admin roles', () => {
     }
   });
 
-  test('a board admin sign-in gives the matching member the "Admin" button in the public user bar (only board)', async ({
+  test('a board admin sign-in gives the matching member the padlock button to the panel (only board)', async ({
     page,
     browser,
   }) => {
@@ -199,7 +199,7 @@ test.describe('Admin roles', () => {
         await member.goto('/');
         const bar = member.getByRole('group', { name: 'Usuario' });
         await expect(bar.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();
-        const admin = bar.getByRole('link', { name: 'Admin' });
+        const admin = member.getByRole('banner').getByRole('link', { name: 'Panel de administración' });
         if (expectAdmin) {
           await expect(admin).toBeVisible();
           await expect(admin).toHaveAttribute('href', '/admin/');

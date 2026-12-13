@@ -77,6 +77,8 @@ internal static class HangfireSetup
             MembershipJobs.RemindersJobId, DefaultQueue, api => api.SendRemindersAsync(CancellationToken.None), MembershipJobs.RemindersCron, options);
         jobs.AddOrUpdate<IMessagingJobs>(
             MessagingJobs.SweeperJobId, DefaultQueue, api => api.SweepQueuedAsync(CancellationToken.None), MessagingJobs.SweeperCron, options);
+        jobs.AddOrUpdate<IEmailBounceJob>(
+            MessagingJobs.BounceReaderJobId, DefaultQueue, api => api.ReadBouncesAsync(CancellationToken.None), MessagingJobs.BounceReaderCron, options);
         jobs.AddOrUpdate<IPrivacyJobs>(
             PrivacyJobs.RetentionJobId, DefaultQueue, api => api.RunRetentionAsync(CancellationToken.None), PrivacyJobs.RetentionCron, options);
         jobs.AddOrUpdate<IEmailRetentionJob>(
@@ -85,6 +87,8 @@ internal static class HangfireSetup
             SecurityAlertJobs.AlertsJobId, DefaultQueue, api => api.RunAsync(CancellationToken.None), SecurityAlertJobs.AlertsCron, options);
         jobs.AddOrUpdate<ISecurityAlertJobs>(
             SecurityAlertJobs.MonthlyReviewJobId, DefaultQueue, api => api.SendMonthlyReviewAsync(CancellationToken.None), SecurityAlertJobs.MonthlyReviewCron, options);
+        jobs.AddOrUpdate<IAuditRetentionJob>(
+            AuditRetentionJobs.JobId, DefaultQueue, api => api.PurgeAsync(CancellationToken.None), AuditRetentionJobs.Cron, options);
         // Host job: weekly analytics summary mail. Registered always; it does nothing unless Analytics:Enabled=true.
         jobs.AddOrUpdate<AnalyticsReportJob>(
             AnalyticsReportJob.JobId, DefaultQueue, job => job.RunAsync(CancellationToken.None), AnalyticsReportJob.Cron, options);

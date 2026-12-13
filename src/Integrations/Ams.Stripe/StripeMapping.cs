@@ -34,7 +34,9 @@ internal static class StripeMapping
             s.Id,
             s.CustomerId,
             s.Status,
-            s.CancelAtPeriodEnd,
+            // Flexible billing (the default of new accounts): the Customer Portal schedules the cancellation with a date and
+            // leaves cancel_at_period_end false. Either one means "will not renew".
+            s.CancelAtPeriodEnd || s.CancelAt is not null,
             Opt(s.CancelAt),
             Opt(s.CanceledAt),
             Opt(s.EndedAt),

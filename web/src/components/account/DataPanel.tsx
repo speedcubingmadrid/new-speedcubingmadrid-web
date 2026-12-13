@@ -4,12 +4,54 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { applyApiError } from '../form-utils';
 import { Alert, Field, SubmitButton } from '../ui';
+import { describeRequestError } from '../../lib/client/errors';
 import { http } from '../../lib/client/http';
 import { accountSchema } from '../../lib/client/schemas';
 import type { Me } from '../../lib/client/types';
 import { handleUnauthorized } from './hooks';
 
 type Values = z.infer<typeof accountSchema>;
+
+/** "No me ha llegado": a new confirmation link to the login e-mail (the API allows one every couple of minutes). */
+function ResendConfirmation() {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const resend = async () => {
+    setState('busy');
+    setError(null);
+    try {
+      await http.post('/api/me/resend-confirmation');
+      setState('sent');
+    } catch (e) {
+      if (handleUnauthorized(e)) return;
+      setError(describeRequestError(e));
+      setState('idle');
+    }
+  };
+
+  if (state === 'sent') {
+    return (
+      <Alert kind="success">
+        Te hemos enviado un nuevo correo de confirmación. Mira también en la carpeta de spam. El
+        enlace anterior ya no sirve.
+      </Alert>
+    );
+  }
+
+  return (
+    <div>
+      {error && <Alert kind="error">{error}</Alert>}
+      <button
+        type="button"
+        className="btn-button btn-button--secondary"
+        disabled={state === 'busy'}
+        onClick={() => void resend()}
+      >
+        {state === 'busy' ? 'Enviando…' : 'Reenviar el correo de confirmación'}
+      </button>
+    </div>
+  );
+}
 
 export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
   const {
@@ -54,6 +96,7 @@ export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me)
         <dt>Correo de acceso</dt>
         <dd>
           {me.loginEmail} {me.emailConfirmed ? '(confirmado)' : '(sin confirmar: revisa tu correo)'}
+          {!me.emailConfirmed && <ResendConfirmation />}
         </dd>
         {me.birthDate && (
           <>

@@ -251,8 +251,10 @@ internal static class PrivacyEndpoints
             return JoinEndpoints.Problem(409, "membership_active", "La persona sigue siendo socia o tiene una suscripción activa: da de baja la cuota antes de borrar la cuenta.");
         }
 
-        var report = await erasure.EraseAsync(id, ErasureSources.Admin, reason, ct);
+        // Close an open request first: its resolution is audited, then the erasure deletes the request row with the rest.
         await requests.CloseForErasedAccountAsync(id, actor.Email, ct);
-        return TypedResults.Ok(new EraseAccountResponse(report.Identity == IdentityErasureOutcome.Erased, report.PaymentsDetached, report.MailRowsBlanked, report.MemberRowDeleted));
+        var report = await erasure.EraseAsync(id, ErasureSources.Admin, reason, ct);
+        return TypedResults.Ok(new EraseAccountResponse(
+            report.Identity == IdentityErasureOutcome.Erased, report.PaymentsDeleted, report.MailRowsDeleted, report.MemberRowDeleted, report.LegalRecordId is not null));
     }
 }

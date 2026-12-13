@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
     <!-- Contracts namespace only (IEmailTransport) -->
     <ProjectReference Include="..\Ams.Messaging\Ams.Messaging.csproj" />
+    <!-- Admin sign-in: group membership through the Directory API -->
+    <ProjectReference Include="..\..\Integrations\Ams.Google\Ams.Google.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Microsoft.AspNetCore.Builder" />
@@ -20,6 +22,9 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- Pins the patched version of a transitive dependency of the OIDC package (see Directory.Packages.props) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 </Project>
 

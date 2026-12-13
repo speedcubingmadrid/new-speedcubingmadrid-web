@@ -180,7 +180,7 @@ public sealed class NotificationTests(ApiFixture fixture)
     {
         var account = await Host.NewAccountAsync();
         var period = await AddPeriodAsync(account, Now.AddYears(-1).AddDays(-10), Now.AddDays(-10));
-        await AddSubscriptionAsync(account, "active", cancelAtPeriodEnd: false);
+        await AddSubscriptionAsync(account, "canceled", cancelAtPeriodEnd: false);
 
         await RunAsync(j => j.ExpirePeriodsAsync(Ct));
         await RunAsync(j => j.ExpirePeriodsAsync(Ct));

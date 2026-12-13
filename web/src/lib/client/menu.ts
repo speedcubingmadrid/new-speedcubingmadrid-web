@@ -7,6 +7,8 @@ export interface MenuLeaf {
   external?: boolean;
   /** Page not built yet: shows the "no disponible" toast instead of navigating. */
   unavailable?: boolean;
+  /** An action instead of a page (e.g. "Cerrar sesión"): the link's default navigation is cancelled and this runs. */
+  onSelect?: () => void;
 }
 
 export interface MenuItem extends MenuLeaf {

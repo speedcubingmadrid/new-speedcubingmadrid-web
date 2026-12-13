@@ -3,6 +3,7 @@ import { Anchor, Group, Stack, Tabs, Text, Title } from "@mantine/core";
 import { useMemberFile, usePerson } from "../api/client";
 import { ErrorNotice, Loading } from "../components/common";
 import { fullName } from "../lib/format";
+import { EraseSection } from "./file/EraseSection";
 import { HistorySection } from "./file/HistorySection";
 import { MembershipSection } from "./file/MembershipSection";
 import { PersonSection } from "./file/PersonSection";
@@ -52,6 +53,7 @@ export function FilePage() {
             ) : (
               <MembershipSection accountId={id} file={member.data} />
             )}
+            <EraseSection person={person.data} />
           </Stack>
         </Tabs.Panel>
         <Tabs.Panel value="historial" pt="md">

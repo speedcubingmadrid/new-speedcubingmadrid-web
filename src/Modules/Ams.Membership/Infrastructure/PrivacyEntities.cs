@@ -42,6 +42,9 @@ internal sealed class DeletionRequest
 
 internal static class RetentionKinds
 {
+    /// <summary>The account was warned that it will be deactivated for inactivity (a year without signing in).</summary>
+    public const string DeactivationNotice = "deactivation_notice";
+
     /// <summary>The account was warned that it will be erased for inactivity.</summary>
     public const string InactiveAccount = "inactive_account";
 

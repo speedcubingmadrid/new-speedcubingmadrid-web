@@ -9,9 +9,9 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 | `identity` | Identity | `accounts`, `credentials`, `sessions`, `external_logins`, `guardianships`, `email_tokens`, `known_devices`, `account_roles`, `recovery_codes`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `content` | Content | `outbox_messages`, `__ef_migrations_history` |
-| `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `outbox_messages`, `__ef_migrations_history` (see below) |
+| `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `competitions` | Competitions | `competitions`, `outbox_messages`, `__ef_migrations_history` (see below) |
-| `audit` | Audit | `audit_log`, `__ef_migrations_history` |
+| `audit` | Audit | `audit_log`, `legal_records`, `alert_state`, `__ef_migrations_history` |
 | `hangfire` | Hangfire.PostgreSql | managed by Hangfire (created on first start) |
 
 ## Conventions
@@ -39,6 +39,17 @@ Present in every module that publishes events (D-005).
 
 Partial index `ix_outbox_messages_pending` on `occurred_at` where `processed_at IS NULL AND NOT dead_lettered`.
 
+## `audit.legal_records`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | v7 |
+| `entity`, `entity_id` | varchar(100) | e.g. `account` + the account id (index) |
+| `kind` | varchar(100) | `erased_account` |
+| `payload` | text | JSON snapshot, **encrypted** (Data Protection) |
+| `created_at` | timestamptz | |
+| `keep_until` | timestamptz | deleted by `audit-retention` after it (index) |
+
 ## `audit.audit_log`
 
 Append-only (D-007). See [auditing and logging](auditing-and-logging.md).
@@ -56,7 +67,7 @@ Append-only (D-007). See [auditing and logging](auditing-and-logging.md).
 | `user_agent` | varchar(400) null | |
 | `data` | jsonb null | non-sensitive context |
 
-Indexes: `occurred_at`, `(entity, entity_id)`, `actor_id`. Triggers `audit_log_no_update_delete` (rows) and `audit_log_no_truncate` (statement) call `audit.forbid_audit_log_change()`, which raises SQLSTATE `23000`. The database owner could still drop the trigger; restricting the application role's privileges is an infrastructure hardening item.
+Indexes: `occurred_at`, `(entity, entity_id)`, `actor_id`. Triggers `audit_log_no_update_delete` (rows) and `audit_log_no_truncate` (statement) call `audit.forbid_audit_log_change()`, which raises SQLSTATE `23000`, except a `DELETE` of a row older than 6 years in a transaction that set `ams.audit_purge = 'on'` (the `audit-retention` job). The database owner could still drop the trigger; restricting the application role's privileges is an infrastructure hardening item.
 
 ## `identity` schema
 
@@ -173,6 +184,8 @@ Constraints worth knowing:
 
 `email_log` (migration `AddEmailLog`): the persistent e-mail queue and send log. Details and lifecycle in [messaging.md](messaging.md).
 
+`email_bounces` (migration `AddEmailBounces`): failed recipients read from bounce notices (`id`, `gmail_message_id` indexed, `recipient` encrypted and nullable, `status`, `permanent`, `bounced_at`, `created_at` indexed). See [messaging.md](messaging.md#gmail-transport-and-bounces).
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid PK | Version 7. |
@@ -236,7 +249,7 @@ erDiagram
     }
 ```
 
-- `consents` is **append-only**: a database trigger (same pattern as `audit.audit_log`) rejects `UPDATE`, `DELETE` and `TRUNCATE`. The current state of a type is the newest row. An erasure request needs a deliberate, reviewed operator action (drop the trigger in a migration), never application code.
+- `consents` is **append-only**: a database trigger (same pattern as `audit.audit_log`) rejects `UPDATE`, `DELETE` and `TRUNCATE`. The current state of a type is the newest row. Exception: the account erasure, in a transaction with `SET LOCAL ams.erasure = 'on'`, may delete rows and clear `ip_hash` (migration `AllowConsentErasure`, board decision 2026-12-12).
 - Encrypted columns use Data Protection purposes `Ams.Membership.members.<column>`; SQL cannot filter them (Q-002).
 - `members` rows are created lazily on the first profile or guardian write. `level`, `source`, `historical_since` and the M3 additions listed in the billing section below are written by the payments flow. Deviation from the spec column list: `guardian_hidden_at` is replaced by `guardian_kept_at` (the "hidden" state at 18 is derived from the age; only the keep choice is stored) and `phone` is added (the spec encrypts it).
 - Index `ix_consents_account_id_type_given_at`; check constraint on `consents.type`.

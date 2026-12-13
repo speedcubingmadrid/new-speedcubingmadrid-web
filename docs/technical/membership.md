@@ -26,7 +26,7 @@ Birth date: set at registration (`POST /api/membership/register`) or once throug
 
 ## `profileComplete`
 
-`true` when all hold: the birth date is known; if the person is under 18, guardian data exists; the `data_processing` consent is currently granted. NIF and phone are optional for adults, and the guardian NIF is validated when the guardian is saved. This is the minimum before joining (M3).
+`true` when all hold: the birth date is known; from 18 the person has a NIF (`ConsentPolicy.NifRequired`, board decision 2026-12-12); if the person is under 18, guardian data exists; the `data_processing` box is currently ticked. The phone is optional; the guardian NIF is required and validated when the guardian is saved. This is the minimum before joining (M3).
 
 `guardianDecisionPending` is `true` when the person is 18 or more, guardian data is still stored and they have not chosen "keep".
 
@@ -46,7 +46,7 @@ Order of work:
 3. `IIdentityApi.RegisterAsync(..., signIn: false)`.
 4. Only on `Created`: `SetBirthDateAsync` → `SaveGuardianDataAsync` (only if under 18) → `SetConsentsAsync(accountId, accountId, ...)` (under 14: stored with `given_by_guardian = true`, reading of Q-015: the person operating the new account is the guardian). `EmailAlreadyRegistered` writes nothing.
 
-Rules: birth date `birth_date_required`, `birth_date_invalid` (not `yyyy-MM-dd`), `birth_date_too_old` (before 1900), `birth_date_future` (after today in Madrid). Guardian: required under 18 (`guardian: guardian_data_required`), field errors use prefixed names `guardian.fullName`, `guardian.nif`, `guardian.email`, `guardian.phone` with the existing `guardian_*` codes (the top-level `email` is the account's); **ignored** for adults (not stored, no error). Consents: the usual codes plus `data_processing_required` (under `consents`) when `data_processing` is missing or not granted; optional types may be sent with `granted: false` (stored as an explicit "no").
+Rules: NIF (`nif`, top level) `nif_required` from 18 (`nif_invalid` for any age when given; `PUT /api/me/profile` refuses to leave an adult without one, `POST /api/admin/members/{id}/manual-membership` answers 409 `nif_required`); birth date `birth_date_required`, `birth_date_invalid` (not `yyyy-MM-dd`), `birth_date_too_old` (before 1900), `birth_date_future` (after today in Madrid). Guardian: required under 18 (`guardian: guardian_data_required`), field errors use prefixed names `guardian.fullName`, `guardian.nif`, `guardian.email`, `guardian.phone` with the existing `guardian_*` codes (the top-level `email` is the account's); **ignored** for adults (not stored, no error). Consents: the usual codes plus `data_processing_required` (under `consents`) when `data_processing` is missing or not granted; optional types may be sent with `granted: false` (stored as an explicit "no").
 
 **Partial failure.** Once the account exists, a failure saving birth date, guardian or consents (exception or non-success result) is logged as a warning/error with the account id and the failed step only (never values) and the generic 202 is still returned: the response must not reveal what happened. The user then gets the "complete your profile" alert in `/cuenta` (`profileComplete: false`) and can finish the data. Steps run in order and stop at the first failure.
 
@@ -115,14 +115,14 @@ Derived, never stored. Inputs: periods, latest subscription (`status`, `cancel_a
 
 | State | Rule |
 | --- | --- |
-| `Member` | inside a paid period, subscription not failing and not ending (also manual memberships, which have no subscription) |
+| `Member` | inside a paid period (or just after it, when the subscription is about to renew), subscription not failing and not ending (also manual memberships, which have no subscription) |
 | `ScheduledCancellation` | inside a paid period and `cancel_at_period_end` or the subscription is `canceled` |
-| `PaymentPending` | subscription `past_due`/`unpaid` inside a period, or a period ended less than 8 days ago with the subscription still failing |
+| `PaymentPending` | subscription `past_due`/`unpaid` inside a period, or after the last period while the subscription keeps failing (until Stripe cancels it) |
 | `Expired` | had a period that has ended and none of the above (an open Checkout does not change it) |
 | `PaymentStarted` | never had a started period and a Checkout session is still open |
 | `Registered` | none of the above |
 
-Members are `Member`, `ScheduledCancellation` and `PaymentPending` only. Readings chosen: Stripe retries 3 times in 7 days and the person stays a member meanwhile, so `PaymentPending` outlives the end date by up to **8 days** (7 + 1 for webhook lag); after that, or as soon as Stripe cancels, the period counts as ended at its **original end date**. The `membership-expire` job (M3.6) must therefore not close a period whose account is still `PaymentPending`. A period that has not started yet (manual grant dated in the future) makes nobody a member.
+Members are `Member`, `ScheduledCancellation` and `PaymentPending` only. Board decision (2026-12-11): the person **stays a member until Stripe cancels the subscription**, however long the retries configured in the dashboard last (about 3 weeks today), so `PaymentPending` outlives the end date (`SubscriptionFacts.KeepsMembership`). There is no time limit in our code: Stripe decides and the web copies it. As soon as Stripe cancels (or marks it `unpaid`), the period counts as ended at its **original end date**. The `membership-expire` job (M3.6) must therefore not close a period whose account is still `PaymentPending`. A period that has not started yet (manual grant dated in the future) makes nobody a member.
 
 ### Reminders (`RenewalReminderPlanner`)
 

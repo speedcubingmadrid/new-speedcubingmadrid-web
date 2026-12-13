@@ -108,7 +108,8 @@ public class BillingPlannerTests
     public void A_period_without_successor_expires()
     {
         var p = Span(Madrid(2025, 11, 20));
-        var decision = BillingPlanner.DecideExpiry(p, [p], Active, Madrid(2026, 11, 21));
+        Assert.Equal(ExpiryAction.KeepForRetry, BillingPlanner.DecideExpiry(p, [p], Active, p.EndsAt.AddHours(1)).Action); // about to renew
+        var decision = BillingPlanner.DecideExpiry(p, [p], new SubscriptionFacts("unpaid", false), Madrid(2026, 11, 21));
         Assert.Equal((ExpiryAction.Expire, BillingValues.EndExpired), (decision.Action, decision.Cause));
     }
 
@@ -130,12 +131,12 @@ public class BillingPlannerTests
     }
 
     [Fact]
-    public void Failing_renewal_inside_the_retry_grace_keeps_the_period_open()
+    public void Failing_renewal_keeps_the_period_open_until_stripe_cancels()
     {
         var p = Span(Madrid(2025, 11, 20));
         var failing = new SubscriptionFacts("past_due", false);
-        Assert.Equal(ExpiryAction.KeepForRetry, BillingPlanner.DecideExpiry(p, [p], failing, p.EndsAt.AddDays(3)).Action);
-        Assert.Equal(ExpiryAction.Expire, BillingPlanner.DecideExpiry(p, [p], failing, p.EndsAt.AddDays(9)).Action);
+        Assert.Equal(ExpiryAction.KeepForRetry, BillingPlanner.DecideExpiry(p, [p], failing, p.EndsAt.AddDays(21)).Action);
+        Assert.Equal(ExpiryAction.Expire, BillingPlanner.DecideExpiry(p, [p], new SubscriptionFacts("canceled", false), p.EndsAt.AddDays(21)).Action);
     }
 
     [Fact]

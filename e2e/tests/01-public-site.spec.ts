@@ -42,7 +42,7 @@ test.describe('Public site', () => {
     await expect(bar.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/hazte-socio');
     await expect(bar.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
     await expect(bar.getByRole('button', { name: 'Área socios' })).toHaveCount(0);
-    await expect(bar.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Panel de administración' })).toHaveCount(0);
   });
 
   test('pages that do not exist yet show the "no disponible" toast @smoke', async ({ page }) => {
@@ -124,5 +124,23 @@ test.describe('Public site', () => {
     const response = await page.goto('/admin/');
     expect(response?.headers()['x-robots-tag']).toContain('noindex');
     await expect(page.getByRole('link', { name: 'Entrar (desarrollo)' })).toBeVisible();
+  });
+});
+
+test.describe('Cookie notice', () => {
+  // A first visit: nothing in localStorage (the config closes the notice for every other test).
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('informs once and stays closed after "Entendido"', async ({ page }) => {
+    await page.goto('/');
+    const notice = page.getByRole('region', { name: 'Aviso de cookies' });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole('link', { name: 'Más información' })).toHaveAttribute('href', '/legal/cookies');
+
+    await notice.getByRole('button', { name: 'Entendido' }).click();
+    await expect(notice).toBeHidden();
+
+    await page.goto('/speedcubing');
+    await expect(page.getByRole('region', { name: 'Aviso de cookies' })).toBeHidden();
   });
 });

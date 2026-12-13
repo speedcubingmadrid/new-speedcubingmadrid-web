@@ -122,23 +122,23 @@ describe('sessionStorage cache', () => {
 
 describe('resolveHeaderState', () => {
   const now = () => 1000;
-  const me = (body: { showAdminPanel?: boolean; roles?: string[] } = {}) =>
-    vi.fn().mockResolvedValue(body);
+  const me = (body: { showAdminPanel?: boolean } = {}) =>
+    vi.fn().mockResolvedValue({ signedIn: true, ...body });
 
-  it('maps /api/me + membership and caches both together', async () => {
+  it('maps the session + membership and caches both together', async () => {
     const storage = memoryStorage();
-    const fetchMe = me({ showAdminPanel: true, roles: ['Board'] });
+    const fetchSession = me({ showAdminPanel: true });
     const fetchMembership = vi.fn().mockResolvedValue({ isMember: true });
-    const deps = { fetchMe, fetchMembership, storage, now };
+    const deps = { fetchSession, fetchMembership, storage, now };
     expect(await resolveHeaderState(deps)).toEqual(info('member', true));
     expect(await resolveHeaderState(deps)).toEqual(info('member', true));
-    expect(fetchMe).toHaveBeenCalledTimes(1); // second call served from the cache
+    expect(fetchSession).toHaveBeenCalledTimes(1); // second call served from the cache
     expect(fetchMembership).toHaveBeenCalledTimes(1);
   });
 
   it('showAdminPanel absent (older API) means false', async () => {
     const result = await resolveHeaderState({
-      fetchMe: me({}),
+      fetchSession: me({}),
       fetchMembership: vi.fn().mockResolvedValue({ isMember: false }),
       storage: memoryStorage(),
       now,
@@ -148,7 +148,7 @@ describe('resolveHeaderState', () => {
 
   it('signed in without membership', async () => {
     const result = await resolveHeaderState({
-      fetchMe: me({ showAdminPanel: true }),
+      fetchSession: me({ showAdminPanel: true }),
       fetchMembership: vi.fn().mockResolvedValue({ isMember: false }),
       storage: memoryStorage(),
       now,
@@ -156,11 +156,22 @@ describe('resolveHeaderState', () => {
     expect(result).toEqual(info('user', true));
   });
 
-  it('401 on /api/me is signed out, cached, and membership is never requested', async () => {
+  it('signedIn: false is signed out, cached, and membership is never requested', async () => {
     const storage = memoryStorage();
     const fetchMembership = vi.fn();
-    const fetchMe = vi.fn().mockRejectedValue(new ApiRequestError(401));
-    expect(await resolveHeaderState({ fetchMe, fetchMembership, storage, now })).toEqual(
+    const fetchSession = vi.fn().mockResolvedValue({ signedIn: false, showAdminPanel: false });
+    expect(await resolveHeaderState({ fetchSession, fetchMembership, storage, now })).toEqual(
+      info('anonymous'),
+    );
+    expect(fetchMembership).not.toHaveBeenCalled();
+    expect(readCachedState(storage, now())).toEqual(info('anonymous'));
+  });
+
+  it('401 on the session call is signed out, cached, and membership is never requested', async () => {
+    const storage = memoryStorage();
+    const fetchMembership = vi.fn();
+    const fetchSession = vi.fn().mockRejectedValue(new ApiRequestError(401));
+    expect(await resolveHeaderState({ fetchSession, fetchMembership, storage, now })).toEqual(
       info('anonymous'),
     );
     expect(fetchMembership).not.toHaveBeenCalled();
@@ -170,9 +181,9 @@ describe('resolveHeaderState', () => {
   it('does not cache other /api/me failures (unknown)', async () => {
     const storage = memoryStorage();
     for (const status of [0, 500]) {
-      const fetchMe = vi.fn().mockRejectedValue(new ApiRequestError(status));
+      const fetchSession = vi.fn().mockRejectedValue(new ApiRequestError(status));
       const fetchMembership = vi.fn();
-      expect(await resolveHeaderState({ fetchMe, fetchMembership, storage, now })).toBeNull();
+      expect(await resolveHeaderState({ fetchSession, fetchMembership, storage, now })).toBeNull();
     }
     expect(storage.data.size).toBe(0);
   });
@@ -180,7 +191,7 @@ describe('resolveHeaderState', () => {
   it('membership failure after /api/me: signed-in non-member, not cached', async () => {
     const storage = memoryStorage();
     const result = await resolveHeaderState({
-      fetchMe: me({ showAdminPanel: true }),
+      fetchSession: me({ showAdminPanel: true }),
       fetchMembership: vi.fn().mockRejectedValue(new ApiRequestError(500)),
       storage,
       now,
@@ -191,11 +202,11 @@ describe('resolveHeaderState', () => {
 
   it('asks again after the cache was cleared', async () => {
     const storage = memoryStorage();
-    const fetchMe = me({});
+    const fetchSession = me({});
     const fetchMembership = vi.fn().mockResolvedValue({ isMember: false });
-    await resolveHeaderState({ fetchMe, fetchMembership, storage, now });
+    await resolveHeaderState({ fetchSession, fetchMembership, storage, now });
     clearCachedState(storage);
-    await resolveHeaderState({ fetchMe, fetchMembership, storage, now });
-    expect(fetchMe).toHaveBeenCalledTimes(2);
+    await resolveHeaderState({ fetchSession, fetchMembership, storage, now });
+    expect(fetchSession).toHaveBeenCalledTimes(2);
   });
 });

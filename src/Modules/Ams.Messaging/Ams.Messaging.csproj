@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Mjml.Net" />
+    <!-- MIME of the Gmail transport and parsing of bounce notices -->
+    <PackageReference Include="MimeKit" />
     <PackageReference Include="Scriban" />
     <!-- Hangfire.Core pulls a vulnerable Newtonsoft.Json; pin a patched version -->
     <PackageReference Include="Newtonsoft.Json" />

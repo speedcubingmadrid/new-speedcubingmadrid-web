@@ -21,7 +21,8 @@ internal sealed record RegisterBody(
     string? BirthDate = null,
     RegisterGuardianBody? Guardian = null,
     List<RegisterConsentBody>? Consents = null,
-    string? Altcha = null);
+    string? Altcha = null,
+    string? Nif = null);
 
 internal sealed record ConsentTextResponse(string Type, string TextVersion, string Text, bool Required);
 
@@ -83,7 +84,7 @@ internal static class RegistrationEndpoints
 
         var guardian = body.Guardian is null ? null : new GuardianData(body.Guardian.FullName, body.Guardian.Nif, body.Guardian.Email, body.Guardian.Phone);
         var consents = body.Consents?.Select(c => new ConsentAnswer(c.Type, c.Granted, c.TextVersion)).ToArray();
-        var plan = orchestrator.Plan(body.BirthDate, guardian, consents, errors);
+        var plan = orchestrator.Plan(body.BirthDate, body.Nif, guardian, consents, errors);
         if (errors.Count > 0 || plan is null)
         {
             return TypedResults.ValidationProblem(errors);

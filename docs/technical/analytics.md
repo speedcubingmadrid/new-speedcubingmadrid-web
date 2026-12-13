@@ -16,7 +16,7 @@ flowchart LR
 
 ## 1. Caddy access log (`deploy/Caddyfile`)
 
-Already in place since M0 and slimmed for analytics. `log` writes JSON to `/var/log/caddy/access.log` (volume `caddy_logs`, rolled at 10 MB, 5 files kept) through `format filter`:
+Already in place since M0 and slimmed for analytics. `log` writes JSON to `/var/log/caddy/access.log` (volume `caddy_logs`, rolled daily and at 10 MB, uncompressed, rolled files kept 90 days) through `format filter`:
 
 | Field | Treatment |
 | --- | --- |

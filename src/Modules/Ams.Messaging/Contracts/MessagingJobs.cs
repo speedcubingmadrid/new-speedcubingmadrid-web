@@ -7,6 +7,18 @@ public static class MessagingJobs
 
     /// <summary>Every 10 minutes.</summary>
     public const string SweeperCron = "*/10 * * * *";
+
+    public const string BounceReaderJobId = "email-bounces";
+
+    /// <summary>Every hour at minute 17.</summary>
+    public const string BounceReaderCron = "17 * * * *";
+}
+
+/// <summary>Hourly bounce reader (Gmail transport only; does nothing with the File or SMTP transports).</summary>
+public interface IEmailBounceJob
+{
+    /// <returns>How many failed recipients were recorded in this run.</returns>
+    Task<int> ReadBouncesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Entry points of the recurring jobs of Messaging (resolved by Hangfire from the DI container).</summary>

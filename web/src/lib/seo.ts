@@ -74,6 +74,7 @@ export const DISALLOWED_PATHS = [
   '/registro',
   '/recuperar',
   '/confirmar-correo',
+  '/reactivar-cuenta',
   '/cerrar-sesiones',
   '/_internal/',
 ];

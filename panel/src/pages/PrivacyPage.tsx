@@ -9,23 +9,22 @@ import {
   Stack,
   Table,
   Text,
-  TextInput,
   Textarea,
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   useDeletionRequests,
-  useEraseAccount,
   useRequestDetail,
   useResolveRequest,
   type DeletionRequestItem,
   type RequestStatusFilter,
 } from "../api/privacy";
 import { ErrorNotice, Loading } from "../components/common";
+import { EraseAccountModal } from "../components/EraseAccountModal";
 import { errorMessage } from "../lib/errors";
 import { formatDateTime } from "../lib/format";
-import { OUTCOME_LABEL, canErase, confirmationMatches, requesterName } from "../lib/privacy";
+import { OUTCOME_LABEL, canErase, requesterName } from "../lib/privacy";
 
 function ReasonModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const detail = useRequestDetail(id);
@@ -89,56 +88,6 @@ function ResolveModal({ item, onClose }: { item: DeletionRequestItem | null; onC
           </Button>
           <Button onClick={submit} loading={resolve.isPending}>
             Cerrar solicitud
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
-  );
-}
-
-function EraseModal({ item, onClose }: { item: DeletionRequestItem | null; onClose: () => void }) {
-  const erase = useEraseAccount();
-  const [typed, setTyped] = useState("");
-  const [reason, setReason] = useState("Solicitud de la persona interesada");
-  const username = item?.username ?? null;
-  const ready = confirmationMatches(typed, username) && reason.trim().length >= 3;
-
-  const submit = () => {
-    if (!item) return;
-    erase.mutate(
-      { accountId: item.accountId, confirm: typed.trim(), reason: reason.trim() },
-      {
-        onSuccess: () => {
-          notifications.show({ color: "green", message: "Cuenta borrada." });
-          setTyped("");
-          onClose();
-        },
-      },
-    );
-  };
-
-  return (
-    <Modal opened={item !== null} onClose={onClose} title="Borrar la cuenta" centered>
-      <Stack>
-        <Alert color="red" title="No se puede deshacer">
-          Se anonimizan los datos de la cuenta, el perfil y los datos del tutor, se cierran sus sesiones y se
-          vacían los correos guardados. Los pagos se conservan sin nombre ni NIF del pagador, y el registro de
-          auditoría se mantiene. Si la persona sigue siendo socia, da de baja su cuota antes.
-        </Alert>
-        <TextInput
-          label={`Escribe el usuario «${username ?? ""}» para confirmar`}
-          value={typed}
-          onChange={(e) => setTyped(e.currentTarget.value)}
-          autoComplete="off"
-        />
-        <TextInput label="Motivo (queda en el registro)" value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
-        {erase.isError ? <Alert color="red">{errorMessage(erase.error)}</Alert> : null}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose} disabled={erase.isPending}>
-            Cancelar
-          </Button>
-          <Button color="red" onClick={submit} disabled={!ready} loading={erase.isPending}>
-            Borrar cuenta
           </Button>
         </Group>
       </Stack>
@@ -231,7 +180,12 @@ export function PrivacyPage() {
       ) : null}
       <ReasonModal id={reasonId} onClose={() => setReasonId(null)} />
       <ResolveModal item={resolving} onClose={() => setResolving(null)} />
-      <EraseModal key={erasing?.id ?? "none"} item={erasing} onClose={() => setErasing(null)} />
+      <EraseAccountModal
+        key={erasing?.id ?? "none"}
+        target={erasing}
+        defaultReason="Solicitud de la persona interesada"
+        onClose={() => setErasing(null)}
+      />
     </Stack>
   );
 }

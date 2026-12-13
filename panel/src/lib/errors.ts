@@ -15,6 +15,9 @@ const BY_CODE: Record<string, string> = {
   cannot_reset_self:
     "No puedes desactivar tu propia verificación en dos pasos desde el panel.",
   reason_required: "Indica el motivo (entre 3 y 200 caracteres).",
+  membership_active:
+    "La persona sigue siendo socia o tiene una suscripción activa: da de baja la cuota antes de borrar la cuenta.",
+  cannot_erase_self: "No puedes borrar tu propia cuenta desde el panel.",
   reauth_required:
     "Hace falta confirmar tu identidad para hacer esto. Inténtalo de nuevo y pulsa Continuar.",
   csrf_invalid: "La sesión de seguridad ha caducado. Recarga la página.",
@@ -25,6 +28,8 @@ const BY_CODE: Record<string, string> = {
   title_invalid: "El título debe tener entre 3 y 150 caracteres.",
   category_invalid: "Elige una categoría válida.",
   date_invalid: "La fecha del documento no es válida.",
+  nif_required:
+    "La persona es mayor de edad y no tiene NIF: debe añadirlo en «Mi cuenta» antes del alta.",
 };
 
 export function errorMessage(error: unknown): string {

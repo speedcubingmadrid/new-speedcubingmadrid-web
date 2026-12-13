@@ -4,7 +4,7 @@ namespace Ams.Messaging.Contracts;
 public sealed record EmailMessage(IReadOnlyList<string> To, string Subject, string TextBody, string? HtmlBody = null, string? ReplyTo = null);
 
 /// <summary>
-/// Sends email. Implementations: file/SMTP (development), Gmail API (M2.10). In Staging the registered instance is wrapped
+/// Sends email. Implementations: file/SMTP (development), Gmail API (<c>Mail:Transport=Gmail</c>, M2.10). In Staging the registered instance is wrapped
 /// by an allow-list decorator so test data never mails real people.
 /// </summary>
 public interface IEmailTransport

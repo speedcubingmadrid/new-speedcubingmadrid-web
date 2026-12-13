@@ -4,6 +4,9 @@ import { ApiRequestError, type FieldErrors } from './http';
 
 export const ERROR_MESSAGES: Record<string, string> = {
   // generic
+  already_confirmed: 'Tu correo ya está confirmado. Recarga la página.',
+  resend_too_soon:
+    'Ya te hemos enviado un correo hace un momento. Espera un par de minutos antes de pedir otro.',
   body_required: 'Faltan datos en el formulario.',
   required: 'Este campo es obligatorio.',
   invalid: 'Revisa este campo.',
@@ -39,6 +42,9 @@ export const ERROR_MESSAGES: Record<string, string> = {
   altcha_required: 'Completa la comprobación anti-spam para continuar.',
   altcha_pending: 'Espera a que termine la comprobación anti-spam.',
   invalid_credentials: 'Correo o contraseña incorrectos.',
+  account_inactive:
+    'Tu cuenta está desactivada por inactividad. Revisa tu correo: te enviamos un enlace para reactivarla.',
+  not_inactive: 'Tu cuenta ya está activa: puedes iniciar sesión.',
   // two-step verification (docs/functional/accounts.md)
   invalid_two_factor_code:
     'El código no es correcto. Revisa que el reloj de tu móvil esté en hora o usa un código de recuperación.',
@@ -72,7 +78,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   text_version_stale: 'Los textos han cambiado. Los hemos recargado: revísalos y vuelve a guardar.',
   consents_required: 'Responde a los consentimientos.',
   data_processing_required:
-    'Para crear la cuenta de socio necesitas aceptar el tratamiento de datos.',
+    'Para hacerte socio o socia tienes que marcar que has leído la información sobre el tratamiento de datos.',
   consent_type_unknown: 'Consentimiento desconocido. Recarga la página.',
   consent_duplicate: 'Consentimiento repetido. Recarga la página.',
   // membership join / payment (docs/functional/membership.md)
@@ -122,8 +128,8 @@ export function fieldMessages(errors: FieldErrors): Record<string, string> {
 export function describeRequestError(error: unknown, fallback = GENERIC_MESSAGE): string {
   if (!(error instanceof ApiRequestError)) return fallback;
   if (error.isNetwork) return NETWORK_MESSAGE;
-  if (error.isRateLimited) return RATE_LIMIT_MESSAGE;
   if (error.code && error.code in ERROR_MESSAGES) return ERROR_MESSAGES[error.code]!;
+  if (error.isRateLimited) return RATE_LIMIT_MESSAGE;
   if (error.status === 401) return SESSION_EXPIRED_MESSAGE;
   // Errors not tied to a visible field (e.g. `guardian: still_minor`): show the first known message.
   const known = Object.values(error.errors)

@@ -37,6 +37,7 @@ public class MigrationsTests(ApiFixture fixture)
     public async Task Messaging_schema_has_the_email_log()
     {
         Assert.True(await TableExists("messaging", "email_log"));
+        Assert.True(await TableExists("messaging", "email_bounces"));
     }
 
     [Fact]
@@ -51,6 +52,7 @@ public class MigrationsTests(ApiFixture fixture)
     {
         Assert.True(await TableExists("audit", "__ef_migrations_history"));
         Assert.True(await TableExists("audit", "audit_log"));
+        Assert.True(await TableExists("audit", "legal_records"));
     }
 
     [Fact]

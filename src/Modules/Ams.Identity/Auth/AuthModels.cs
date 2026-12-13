@@ -55,6 +55,12 @@ internal sealed record MeResponse(
 
 internal sealed record LoginResponse(MeResponse Me, string ReturnUrl);
 
+/// <summary>Answer of <c>GET /api/auth/session</c> (always 200): whether a member session is active and whether to show the admin button.</summary>
+internal sealed record SessionStateResponse(bool SignedIn, bool ShowAdminPanel)
+{
+    public static readonly SessionStateResponse Anonymous = new(false, false);
+}
+
 /// <summary>Answer of <c>POST /api/auth/login</c> when the account has 2FA: no session yet, only a 5-minute ticket for <c>POST /api/auth/login/2fa</c>.</summary>
 internal sealed record TwoFactorRequiredResponse(string Status, string Ticket, int ExpiresInSeconds);
 

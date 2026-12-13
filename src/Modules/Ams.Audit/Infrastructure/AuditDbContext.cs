@@ -1,4 +1,7 @@
+using Ams.SharedKernel.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Ams.Audit.Infrastructure;
 
@@ -39,13 +42,15 @@ internal sealed class AlertState
     public DateTimeOffset? At { get; set; }
 }
 
-internal sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) : DbContext(options)
+internal sealed class AuditDbContext(DbContextOptions<AuditDbContext> options, IDataProtectionProvider dataProtection) : DbContext(options)
 {
     public const string Schema = "audit";
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
     public DbSet<AlertState> AlertStates => Set<AlertState>();
+
+    public DbSet<LegalRecord> LegalRecords => Set<LegalRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,6 +76,18 @@ internal sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) :
             e.ToTable("alert_state");
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(64);
+        });
+        modelBuilder.Entity<LegalRecord>(e =>
+        {
+            e.ToTable("legal_records");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Entity).HasMaxLength(100).IsRequired();
+            e.Property(x => x.EntityId).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Payload).IsRequired()
+                .HasConversion((ValueConverter)new EncryptedStringConverter(dataProtection.CreateProtector("Ams.Audit.legal_records.payload")));
+            e.HasIndex(x => x.KeepUntil);
+            e.HasIndex(x => new { x.Entity, x.EntityId });
         });
     }
 }

@@ -146,6 +146,7 @@ export default function JoinWizard() {
   const band = ageBand(birthDate, madridToday());
   const birthLocked = profile?.birthDate != null;
   const guardianOnFile = profile?.guardian != null;
+  const nifOnFile = profile?.nif != null;
 
   const place = (codes: Record<string, string>): boolean => {
     clearErrors();
@@ -164,8 +165,12 @@ export default function JoinWizard() {
   const validate = (s: JoinStep): { fields?: Record<string, string>; banner?: string } => {
     if (s === 'cuenta') return { fields: validateStep('cuenta', getValues()) };
     if (s === 'datos') {
-      if (birthLocked && guardianOnFile) return {};
-      return { fields: validateStep('datos', getValues()) };
+      return {
+        fields: validateStep('datos', getValues(), madridToday(), {
+          nif: nifOnFile,
+          guardian: guardianOnFile,
+        }),
+      };
     }
     if (s === 'consentimientos') {
       if (!texts) return { banner: textsError ?? 'Cargando los textos legales…' };
@@ -345,7 +350,8 @@ export default function JoinWizard() {
             today={today}
             birthDateLocked={birthLocked}
             hideGuardian={guardianOnFile}
-            intro="Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora."
+            hideNif={nifOnFile}
+            intro="Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora y, si eres mayor de edad, tu NIF o NIE."
           />
         </div>
       )}

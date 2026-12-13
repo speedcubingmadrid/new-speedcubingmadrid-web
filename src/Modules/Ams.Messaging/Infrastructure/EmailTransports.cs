@@ -9,10 +9,22 @@ internal sealed class MailOptions
 {
     public const string SectionName = "Mail";
 
-    /// <summary>File or Smtp.</summary>
+    public const string GmailTransport = "Gmail";
+
+    /// <summary>File (default), Smtp (development) or Gmail (staging and production, needs the Google service account).</summary>
     public string Transport { get; set; } = "File";
 
-    public string From { get; set; } = "notificaciones-web@speedcubingmadrid.org";
+    /// <summary>
+    /// Sender address. With Gmail it is the Workspace user the service account impersonates (no "Send as" alias needed),
+    /// and its mailbox receives the bounce notices.
+    /// </summary>
+    public string From { get; set; } = "no-reply@speedcubingmadrid.org";
+
+    /// <summary>Display name of the sender.</summary>
+    public string FromName { get; set; } = "Asociación Madrileña de Speedcubing";
+
+    /// <summary>Reply-To when the message has none: replies reach the board's notifications group, not the unattended sender.</summary>
+    public string DefaultReplyTo { get; set; } = "notificaciones-web@speedcubingmadrid.org";
 
     /// <summary>Directory used by the File transport.</summary>
     public string FileDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "ams-mail");

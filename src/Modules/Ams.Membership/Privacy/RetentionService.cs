@@ -46,8 +46,9 @@ internal sealed partial class RetentionService(
     public async Task<RetentionRunResult> RunRetentionAsync(CancellationToken cancellationToken = default)
     {
         var exMembers = await AnonymiseExMembersAsync(cancellationToken);
+        var (deactivationWarned, deactivated) = await HandleDeactivationAsync(cancellationToken);
         var (warned, erased) = await HandleInactiveAsync(cancellationToken);
-        return new RetentionRunResult(exMembers, warned, erased);
+        return new RetentionRunResult(exMembers, warned, erased, deactivationWarned, deactivated);
     }
 
     internal async Task<int> AnonymiseExMembersAsync(CancellationToken ct)
@@ -117,6 +118,143 @@ internal sealed partial class RetentionService(
         }
 
         return erased;
+    }
+
+    /// <summary>
+    /// A year without signing in (board decision 2026-12-12): the account is warned, and deactivated by Identity when the grace
+    /// period passes without a sign-in or a reactivation. Accounts already old enough for the erasure rule are left to it.
+    /// </summary>
+    internal async Task<(int Warned, int Deactivated)> HandleDeactivationAsync(CancellationToken ct)
+    {
+        var settings = options.Value.Retention.InactiveAccounts;
+        if (!settings.Enabled)
+        {
+            return (0, 0);
+        }
+
+        var now = time.GetUtcNow();
+        var eraseCutoff = RetentionRules.InactiveCutoff(now, settings.Years);
+        var (candidates, states) = await InactiveCandidatesAsync(RetentionRules.InactiveCutoff(now, settings.DeactivateAfterYears), ct);
+        if (candidates.Count == 0)
+        {
+            return (0, 0);
+        }
+
+        var notices = (await db.RetentionNotices
+                .Where(n => n.Kind == RetentionKinds.DeactivationNotice && candidates.Contains(n.AccountId))
+                .ToListAsync(ct))
+            .ToDictionary(n => n.AccountId);
+
+        var toWarn = new List<Guid>();
+        var toDeactivate = new List<Guid>();
+        foreach (var id in candidates)
+        {
+            var state = states[id];
+            var lastActivity = state.LastSignInAt ?? state.CreatedAt;
+            if (state.IsDeactivated || lastActivity < eraseCutoff)
+            {
+                continue;
+            }
+
+            if (notices.TryGetValue(id, out var notice) && RetentionRules.WarningStillValid(notice.NotifiedAt, lastActivity))
+            {
+                if (RetentionRules.GraceOver(notice.NotifiedAt, now, settings.DeactivateGraceDays))
+                {
+                    toDeactivate.Add(id);
+                }
+            }
+            else
+            {
+                toWarn.Add(id);
+            }
+        }
+
+        var cap = Math.Max(1, settings.MaxPerRun);
+        toWarn = [.. toWarn.Take(cap)];
+        toDeactivate = [.. toDeactivate.Take(cap)];
+        if (settings.DryRun)
+        {
+            LogDeactivationDryRun(toWarn.Count, toDeactivate.Count);
+            return (toWarn.Count, toDeactivate.Count);
+        }
+
+        foreach (var id in toWarn)
+        {
+            if (notices.TryGetValue(id, out var stale))
+            {
+                db.RetentionNotices.Remove(stale); // came back after the old notice: warn again
+            }
+
+            var notice = new RetentionNotice { Id = Guid.CreateVersion7(), AccountId = id, Kind = RetentionKinds.DeactivationNotice, NotifiedAt = now };
+            db.RetentionNotices.Add(notice);
+            await db.SaveChangesAsync(ct);
+            await SendDeactivationNoticeAsync(id, notice.Id, now.AddDays(Math.Max(1, settings.DeactivateGraceDays)), ct);
+        }
+
+        var deactivated = 0;
+        foreach (var id in toDeactivate)
+        {
+            if (await identityPrivacy.DeactivateForInactivityAsync(id, ct))
+            {
+                deactivated++;
+            }
+        }
+
+        if (toWarn.Count + deactivated > 0)
+        {
+            LogDeactivation(toWarn.Count, deactivated);
+        }
+
+        return (toWarn.Count, deactivated);
+    }
+
+    /// <summary>Non-erased accounts inactive since <paramref name="cutoff"/> with no membership data and no web role.</summary>
+    private async Task<(List<Guid> Candidates, IReadOnlyDictionary<Guid, AccountPrivacyState> States)> InactiveCandidatesAsync(DateTimeOffset cutoff, CancellationToken ct)
+    {
+        var inactive = await identityPrivacy.FindInactiveAccountsAsync(cutoff, InactiveScanLimit, ct);
+        if (inactive.Count == 0)
+        {
+            return ([], new Dictionary<Guid, AccountPrivacyState>());
+        }
+
+        // Members and ex-members follow the ex-member rule, not this one.
+        var withMembershipData = (await db.Periods.AsNoTracking().Where(p => inactive.Contains(p.AccountId)).Select(p => p.AccountId).Distinct().ToListAsync(ct))
+            .Concat(await db.Payments.AsNoTracking().Where(p => inactive.Contains(p.AccountId)).Select(p => p.AccountId).Distinct().ToListAsync(ct))
+            .Concat(await db.Subscriptions.AsNoTracking().Where(s => inactive.Contains(s.AccountId)).Select(s => s.AccountId).Distinct().ToListAsync(ct))
+            .ToHashSet();
+        var withoutMembership = inactive.Where(id => !withMembershipData.Contains(id)).ToList();
+        if (withoutMembership.Count == 0)
+        {
+            return ([], new Dictionary<Guid, AccountPrivacyState>());
+        }
+
+        var states = await identityPrivacy.GetPrivacyStatesAsync(withoutMembership, ct);
+        return ([.. withoutMembership.Where(id => states.TryGetValue(id, out var s) && !s.HasRoles)], states);
+    }
+
+    private async Task SendDeactivationNoticeAsync(Guid accountId, Guid noticeId, DateTimeOffset deactivateOn, CancellationToken ct)
+    {
+        var info = await identity.GetMailInfoAsync(accountId, ct);
+        if (info is not { Email: { Length: > 0 } address })
+        {
+            return;
+        }
+
+        await email.EnqueueAsync(
+            new TemplatedEmail(
+                "membership/deactivation-notice",
+                [address],
+                "Tu cuenta de la AMS se desactivará por inactividad",
+                new Dictionary<string, object?>
+                {
+                    ["first_name"] = info.FirstName,
+                    ["deactivate_on"] = MailFormat.Date(deactivateOn),
+                    ["login_url"] = app.Value.PublicBaseUrl.TrimEnd('/') + "/acceder",
+                },
+                accountId,
+                "privacy",
+                DeduplicationKey: $"deactivation-notice:{noticeId}"),
+            ct);
     }
 
     internal async Task<(int Warned, int Erased)> HandleInactiveAsync(CancellationToken ct)
@@ -248,6 +386,12 @@ internal sealed partial class RetentionService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Retention (dry run): {Count} ex-member account(s) would be anonymised")]
     private partial void LogExMembersDryRun(int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Retention: {Warned} account(s) warned of deactivation, {Deactivated} deactivated")]
+    private partial void LogDeactivation(int warned, int deactivated);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Retention (dry run): {Warned} account(s) would be warned of deactivation, {Deactivated} deactivated")]
+    private partial void LogDeactivationDryRun(int warned, int deactivated);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Retention: {Warned} inactive account(s) warned, {Erased} erased")]
     private partial void LogInactive(int warned, int erased);

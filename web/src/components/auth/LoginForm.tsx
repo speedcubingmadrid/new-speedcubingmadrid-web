@@ -46,9 +46,14 @@ export default function LoginForm() {
   const [altchaKey, setAltchaKey] = useState(0);
   // Second step (accounts with two-step verification): the ticket proves the password was right.
   const [ticket, setTicket] = useState<string | null>(null);
+  // Account deactivated for inactivity: the right password was given; offer a new reactivation e-mail.
+  const [inactive, setInactive] = useState<{ email: string; password: string } | null>(null);
+  const [resend, setResend] = useState<'idle' | 'busy' | 'sent'>('idle');
 
   const onSubmit = handleSubmit(async (values) => {
     setBanner(null);
+    setInactive(null);
+    setResend('idle');
     if (altchaRequired && !altcha) {
       setBanner(ERROR_MESSAGES.altcha_pending!);
       return;
@@ -75,9 +80,26 @@ export default function LoginForm() {
         setAltchaRequired(true);
       }
       setAltchaKey((n) => n + 1); // a solution is single use
+      if (error instanceof ApiRequestError && error.code === 'account_inactive') {
+        setInactive({ email: values.email, password: values.password });
+        return;
+      }
       setBanner(applyApiError(error, setError, ['email', 'password']));
     }
   });
+
+  const resendActivation = async () => {
+    if (!inactive) return;
+    setResend('busy');
+    setBanner(null);
+    try {
+      await http.post('/api/auth/reactivation/resend', inactive);
+      setResend('sent');
+    } catch (error) {
+      setResend('idle');
+      setBanner(describeRequestError(error));
+    }
+  };
 
   if (ticket) {
     return (
@@ -96,6 +118,26 @@ export default function LoginForm() {
   return (
     <form method="post" className="form" onSubmit={onSubmit} noValidate>
       {banner && <Alert kind="error">{banner}</Alert>}
+      {inactive && (
+        <div>
+          <Alert kind="info">{ERROR_MESSAGES.account_inactive}</Alert>
+          {resend === 'sent' ? (
+            <Alert kind="success">
+              Te hemos enviado un nuevo correo de activación. Si no lo ves, mira en la carpeta de
+              correo no deseado.
+            </Alert>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void resendActivation()}
+              disabled={resend === 'busy'}
+            >
+              {resend === 'busy' ? 'Enviando…' : 'Reenviar el correo de activación'}
+            </button>
+          )}
+        </div>
+      )}
       <Field
         id="login-email"
         label="Correo electrónico"

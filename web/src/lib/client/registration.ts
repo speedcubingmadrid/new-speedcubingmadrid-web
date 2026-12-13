@@ -60,6 +60,8 @@ export interface RegisterValues {
   email: string;
   password: string;
   birthDate: string;
+  /** The person's own NIF/NIE: required from 18, optional below. */
+  nif: string;
   guardianFullName: string;
   guardianNif: string;
   guardianEmail: string;
@@ -87,11 +89,21 @@ const GUARDIAN_FIELDS: Record<string, string> = {
   phone: 'guardianPhone',
 };
 
-/** Client-side validation of one step: `{ field: code }`, empty when valid. Guardian fields only when under 18. */
+/** What a signed-in person already has on file (the "Hazte socio" wizard skips those fields). */
+export interface OnFile {
+  nif?: boolean;
+  guardian?: boolean;
+}
+
+/**
+ * Client-side validation of one step: `{ field: code }`, empty when valid. The person's NIF is required from 18;
+ * guardian fields only when under 18. Fields already on file are not checked.
+ */
 export function validateStep(
   step: RegisterStep,
   v: RegisterValues,
   today: string = madridToday(),
+  onFile: OnFile = {},
 ): FieldCodes {
   if (step === 'cuenta') {
     return firstCodes(
@@ -109,7 +121,12 @@ export function validateStep(
     errors.birthDate = v.birthDate > today ? 'birth_date_future' : 'birth_date_too_old';
     return errors;
   }
-  if (band.isMinor) {
+  const nif = v.nif.trim();
+  if (!onFile.nif) {
+    if (!band.isMinor && nif === '') errors.nif = 'nif_required';
+    else if (nif.length > 20) errors.nif = 'nif_invalid';
+  }
+  if (band.isMinor && !onFile.guardian) {
     const guardian = firstCodes(
       guardianSchema,
       {
@@ -141,7 +158,13 @@ export const SERVER_FIELD_ALIASES: Record<string, string> = {
 
 /** The step a (server or form) error field belongs to. */
 export function stepOfField(field: string): RegisterStep {
-  if (field === 'birthDate' || field === 'guardian' || field.startsWith('guardian')) return 'datos';
+  if (
+    field === 'birthDate' ||
+    field === 'nif' ||
+    field === 'guardian' ||
+    field.startsWith('guardian')
+  )
+    return 'datos';
   if (field === 'consents') return 'consentimientos';
   return 'cuenta';
 }
@@ -167,6 +190,7 @@ export interface RegisterBody {
   email: string;
   password: string;
   birthDate: string;
+  nif: string | null;
   guardian: { fullName: string; nif: string; email: string; phone: string | null } | null;
   consents: { type: ConsentType; granted: boolean; textVersion: string }[];
   altcha: string;
@@ -188,6 +212,7 @@ export function buildRegisterBody(
     email: v.email.trim(),
     password: v.password,
     birthDate: v.birthDate,
+    nif: v.nif.trim() === '' ? null : v.nif.trim(),
     guardian: band?.isMinor
       ? {
           fullName: v.guardianFullName.trim(),
