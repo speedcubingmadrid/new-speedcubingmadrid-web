@@ -37,49 +37,66 @@
       "type": "richText",
       "markdown": "## World Cube Association\n\nLa **WCA** es la organización responsable de garantizar la oficialidad de los resultados de los campeonatos de speedcubing que se celebran por todo el mundo. Esta organización almacena en su base de datos todos los resultados que han sido aprobados como oficiales y en los que se ha asegurado que las condiciones en las que se han realizado son las exigidas por el reglamento de competición y el resto de normativas de la WCA. Para asegurar el cumplimiento de la normativa, la WCA tiene asignado el rol de Delegado WCA a personas distribuidas por todo el mundo, quienes se trasladan a los campeonatos y avalan que en ellos se cumplen todas las condiciones necesarias para calificar los resultados obtenidos como oficiales.\n\nEn lo que a la organización de las competiciones se refiere, la WCA deja en manos de terceros la gestión de estos eventos, quienes de manera voluntaria adquieren las responsabilidades que conlleva esta labor. Debido a que un campeonato oficial requiere de material específico, como los Stackmat, displays, cronómetros de mano o tapacubos, en numerosos países existen asociaciones que ayudan a estas personas a organizar las competiciones o a asumir la gestión de estos eventos. En Madrid, la asociación destinada a este propósito es la Asociación Madrileña de Speedcubing, que colabora en la organización de múltiples competiciones avaladas por la WCA."
     },
-    { "type": "notice", "kind": "placeholder" },
     {
       "type": "team",
-      "title": "Junta directiva (nombres de ejemplo)",
+      "title": "Junta directiva",
       "members": [
-        { "name": "Persona Ejemplo Uno", "role": "Presidencia" },
-        { "name": "Persona Ejemplo Dos", "role": "Vicepresidencia" },
-        { "name": "Persona Ejemplo Tres", "role": "Secretaría" },
-        { "name": "Persona Ejemplo Cuatro", "role": "Tesorería" },
-        { "name": "Persona Ejemplo Cinco", "role": "Vocal" },
-        { "name": "Persona Ejemplo Seis", "role": "Vocal" }
+        {
+          "name": "Francisco Montañés Barbudo",
+          "role": "Presidente",
+          "wcaId": "2014BARB07"
+        },
+        {
+          "name": "Bryant Xavier Borrego Alvarado",
+          "role": "Tesorero",
+          "wcaId": "2019ALVA14"
+        },
+        {
+          "name": "Ana Maria Herrera Sosa",
+          "role": "Secretaria"
+        },
+        {
+          "name": "Arturo García Sánchez",
+          "role": "Vocal",
+          "wcaId": "2022SANC05"
+        }
       ]
     },
     {
       "type": "team",
-      "title": "Equipo de Comunicación (nombres de ejemplo)",
+      "title": "Equipo de Comunicación",
       "members": [
         {
-          "name": "Persona Ejemplo Siete",
+          "name": "Bryant Xavier Borrego Alvarado",
           "role": "Líder",
-          "wcaId": "2000EJEM01"
+          "wcaId": "2019ALVA14"
         },
-        { "name": "Persona Ejemplo Ocho", "role": "Miembro" },
-        { "name": "Persona Ejemplo Nueve", "role": "Miembro" }
+        {
+          "name": "María del Mar Gallego Vicente",
+          "role": "Miembro",
+          "wcaId": "2013VICE01"
+        }
       ]
     },
     {
       "type": "team",
-      "title": "Equipo de Software (nombres de ejemplo)",
+      "title": "Equipo de Software",
       "members": [
         {
-          "name": "Persona Ejemplo Diez",
+          "name": "Francisco Montañés Barbudo",
           "role": "Líder",
-          "wcaId": "2000EJEM02"
-        },
-        { "name": "Persona Ejemplo Once", "role": "Miembro" }
+          "wcaId": "2014BARB07"
+        }
       ]
     },
     {
       "type": "cta",
       "title": "¿Te interesa ayudarnos?",
       "text": "Como organización sin ánimo de lucro, la AMS funciona al 100 % con las aportaciones de socios y donaciones, que nos ayudan a crecer y a traer mejores competiciones a Madrid. Como socio tendrás un descuento mínimo del 15 % en las competiciones de la AMS, acceso al grupo de Telegram de socios y avisos por correo de las competiciones en Madrid.",
-      "primary": { "label": "¡Hazte socio!", "href": "/hazte-socio" }
+      "primary": {
+        "label": "¡Hazte socio!",
+        "href": "/hazte-socio"
+      }
     }
   ]
 }

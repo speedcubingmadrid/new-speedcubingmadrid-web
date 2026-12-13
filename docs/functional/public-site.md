@@ -7,7 +7,7 @@ Spanish-language public website of the AMS, built from block-based pages (see [c
 | Page | Status |
 | --- | --- |
 | `/` (Inicio) | Hero, access cards (Liga, Speedcubing, Eventos, Tutoriales), sample competition, join/donate call to action. **Placeholder text** |
-| `/speedcubing` | What speedcubing is, the association, and board / Communication / Software teams. **Placeholder text and fake team entries** |
+| `/speedcubing` | What speedcubing is, the association, and board / Communication / Software teams (real names, roles and WCA IDs since 2026-12-13; no photos yet) |
 | `/documentos` | List of documents (statutes, internal rules, league rules). **Entries point to `/contacto` until the PDFs exist** |
 | `/eventos` | Implemented: upcoming WCA competitions, Madrid then España, see [events](events.md) |
 | `/socios` | Implemented: public list of members who agreed to appear (see [public members list](public-members-list.md)) |
@@ -16,7 +16,7 @@ Spanish-language public website of the AMS, built from block-based pages (see [c
 | `/legal/aviso-legal`, `/legal/privacidad`, `/legal/datos-socios`, `/legal/cookies`, `/legal/condiciones-cuota` | Full **BORRADOR** texts (see [legal](legal.md)), no legal validity until reviewed |
 | `404`, `500` | Friendly error pages |
 | `/acceder`, `/registro`, `/recuperar`, `/confirmar-correo`, `/cuenta` | Implemented, see [accounts](accounts.md) |
-| `/blog`, `/blog/categoria/<slug>`, `/blog/<slug>`, `/blog/rss.xml` | Implemented with **placeholder posts**, see [blog](blog.md) |
+| `/blog`, `/blog/categoria/<slug>`, `/blog/<slug>`, `/blog/rss.xml` | The 4 tutorials migrated from the old site (2026-12-13), see [blog](blog.md) |
 | `/guia-padres` | Implemented with **placeholder questions**, see [parents-guide](parents-guide.md) |
 
 ## Layout
@@ -42,7 +42,7 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | Where | What is placeholder | Replace with | Input |
 | --- | --- | --- | --- |
 | `content/pages/inicio.json` | Texts taken from the old WordPress site (D-057), no banner; the competition list is empty until the WCA feed (M1.8) | Board review of the copy | U-08 |
-| `content/pages/speedcubing.json` | Texts from the old site (D-057); the banner stays only above the three team blocks (real role titles from the old site, fake names "Persona Ejemplo N", fake WCA IDs `2000EJEM01/02`, no photos) | Real names, photos and WCA IDs of the board and teams | U-08, U-07 |
+| `content/pages/speedcubing.json` | Texts from the old site (D-057), no banner. Team blocks are real (board, Communication, Software: names, roles, WCA IDs, 2026-12-13) but have **no photos** | Photos (`photo.src` under `/`, `photo.alt`) when the board has them; until the phase 3 editor exists they are added in the JSON | U-07 |
 | `content/pages/documentos.json` | Three entries (statutes, internal rules, league rules) linking to `/contacto` | Real PDF links (and more documents) | U-08 |
 | `content/pages/legal-*.json` (5 pages) | Full draft legal text with `[[...]]` placeholders ([legal](legal.md)) | Legal data + advisor review | U-11 |
 | `web/src/pages/contacto.astro` | FAQ from the old site plus the new age rules (D-057), no banner | Board review | U-08 |
@@ -50,7 +50,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | `JoinWizard` fee summary | Short summary, links to `/legal/condiciones-cuota` | Legal text | U-11 |
 | `web/src/layouts/Base.astro` | Colours, Montserrat headings, logo, favicon and share image come from the current AMS logo (D-060); partner logos in the footer are still missing | Confirm palette and final vector logo; partner logos, real links | U-07 |
 | `web/src/lib/client/menu.ts`, footer in `Base.astro`, Dona button in `content/pages/inicio.json` | Liga AMS (menu + home card), Liga Familiares, Colaboración, Galería and Dona only show the toast "Esta página aún no está disponible" | Real pages: set `href` and drop `unavailable: true` (menu) or `data-unavailable` (footer) | U-07 |
-| `content/blog/entrada-ejemplo-1.md` to `entrada-ejemplo-4.md` | The 4 posts (fake titles "Entrada de ejemplo N (provisional)", lorem text, no cover image). Each shows the banner because of `placeholder: true` | Delete the four files and add one `content/blog/<slug>.md` per real post (frontmatter fields `title`, `slug`, `date` as "YYYY-MM-DD", `category`, `excerpt`, optional `cover`/`coverAlt`/`coverWidth`/`coverHeight`, no `placeholder`). Cover images: WebP, about 1200x630, in `web/public/blog/<file>.webp`, referenced as `cover: /blog/<file>.webp`. See [blog](blog.md) | U-08 |
 | `content/blog/categories.json` | Four categories; "Eventos" is empty on purpose (hidden until a post uses it) | Confirm names/order; add or remove categories | U-08 |
 | `content/guia-padres.md` | 10 blocks with 2 or 3 invented questions each and provisional answers; frontmatter `placeholder: true` | Paste the translated guide (`##` block, `###` question), remove `placeholder: true`. See [parents-guide](parents-guide.md) | U-09 |
 | `web/public/documentos/guia-padres.pdf` | Does not exist: the page shows "PDF disponible próximamente" | Put the PDF at this path (nothing else to change) | U-09 |
