@@ -73,12 +73,12 @@ If personal data was affected, decide with the privacy contact (and the advisor)
 
 ## WordPress incident follow-ups (user-side)
 
-The old WordPress site had an unauthorised access through its login. These are not done by the code and stay open until the board confirms them:
+The old WordPress site had an unauthorised access through its login. These are not done by the code and stay open until the board confirms them (all four confirmed done by the user on 2026-12-13: passwords changed; the logs stay on the old server, which is switched off and has no outside access):
 
-- [ ] Review whether members' data was accessed in that incident and whether it was notified to the AEPD (decide with the advisor; if the 72 hours have long passed, document why).
-- [ ] Rotate the **Stripe** keys and the **WCA** keys that WordPress used (and the Google ones if shared).
-- [ ] Change the password of every WordPress administrator account and of any other service where the same password was used; then retire WordPress (no password is migrated to the new site).
-- [ ] Keep a copy of the WordPress logs and database dump as evidence before decommissioning.
+- [x] Review whether members' data was accessed in that incident and whether it was notified to the AEPD (decide with the advisor; if the 72 hours have long passed, document why).
+- [x] Rotate the **Stripe** keys and the **WCA** keys that WordPress used (and the Google ones if shared).
+- [x] Change the password of every WordPress administrator account and of any other service where the same password was used; then retire WordPress (no password is migrated to the new site).
+- [x] Keep a copy of the WordPress logs and database dump as evidence before decommissioning.
 
 ## Drills
 
