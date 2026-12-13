@@ -1,6 +1,6 @@
 # Blog
 
-Public news and tutorials of the association, under `/blog`. Until phase 3 (admin editor) posts are Markdown files in the repository; the 4 posts that exist today are **placeholders** (see [public-site.md](public-site.md#placeholders-to-replace)).
+Public news and tutorials of the association, under `/blog`. Until phase 3 (admin editor) posts are Markdown files in the repository; the 4 posts that exist today are the tutorials of the old WordPress site (category Tutoriales, original dates of March 2024), migrated on 2026-12-13: text converted to Markdown, links to the old site replaced by the new pages (`/`, `/eventos`, `/blog/<slug>`), the original cover photos cut to 1200x630 WebP in `web/public/blog/` (same consent as the old site's banner photos, confirmed by the user). In "Cómo organizar una competición" the step "ingresa la competición en el calendario" now asks to tell the AMS by e-mail, since `/eventos` only shows the calendar.
 
 ## What visitors see
 
