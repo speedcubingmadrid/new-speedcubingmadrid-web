@@ -35,16 +35,28 @@ internal sealed class ExMemberRetention
     public int MaxPerRun { get; set; } = 100;
 }
 
-/// <summary>Accounts that never became members (or never signed in) for N years: warned, then erased after the grace period. To be confirmed by the board: off by default.</summary>
+/// <summary>
+/// Accounts that never became members (or never signed in) for N years: warned, then erased after the grace period. 2 years
+/// and 30 days confirmed by the board (2026-12-12), so this is on by default.
+/// </summary>
 internal sealed class InactiveRetention
 {
-    public bool Enabled { get; set; }
+    public bool Enabled { get; set; } = true;
 
     public int Years { get; set; } = 2;
 
     public int GraceDays { get; set; } = 30;
 
-    public bool DryRun { get; set; }
+    /// <summary>A year without signing in: warned, then deactivated <see cref="DeactivateGraceDays"/> later (board decision 2026-12-12).</summary>
+    public int DeactivateAfterYears { get; set; } = 1;
+
+    public int DeactivateGraceDays { get; set; } = 30;
+
+    /// <summary>
+    /// Only log how many would be warned or erased. Defaults to true like the ex-member rule: the erasure is irreversible, so the
+    /// board reviews the first counts on production before setting <c>Privacy__Retention__InactiveAccounts__DryRun=false</c>.
+    /// </summary>
+    public bool DryRun { get; set; } = true;
 
     public int MaxPerRun { get; set; } = 100;
 }

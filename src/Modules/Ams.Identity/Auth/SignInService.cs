@@ -26,6 +26,8 @@ internal sealed class AuthLinks(IOptions<AppOptions> app)
     public string ResetPassword(string token) => Base + "/recuperar?token=" + Uri.EscapeDataString(token);
 
     /// <summary>Web page that asks for confirmation (GET changes nothing) and then POSTs the token to <c>/api/auth/close-sessions</c>.</summary>
+    public string Reactivate(string token) => Base + "/reactivar-cuenta?token=" + Uri.EscapeDataString(token);
+
     public string CloseSessions(string token) => Base + "/cerrar-sesiones?token=" + Uri.EscapeDataString(token);
 }
 

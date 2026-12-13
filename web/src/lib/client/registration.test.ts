@@ -18,6 +18,7 @@ const base: RegisterValues = {
   email: 'ana@example.es',
   password: 'x'.repeat(12),
   birthDate: '2000-01-01',
+  nif: '12345678Z',
   guardianFullName: '',
   guardianNif: '',
   guardianEmail: '',
@@ -75,6 +76,21 @@ describe('validateStep', () => {
       'birth_date_future',
     );
     expect(validateStep('datos', base, TODAY)).toEqual({});
+  });
+
+  it('requires the NIF from 18 only, unless it is already on file', () => {
+    expect(validateStep('datos', { ...base, nif: ' ' }, TODAY)).toEqual({ nif: 'nif_required' });
+    expect(validateStep('datos', { ...base, nif: '' }, TODAY, { nif: true })).toEqual({});
+    const minor = {
+      ...base,
+      nif: '',
+      birthDate: '2012-01-01',
+      guardianFullName: 'Marta Gómez',
+      guardianNif: '12345678Z',
+      guardianEmail: 'marta@example.es',
+    };
+    expect(validateStep('datos', minor, TODAY)).toEqual({});
+    expect(stepOfField('nif')).toBe('datos');
   });
 
   it('requires the guardian block below 18', () => {

@@ -42,6 +42,9 @@ internal static class IdentityEmails
     public static TemplatedEmail TwoFactorReset(string to, string? name, string closeSessionsLink, Guid? accountId = null) => Build(
         "two-factor-reset", to, "Verificación en dos pasos desactivada en tu cuenta de AMS", accountId, new() { ["name"] = name, ["close_sessions_link"] = closeSessionsLink });
 
+    public static TemplatedEmail AccountDeactivated(string to, string? name, string link, Guid? accountId = null) => Build(
+        "account-deactivated", to, "Tu cuenta de AMS se ha desactivado por inactividad", accountId, new() { ["name"] = name, ["link"] = link });
+
     private static TemplatedEmail Build(string template, string to, string subject, Guid? accountId, Dictionary<string, object?> model)
     {
         if (model.TryGetValue("name", out var name) && name is string text)

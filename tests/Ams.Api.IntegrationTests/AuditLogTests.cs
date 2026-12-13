@@ -63,6 +63,54 @@ public class AuditLogTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Retention_purges_rows_older_than_6_years_and_expired_legal_records_only()
+    {
+        var recent = await RecordAsync("test.retention.recent");
+        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var insert = new NpgsqlCommand(
+                "INSERT INTO audit.audit_log (occurred_at, action, entity) VALUES (now() - interval '7 years', 'test.retention.old', 'member'), (now() - interval '5 years', 'test.retention.young', 'member')", connection);
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        Guid expired;
+        Guid kept;
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<ILegalRecordStore>();
+            expired = await store.StoreAsync("account", "retention-test", "erased_account", new { nif = "12345678Z" }, DateTimeOffset.UtcNow.AddDays(-1));
+            kept = await store.StoreAsync("account", "retention-test", "erased_account", new { nif = "12345678Z" }, DateTimeOffset.UtcNow.AddYears(1));
+            var (legal, rows) = await scope.ServiceProvider.GetRequiredService<Ams.Audit.Contracts.IAuditRetentionJob>().PurgeAsync();
+            Assert.True(legal >= 1);
+            Assert.True(rows >= 1);
+        }
+
+        await using var check = new NpgsqlConnection(fixture.ConnectionString);
+        await check.OpenAsync();
+        async Task<long> Count(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, check);
+            return (long)(await command.ExecuteScalarAsync())!;
+        }
+
+        Assert.Equal(0, await Count("SELECT count(*) FROM audit.audit_log WHERE action = 'test.retention.old'"));
+        Assert.Equal(1, await Count("SELECT count(*) FROM audit.audit_log WHERE action = 'test.retention.young'"));
+        Assert.Equal(1, await Count($"SELECT count(*) FROM audit.audit_log WHERE id = {recent}"));
+        Assert.Equal(0, await Count($"SELECT count(*) FROM audit.legal_records WHERE id = '{expired}'"));
+        Assert.Equal(1, await Count($"SELECT count(*) FROM audit.legal_records WHERE id = '{kept}'"));
+        Assert.Equal(0, await Count("SELECT count(*) FROM audit.legal_records WHERE payload LIKE '%12345678Z%'")); // encrypted
+    }
+
+    [Fact]
+    public async Task The_purge_switch_does_not_allow_deleting_recent_rows()
+    {
+        var id = await RecordAsync("test.retention.guard");
+        var error = await ExecuteExpectingFailureAsync($"BEGIN; SET LOCAL ams.audit_purge = 'on'; DELETE FROM audit.audit_log WHERE id = {id}; COMMIT;");
+        Assert.Equal(PostgresErrorCodes.IntegrityConstraintViolation, error.SqlState);
+    }
+
+    [Fact]
     public async Task Sensitive_views_are_logged_as_sensitive_view()
     {
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())

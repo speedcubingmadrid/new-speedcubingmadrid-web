@@ -488,6 +488,38 @@
   font-weight: 600;
 }
 
+/* Cookie information notice (components/CookieNotice.astro): fixed to the bottom, so it never shifts the page. */
+.cookie-notice {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-heading);
+  color: var(--color-dark-text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.9rem;
+}
+.cookie-notice[hidden] {
+  display: none;
+}
+.cookie-notice p {
+  max-width: 60rem;
+  margin: 0;
+}
+.cookie-notice a {
+  color: var(--color-dark-text);
+  text-decoration: underline;
+}
+.cookie-notice .btn {
+  min-height: 2.5rem;
+}
+
 /* Footer: dark band; partner associations (logos on white tiles), then three columns that stack on mobile. */
 .site-footer {
   margin-top: 0;

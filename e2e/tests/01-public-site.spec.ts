@@ -126,3 +126,21 @@ test.describe('Public site', () => {
     await expect(page.getByRole('link', { name: 'Entrar (desarrollo)' })).toBeVisible();
   });
 });
+
+test.describe('Cookie notice', () => {
+  // A first visit: nothing in localStorage (the config closes the notice for every other test).
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('informs once and stays closed after "Entendido"', async ({ page }) => {
+    await page.goto('/');
+    const notice = page.getByRole('region', { name: 'Aviso de cookies' });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole('link', { name: 'Más información' })).toHaveAttribute('href', '/legal/cookies');
+
+    await notice.getByRole('button', { name: 'Entendido' }).click();
+    await expect(notice).toBeHidden();
+
+    await page.goto('/speedcubing');
+    await expect(page.getByRole('region', { name: 'Aviso de cookies' })).toBeHidden();
+  });
+});

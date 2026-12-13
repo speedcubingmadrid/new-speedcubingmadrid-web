@@ -12,7 +12,9 @@ public static class PrivacyJobs
 /// <param name="ExMembersErased">Ex-members anonymised (or that would be, in dry-run).</param>
 /// <param name="InactiveWarned">Inactive accounts that received the warning notice.</param>
 /// <param name="InactiveErased">Inactive accounts erased after the grace period.</param>
-public sealed record RetentionRunResult(int ExMembersErased, int InactiveWarned, int InactiveErased);
+/// <param name="DeactivationWarned">Accounts a year without signing in that received the deactivation notice.</param>
+/// <param name="Deactivated">Accounts deactivated 30 days after that notice.</param>
+public sealed record RetentionRunResult(int ExMembersErased, int InactiveWarned, int InactiveErased, int DeactivationWarned = 0, int Deactivated = 0);
 
 /// <summary>Entry point of the retention job of Membership (resolved by Hangfire from the DI container).</summary>
 public interface IPrivacyJobs

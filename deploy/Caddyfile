@@ -14,9 +14,15 @@
 	# INFRA-REVIEW (IR-02): confirm ACME works on the real host (ports 80/443 open).
 
 	log {
+		# Retention: 90 days (board decision 2026-12-12). Rolled daily at midnight (or at 10 MB), rolled files deleted after
+		# 90 days; no count limit. Uncompressed so the weekly analytics job (access*.log) reads every retained day.
+		# A Caddy restart (not a reload) applies changes to this block.
 		output file /var/log/caddy/access.log {
+			roll_at 00:00
 			roll_size 10mb
-			roll_keep 5
+			roll_keep -1
+			roll_keep_for 2160h
+			roll_uncompressed
 		}
 		format filter {
 			wrap json

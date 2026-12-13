@@ -39,7 +39,8 @@ public sealed class PrivacyTests
         Assert.True(options.Retention.ExMembers.Enabled);
         Assert.Equal(5, options.Retention.ExMembers.Years);
         Assert.True(options.Retention.ExMembers.DryRun); // irreversible: counts only until the board reviews a dry run (D-055)
-        Assert.False(options.Retention.InactiveAccounts.Enabled); // to confirm
+        Assert.True(options.Retention.InactiveAccounts.Enabled); // confirmed 2026-12-12
+        Assert.True(options.Retention.InactiveAccounts.DryRun); // irreversible: counts only until the board reviews them
         Assert.Equal(2, options.Retention.InactiveAccounts.Years);
         Assert.Equal(30, options.Retention.InactiveAccounts.GraceDays);
     }

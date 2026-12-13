@@ -28,6 +28,8 @@ const BY_CODE: Record<string, string> = {
   title_invalid: "El título debe tener entre 3 y 150 caracteres.",
   category_invalid: "Elige una categoría válida.",
   date_invalid: "La fecha del documento no es válida.",
+  nif_required:
+    "La persona es mayor de edad y no tiene NIF: debe añadirlo en «Mi cuenta» antes del alta.",
 };
 
 export function errorMessage(error: unknown): string {

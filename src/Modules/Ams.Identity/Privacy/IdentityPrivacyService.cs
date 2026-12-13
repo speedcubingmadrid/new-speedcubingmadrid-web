@@ -9,7 +9,7 @@ namespace Ams.Identity.Privacy;
 /// Data-subject export and erasure of the identity data (<see cref="IIdentityPrivacyApi"/>). The account row is soft-deleted
 /// and anonymised rather than removed: other modules keep the id (payments, consents, audit) without any personal field.
 /// </summary>
-internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionService sessions, TimeProvider time) : IIdentityPrivacyApi
+internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionService sessions, Auth.AccountDeactivationService deactivation, TimeProvider time) : IIdentityPrivacyApi
 {
     public const string ErasedFirstName = "Cuenta";
     public const string ErasedLastName = "eliminada";
@@ -100,7 +100,7 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
         }
 
         var ids = accountIds.ToArray();
-        var accounts = await db.Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).Select(a => new { a.Id, a.CreatedAt, a.DeletedAt }).ToListAsync(cancellationToken);
+        var accounts = await db.Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).Select(a => new { a.Id, a.CreatedAt, a.DeletedAt, a.DeactivatedAt, a.ReactivatedAt }).ToListAsync(cancellationToken);
         var withRoles = (await db.AccountRoles.AsNoTracking().Where(r => ids.Contains(r.AccountId)).Select(r => r.AccountId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         var lastSeen = (await db.Sessions.AsNoTracking()
                 .Where(s => ids.Contains(s.AccountId))
@@ -111,7 +111,13 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
 
         return accounts.ToDictionary(
             a => a.Id,
-            a => new AccountPrivacyState(a.Id, a.DeletedAt is not null, withRoles.Contains(a.Id), a.CreatedAt, lastSeen.TryGetValue(a.Id, out var last) ? last : null));
+            a => new AccountPrivacyState(
+                a.Id,
+                a.DeletedAt is not null,
+                withRoles.Contains(a.Id),
+                a.CreatedAt,
+                Latest(lastSeen.TryGetValue(a.Id, out var last) ? last : null, a.ReactivatedAt),
+                a.DeactivatedAt is not null));
     }
 
     public async Task<IReadOnlyList<Guid>> FindInactiveAccountsAsync(DateTimeOffset inactiveSince, int limit, CancellationToken cancellationToken = default)
@@ -124,6 +130,7 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
         return await db.Accounts.AsNoTracking()
             .Where(a => a.DeletedAt == null
                 && a.CreatedAt < inactiveSince
+                && (a.ReactivatedAt == null || a.ReactivatedAt < inactiveSince)
                 && !db.AccountRoles.Any(r => r.AccountId == a.Id)
                 && !db.Sessions.Any(s => s.AccountId == a.Id && s.LastSeenAt >= inactiveSince))
             .OrderBy(a => a.CreatedAt)
@@ -131,4 +138,9 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
             .Take(limit)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<bool> DeactivateForInactivityAsync(Guid accountId, CancellationToken cancellationToken = default) =>
+        deactivation.DeactivateAsync(accountId, cancellationToken);
+
+    private static DateTimeOffset? Latest(DateTimeOffset? a, DateTimeOffset? b) => a is null ? b : b is null ? a : (a > b ? a : b);
 }

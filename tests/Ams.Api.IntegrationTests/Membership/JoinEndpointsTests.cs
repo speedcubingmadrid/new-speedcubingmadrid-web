@@ -40,6 +40,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         email,
         password = AuthHost.Password,
         birthDate,
+        nif = "12345678Z",
         guardian,
         consents = consents ?? Consents(),
         altcha = altcha ?? await client.SolveAltchaAsync(),
@@ -152,7 +153,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
     public async Task Anonymous_join_requires_altcha()
     {
         using var client = Host.NewClient();
-        var body = new { firstName = "Ana", lastName = "Pérez", email = AuthHost.NewEmail(), password = AuthHost.Password, birthDate = Adult, consents = Consents() };
+        var body = new { firstName = "Ana", lastName = "Pérez", email = AuthHost.NewEmail(), password = AuthHost.Password, birthDate = Adult, nif = "12345678Z", consents = Consents() };
 
         var response = await client.PostAsync("/api/membership/join", body);
 
@@ -214,7 +215,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
     {
         var (client, _, _) = await Host.SignedInUserAsync();
         using var _ = client;
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents() })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() })).StatusCode);
 
         // A second attempt with another date (and no guardian) is not an error: the stored date wins.
         var response = await client.PostAsync("/api/membership/join", new { birthDate = Teen, consents = Consents() });
@@ -230,8 +231,8 @@ public class JoinEndpointsTests(ApiFixture fixture)
         var (client, _, _) = await Host.SignedInUserAsync();
         using var _ = client;
 
-        var noCsrf = await client.SendAsync(HttpMethod.Post, "/api/membership/join", new { birthDate = Adult, consents = Consents() }, csrf: false);
-        var noConsent = await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents(dataProcessing: false) });
+        var noCsrf = await client.SendAsync(HttpMethod.Post, "/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() }, csrf: false);
+        var noConsent = await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents(dataProcessing: false) });
 
         Assert.Equal(HttpStatusCode.Forbidden, noCsrf.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, noConsent.StatusCode);
@@ -243,7 +244,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
     {
         var (client, _, _) = await Host.SignedInUserAsync();
         using var _ = client;
-        await client.PutAsync("/api/me/profile", new { birthDate = Adult });
+        await client.PutAsync("/api/me/profile", new { birthDate = Adult, nif = "12345678Z" });
 
         var response = await client.PostAsync("/api/membership/join", new { consents = Consents() });
 
@@ -270,7 +271,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         using var _ = client;
         var stale = new object[] { new { type = "data_processing", granted = true, textVersion = "v0" } };
 
-        var response = await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = stale });
+        var response = await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = stale });
         var errors = (await ApiClient.JsonAsync(response)).GetProperty("errors");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -284,7 +285,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         await Host.AddPeriodAsync(accountId, DateTimeOffset.UtcNow.AddMonths(-1));
         var checkoutsBefore = Host.Fake.CheckoutRequests.Count;
 
-        var join = await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents() });
+        var join = await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() });
         var checkout = await client.PostAsync("/api/membership/checkout");
 
         Assert.Equal(HttpStatusCode.Conflict, join.StatusCode);
@@ -304,7 +305,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         Host.Fake.FailWith = new StripeGatewayException("boom");
         try
         {
-            var failed = await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents() });
+            var failed = await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() });
 
             Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
             Assert.Equal("payment_provider_unavailable", await Code(failed));
@@ -421,7 +422,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         Assert.Equal(JsonValueKind.Null, fresh.GetProperty("historicalSince").ValueKind);
         Assert.Equal(0, fresh.GetProperty("payments").GetArrayLength());
 
-        await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents() });
+        await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() });
         Host.Fake.FailWith = null;
         var started = await MyMembership(client);
         Assert.Equal("payment_started", started.GetProperty("state").GetString());
@@ -514,7 +515,7 @@ public class JoinEndpointsTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.Conflict, none.StatusCode);
         Assert.Equal("no_customer", await Code(none));
 
-        await client.PostAsync("/api/membership/join", new { birthDate = Adult, consents = Consents() });
+        await client.PostAsync("/api/membership/join", new { birthDate = Adult, nif = "12345678Z", consents = Consents() });
         var portal = await client.PostAsync("/api/membership/portal");
 
         Assert.Equal(HttpStatusCode.OK, portal.StatusCode);

@@ -1,0 +1,21 @@
+---
+// Cookie information notice (board decision 2026-12-12). Hidden in the HTML and shown by the script below only when the
+// visitor has not closed it yet, so visitors without JavaScript and returning visitors never see a flash. Fixed to the
+// bottom: it does not move the page (no layout shift).
+---
+
+<div id="cookie-notice" class="cookie-notice" role="region" aria-label="Aviso de cookies" hidden>
+  <p>
+    Esta web solo usa cookies técnicas, necesarias para iniciar sesión y enviar formularios. No
+    usamos cookies de publicidad, de seguimiento ni de terceros.{' '}
+    <a href="/legal/cookies">Más información</a>
+  </p>
+  <button type="button" class="btn">
+    Entendido
+  </button>
+</div>
+
+<script>
+  import { installCookieNotice } from '../lib/client/cookie-notice';
+  installCookieNotice();
+</script>

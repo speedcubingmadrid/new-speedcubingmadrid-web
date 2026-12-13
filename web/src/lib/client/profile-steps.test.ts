@@ -41,13 +41,14 @@ describe('pendingSteps', () => {
     expect(pendingSteps(me, profile, [consent({})])).toEqual([]);
   });
 
-  it('asks for the birth date and required consents; NIF and phone are optional', () => {
+  it('asks for the birth date, the NIF of an adult and required consents; the phone is optional', () => {
     expect(
       pendingSteps(me, { ...profile, birthDate: null, nif: null, phone: null }, [
         consent({ granted: null }),
       ]),
     ).toEqual(['profile', 'consents']);
-    expect(pendingSteps(me, { ...profile, nif: null, phone: null }, [consent({})])).toEqual([]);
+    expect(pendingSteps(me, { ...profile, nif: null }, [consent({})])).toEqual(['profile']);
+    expect(pendingSteps(me, { ...profile, phone: null }, [consent({})])).toEqual([]);
   });
 
   it('asks for guardian data for minors and the keep/delete decision at 18', () => {

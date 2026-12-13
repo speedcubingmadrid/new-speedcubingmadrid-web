@@ -70,7 +70,12 @@ internal sealed class PrivacyHost : IDisposable
     public static PrivacyHost Default(ApiFixture fixture) => Get(
         fixture,
         "default",
-        new Dictionary<string, string> { ["Privacy:Retention:ExMembers:DryRun"] = "false" });
+        new Dictionary<string, string>
+        {
+            ["Privacy:Retention:ExMembers:DryRun"] = "false",
+            ["Privacy:Retention:InactiveAccounts:Enabled"] = "false",
+            ["Privacy:Retention:EmailLog:Enabled"] = "false",
+        });
 
     /// <summary>All retention rules on (the to-confirm ones too).</summary>
     public static PrivacyHost AllRetention(ApiFixture fixture) => Get(
@@ -80,6 +85,7 @@ internal sealed class PrivacyHost : IDisposable
         {
             ["Privacy:Retention:ExMembers:DryRun"] = "false",
             ["Privacy:Retention:InactiveAccounts:Enabled"] = "true",
+            ["Privacy:Retention:InactiveAccounts:DryRun"] = "false",
             ["Privacy:Retention:EmailLog:Enabled"] = "true",
         });
 

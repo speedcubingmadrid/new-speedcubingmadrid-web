@@ -1,0 +1,7 @@
+Hola, {{ first_name }}.
+
+Hace más de un año que no entras en tu cuenta de la web de la AMS y no tienes ninguna cuota activa. Si no inicias sesión antes del {{ deactivate_on }}, desactivaremos la cuenta.
+
+Para mantenerla activa, solo tienes que iniciar sesión. Si se desactiva, te enviaremos un enlace para reactivarla.
+
+Iniciar sesión: {{ login_url }}
