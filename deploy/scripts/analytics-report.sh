@@ -24,14 +24,15 @@ chmod 755 "$tmp"
 
 echo "[analytics] running GoAccess over the Caddy logs"
 # The container runs as root (the Caddy log files are root-only) and makes the outputs world-readable itself.
-# access*.log = the live file plus the rotated ones (daily, uncompressed, kept 90 days, see deploy/Caddyfile).
+# access*.log = the live file plus the rotated ones (daily, uncompressed, kept 90 days, see deploy/Caddyfile). Only the
+# files written in the last 7 days are read, so the weekly report covers the week and not the whole 90-day retention.
 # --no-query-string: URLs without query (tokens never reach a report). --ignore-crawlers: bots out of the numbers.
 docker run --rm \
   -v "$LOG_VOLUME:/logs:ro" \
   -v "$tmp:/out" \
   --entrypoint sh \
   "$GOACCESS_IMAGE" \
-  -c 'goaccess /logs/access*.log --log-format=CADDY --no-query-string --ignore-crawlers --no-progress -o /out/report.html -o /out/summary.json && chmod 644 /out/report.html /out/summary.json'
+  -c 'set -- $(find /logs -name "access*.log" -mtime -7); [ "$#" -gt 0 ] || { echo "[analytics] no log written in the last 7 days" >&2; exit 1; }; goaccess "$@" --log-format=CADDY --no-query-string --ignore-crawlers --no-progress -o /out/report.html -o /out/summary.json && chmod 644 /out/report.html /out/summary.json'
 
 # Rename last, summary after the report: the API job reads summary.json, so the report is already in place by then.
 mv -f "$tmp/report.html" "$OUT_DIR/report.html"
