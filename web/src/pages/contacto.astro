@@ -2,6 +2,8 @@
 import Base from '../layouts/Base.astro';
 import ContactForm from '../components/ContactForm.tsx';
 import Banner from '../components/Banner.astro';
+import SocialIcon from '../components/SocialIcon.astro';
+import { CONTACT_EMAIL, LOGO_PATH, social } from '../lib/site';
 
 // Cacheable: the page is static; the island posts to the API client-side.
 const text = {
@@ -10,8 +12,9 @@ const text = {
     'Escríbenos: dudas sobre hacerte socio, la liga, las competiciones o cualquier otra cosa.',
   intro:
     'Para cualquier cuestión, comentario o sugerencia general relacionada con la AMS, contáctanos por el formulario o escríbenos directamente.',
-  emailLabel: 'Correo de contacto',
-  email: 'contacto@speedcubingmadrid.org',
+  formTitle: 'Formulario de contacto',
+  emailTitle: 'Correo',
+  socialTitle: 'Redes sociales',
   faqTitle: 'Preguntas frecuentes',
 };
 // FAQ copy taken from the old WordPress site (D-057); the age answers follow the new statutes (they replace the
@@ -58,13 +61,40 @@ const faq = [
 
 <Base title={text.title} description={text.description}>
   <Banner title={text.title} image="contacto" />
+  <section class="section contact-intro">
+    <div class="container">
+      <img
+        src={LOGO_PATH}
+        alt="Logotipo de la Asociación Madrileña de Speedcubing"
+        width="512"
+        height="549"
+      />
+      <p>{text.intro}</p>
+    </div>
+  </section>
   <section class="section">
     <div class="container">
-      <p>{text.intro}</p>
-      <p>
-        {text.emailLabel}: <a href={`mailto:${text.email}`}>{text.email}</a>
-      </p>
-      <ContactForm client:load />
+      <h2>{text.formTitle}</h2>
+      <div class="contact-layout">
+        <ContactForm client:load />
+        <aside class="contact-aside" aria-label="Otras formas de contacto">
+          <h3>{text.emailTitle}</h3>
+          <p>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+          <h3>{text.socialTitle}</h3>
+          <ul class="contact-social">
+            {social.map((s) => (
+              <li>
+                <a href={s.href} rel="noopener noreferrer me">
+                  <SocialIcon name={s.name} />
+                  <span>{s.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
     </div>
   </section>
   <section class="section">

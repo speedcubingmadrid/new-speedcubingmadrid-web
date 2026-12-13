@@ -41,6 +41,10 @@ export const textImageBlock = z.object({
   markdown: text(5000),
   image: image.optional(),
   imagePosition: z.enum(['left', 'right']).default('right'),
+  /** `photo` (default) fills half the row; `logo` is shown smaller and centred beside a wider text. */
+  imageStyle: z.enum(['photo', 'logo']).optional(),
+  /** Optional button under the text (e.g. "Ir a la WCA"). */
+  cta: cta.optional(),
 });
 
 export const cardsBlock = z.object({

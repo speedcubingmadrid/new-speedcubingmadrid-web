@@ -5,6 +5,6 @@ type Props = Extract<Block, { type: 'richText' }>;
 const { markdown } = Astro.props;
 ---
 
-<section class="section">
+<section class="section section--rich">
   <div class="container prose" set:html={renderMarkdown(markdown)} />
 </section>

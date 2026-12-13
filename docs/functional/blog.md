@@ -8,7 +8,7 @@ Public news and tutorials of the association, under `/blog`. Until phase 3 (admi
 | --- | --- |
 | `/blog` | All published posts, newest first, with the category filter ("Todas" plus every category that has posts) and a link to the RSS feed |
 | `/blog/categoria/<categoria>` | Same list filtered by one category. The filter is a path, not `?categoria=`, so the page is cached like any other. A category without posts is **hidden** and its URL answers 404 |
-| `/blog/<slug>` | One post: title, date in Spanish ("5 de enero de 2026"), category link, reading time, optional cover image and the text |
+| `/blog/<slug>` | One post: title, date in Spanish ("5 de enero de 2026"), category link, reading time, optional cover image and the text, in a 60rem (960 px) column |
 | `/blog/rss.xml` | RSS 2.0 feed with the 20 newest posts (title, link, date, category, excerpt) |
 
 Drafts (`draft: true`) are never shown, listed or included in the feed.

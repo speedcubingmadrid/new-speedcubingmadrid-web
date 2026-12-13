@@ -45,6 +45,35 @@
         "left",
         "right"
       ]
+    },
+    "imageStyle": {
+      "type": "string",
+      "enum": [
+        "photo",
+        "logo"
+      ]
+    },
+    "cta": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "unavailable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "href"
+      ]
     }
   },
   "required": [

@@ -294,11 +294,17 @@
 .prose {
   max-width: 48rem;
 }
+/* Block pages (RichText, TextImage) use the whole central column (board review 2026-12-13); the 48rem reading measure
+   stays for the blog article and the parents' guide. */
 .container.prose {
   max-width: var(--content-width);
 }
-.container.prose > * {
-  max-width: 48rem;
+/* A long text split into several RichText blocks (legal pages) reads as one: no double section padding between them. */
+.section--rich:has(+ .section--rich) {
+  padding-bottom: 0;
+}
+.section--rich + .section--rich {
+  padding-top: var(--space-5); /* same gap as before any other h2 of the text */
 }
 .prose :is(h2, h3, h4) {
   margin-top: var(--space-5);
@@ -344,6 +350,7 @@
 }
 .prose table {
   display: block;
+  margin-bottom: var(--space-4);
   overflow-x: auto;
   border-collapse: collapse;
   max-width: 100%;

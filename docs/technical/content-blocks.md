@@ -7,7 +7,7 @@ Pages are `content/pages/<slug>.json`: `{ slug, title, description, ogImage?, bl
 | `type` | Fields (`?` optional) |
 | --- | --- |
 | `hero` | `title`, `subtitle?`, `image?{src,alt}`, `cta?{label,href}` |
-| `textImage` | `title`, `markdown`, `image?`, `imagePosition` (`left`/`right`, default `right`) |
+| `textImage` | `title`, `markdown`, `image?`, `imagePosition` (`left`/`right`, default `right`), `imageStyle?` (`photo` default: half the row, 4:3, shadow; `logo`: at most 16rem, whole, centred, text column twice as wide), `cta?{label,href}` (button under the text; https links open with `rel=noopener noreferrer`) |
 | `cards` | `title?`, `items[1..12]{title,text?,href?,unavailable?,image?}` (`unavailable: true` = the link shows the "no disponible" toast) |
 | `team` | `title?`, `members[1..50]{name,role,photo?,wcaId?}` (WCA ID `^\d{4}[A-Z]{4}\d{2}$`, links to the WCA profile) |
 | `faq` | `title?`, `items[1..50]{question,answerMarkdown}` |
@@ -15,7 +15,7 @@ Pages are `content/pages/<slug>.json`: `{ slug, title, description, ogImage?, bl
 | `cta` | `title`, `text?`, `primary{label,href}`, `secondary?` |
 | `documentList` | `title?`, `items[1..100]{title,href,description?,format?}` |
 | `competitionList` | `title?`, `emptyText?`, `items[0..50]{name,date (YYYY-MM-DD),city?,href?}`; renders the items it is given (the page will inject API data later) |
-| `richText` | `markdown` |
+| `richText` | `markdown`. Consecutive `richText` blocks read as one text (no double section padding between them). Start the Markdown at `##`: `#` is not allowed (the page title is the `<h1>`) and its text would show as a loose line |
 | `notice` | `kind` (`placeholder` default, or `draft`): visible "provisional" banner with fixed text from `lib/placeholders.ts`; remove it when the real content is in (added in M1.4, additive) |
 
 Example:
