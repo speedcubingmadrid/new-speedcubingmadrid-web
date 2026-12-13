@@ -36,3 +36,19 @@ public interface ISensitiveAccessLog
 {
     Task ViewedAsync(string entity, string entityId, string reason, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// What the law requires to keep about a person after their account is erased (payments with the payer identity, consent
+/// proofs, membership book): stored by the Audit module <b>encrypted</b>, readable only by a later board lookup or for an
+/// auditor, and deleted when <c>keepUntil</c> passes (at most 6 years after the last fact, board decision 2026-12-12).
+/// </summary>
+public interface ILegalRecordStore
+{
+    /// <param name="entity">Entity kind, e.g. <c>account</c>.</param>
+    /// <param name="entityId">Identifier of the entity.</param>
+    /// <param name="kind">What the record holds, e.g. <c>erased_account</c>.</param>
+    /// <param name="record">JSON-serializable snapshot (sensitive values allowed: it is encrypted).</param>
+    /// <param name="keepUntil">When the record must be deleted.</param>
+    /// <returns>The id of the stored record.</returns>
+    Task<Guid> StoreAsync(string entity, string entityId, string kind, object record, DateTimeOffset keepUntil, CancellationToken cancellationToken = default);
+}

@@ -19,6 +19,8 @@ export async function fillAccountStep(page: Page, a: TestAccount): Promise<void>
 
 export async function fillDataStep(page: Page, birthDate: string, guardian?: Guardian): Promise<void> {
   await page.getByLabel('Fecha de nacimiento').fill(birthDate);
+  // Adults must give their own NIF (shown once the birth date says 18+; optional and left blank for minors).
+  if (!guardian) await page.getByLabel('NIF / NIE', { exact: true }).fill(validNif());
   if (guardian) {
     await page.getByLabel('Nombre completo del tutor o tutora').fill(guardian.fullName);
     await page.getByLabel('NIF / NIE del tutor o tutora').fill(guardian.nif);

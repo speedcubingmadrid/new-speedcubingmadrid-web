@@ -11,7 +11,7 @@ import type { Consent, Me, Profile } from './types';
 
 const me = { id: 'a', firstName: 'Ana' } as Me;
 const profile = (over: Partial<Profile> = {}): Profile => ({
-  nif: null,
+  nif: '12345678Z',
   phone: null,
   birthDate: '1990-05-01',
   isMinor: false,
@@ -85,6 +85,7 @@ describe('buildJoinBody', () => {
     email: 'ana@example.com',
     password: 'una frase muy larga',
     birthDate: '2015-01-01',
+    nif: '',
     guardianFullName: 'Luis Pérez',
     guardianNif: '12345678Z',
     guardianEmail: 'luis@example.com',
@@ -112,10 +113,11 @@ describe('buildJoinBody', () => {
     ]);
   });
 
-  it('sends no guardian for an adult', () => {
-    const adult = { ...values, birthDate: '1990-01-01' };
+  it('sends no guardian for an adult, but the NIF', () => {
+    const adult = { ...values, birthDate: '1990-01-01', nif: '12345678Z' };
     const body = buildJoinBody(adult, texts, granted, { altcha: 'x', profile: null }, today);
     expect(body.guardian).toBeNull();
+    expect(body.nif).toBe('12345678Z');
   });
 
   it('sends only what is missing when signed in', () => {
@@ -146,6 +148,15 @@ describe('buildJoinBody', () => {
       today,
     );
     expect(noBirth.birthDate).toBe('1990-01-01');
+
+    const noNif = buildJoinBody(
+      { ...values, nif: ' 12345678z ' },
+      texts,
+      granted,
+      { altcha: null, profile: profile({ birthDate: '1990-01-01', nif: null }) },
+      today,
+    );
+    expect(noNif.nif).toBe('12345678z');
   });
 });
 

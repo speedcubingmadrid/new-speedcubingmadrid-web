@@ -249,7 +249,7 @@ public sealed class AdminMembersTests(ApiFixture fixture)
         using var board = await Host.AdminAsync();
         var file = await ApiClient.JsonAsync(await board.GetAsync($"/api/admin/members/{account.Id}"));
         var version = file.GetProperty("version").GetString();
-        Assert.Equal("0", version); // no member row yet
+        Assert.False(string.IsNullOrEmpty(version));
 
         var ok = await board.PutAsync($"/api/admin/members/{account.Id}/historical-since", new { date = "2015-03-01", reason = "Socio fundador según el libro de altas", version });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
@@ -275,6 +275,18 @@ public sealed class AdminMembersTests(ApiFixture fixture)
     }
 
     // ---- manual membership ----
+
+    [Fact]
+    public async Task A_manual_membership_of_an_adult_without_nif_is_refused()
+    {
+        var account = await Host.NewAccountAsync("SinNif" + Token(), Today.AddYears(-30), withNif: false);
+        using var board = await Host.AdminAsync(accountId: Guid.NewGuid());
+
+        var response = await board.PostAsync($"/api/admin/members/{account.Id}/manual-membership", new { paidOn = Date(Today), amount = 10, method = "cash" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("nif_required", (await ApiClient.JsonAsync(response)).GetProperty("code").GetString());
+    }
 
     [Fact]
     public async Task A_manual_membership_opens_a_12_month_period_and_a_manual_payment()

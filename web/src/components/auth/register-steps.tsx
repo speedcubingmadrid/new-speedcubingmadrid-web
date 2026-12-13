@@ -11,6 +11,7 @@ export const FIELDS = [
   'email',
   'password',
   'birthDate',
+  'nif',
   'guardianFullName',
   'guardianNif',
   'guardianEmail',
@@ -23,6 +24,7 @@ export const DEFAULT_VALUES: RegisterValues = {
   email: '',
   password: '',
   birthDate: '',
+  nif: '',
   guardianFullName: '',
   guardianNif: '',
   guardianEmail: '',
@@ -31,10 +33,11 @@ export const DEFAULT_VALUES: RegisterValues = {
 
 const SHORT: Record<ConsentType, string> = {
   data_processing:
-    'Acepto que la AMS trate mis datos para gestionar mi condición de socio. Obligatorio.',
-  telegram: 'Quiero que me añadan al grupo de Telegram de socios.',
+    'He leído la información sobre el tratamiento de mis datos como socio o socia. Obligatorio.',
+  telegram:
+    'Quiero recibir la invitación al grupo de Telegram de socios (a partir de 14 años; si no, la recibe mi tutor o tutora).',
   photos: 'Autorizo el uso de fotos y vídeos en los que aparezca.',
-  publish_data: 'Autorizo la publicación de mis datos de competidor.',
+  publish_data: 'Quiero aparecer en la lista pública de socios.',
   newsletter: 'Quiero recibir comunicaciones de la asociación.',
 };
 
@@ -89,6 +92,8 @@ interface DataFieldsProps extends StepProps {
   birthDateLocked?: boolean;
   /** Hide the guardian block (guardian data already on file). */
   hideGuardian?: boolean;
+  /** Hide the NIF field (already on file). */
+  hideNif?: boolean;
 }
 
 export function DataFields({
@@ -99,6 +104,7 @@ export function DataFields({
   intro,
   birthDateLocked = false,
   hideGuardian = false,
+  hideNif = false,
 }: DataFieldsProps) {
   return (
     <>
@@ -119,6 +125,20 @@ export function DataFields({
         registration={register('birthDate')}
         error={errors.birthDate?.message}
       />
+      {!hideNif && (
+        <Field
+          id="reg-nif"
+          label={band?.isMinor ? 'Tu NIF / NIE (opcional)' : 'NIF / NIE'}
+          autoComplete="off"
+          hint={
+            band?.isMinor
+              ? 'Si aún no tienes DNI o NIE, déjalo en blanco.'
+              : 'Obligatorio para mayores de edad. Solo lo usamos para la gestión de la asociación.'
+          }
+          registration={register('nif')}
+          error={errors.nif?.message}
+        />
+      )}
       {band?.isMinor && !hideGuardian && (
         <fieldset className="consent" aria-labelledby="reg-guardian-title">
           <legend id="reg-guardian-title">Datos del tutor o tutora</legend>

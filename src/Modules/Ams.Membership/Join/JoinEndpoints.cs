@@ -35,7 +35,8 @@ internal sealed record JoinBody(
     string? BirthDate = null,
     RegisterGuardianBody? Guardian = null,
     List<RegisterConsentBody>? Consents = null,
-    string? Altcha = null)
+    string? Altcha = null,
+    string? Nif = null)
 {
     public GuardianData? GuardianData() =>
         Guardian is null ? null : new GuardianData(Guardian.FullName, Guardian.Nif, Guardian.Email, Guardian.Phone);

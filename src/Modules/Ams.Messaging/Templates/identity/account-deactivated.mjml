@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Hace más de un año que no entras en tu cuenta de la web de la AMS, así que la hemos desactivado. Tus datos siguen guardados, pero no podrás iniciar sesión hasta reactivarla.</mj-text>
+    <mj-text>Para reactivarla, usa este enlace (caduca en 7 días y solo funciona una vez):</mj-text>
+    <mj-button href="{{ link }}">Reactivar mi cuenta</mj-button>
+    <mj-text>Si el enlace caduca, intenta iniciar sesión y pulsa «Reenviar el correo de activación». Si no la reactivas, la cuenta se borrará cuando pasen dos años sin actividad (te avisaremos antes).</mj-text>
+  </mj-column>
+</mj-section>

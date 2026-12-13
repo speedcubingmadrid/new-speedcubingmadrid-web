@@ -11,12 +11,12 @@ export const STEP_LABELS: Record<StepId, string> = {
 };
 
 /**
- * Mirrors the server's `profileComplete` rule (docs/technical/membership.md): birth date known, guardian data when
- * under 18, required consents granted. NIF and phone are optional. The keep/delete decision at 18 is also offered.
+ * Mirrors the server's `profileComplete` rule (docs/technical/membership.md): birth date known, NIF from 18, guardian
+ * data when under 18, required consents granted. The phone is optional. The keep/delete decision at 18 is also offered.
  */
 export function pendingSteps(_me: Me, profile: Profile, consents: Consent[]): StepId[] {
   const steps: StepId[] = [];
-  if (!profile.birthDate) steps.push('profile');
+  if (!profile.birthDate || (!profile.isMinor && !profile.nif)) steps.push('profile');
   if (profile.isMinor && !profile.guardian) steps.push('guardian');
   if (profile.guardianDecisionPending) steps.push('decision');
   if (consents.some((c) => c.required && c.granted !== true)) steps.push('consents');

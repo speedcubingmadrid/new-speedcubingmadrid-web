@@ -33,6 +33,12 @@ internal sealed class Account
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    /// <summary>Deactivated for inactivity (a year without signing in, 30 days after the notice): cannot sign in until reactivated by the e-mail link.</summary>
+    public DateTimeOffset? DeactivatedAt { get; set; }
+
+    /// <summary>Last reactivation by the e-mail link: counts as activity for the inactivity rules.</summary>
+    public DateTimeOffset? ReactivatedAt { get; set; }
+
     /// <summary>PostgreSQL <c>xmin</c> system column: optimistic concurrency for admin edits (sent to clients as <c>version</c>).</summary>
     public uint Version { get; set; }
 }
@@ -144,6 +150,9 @@ internal enum EmailTokenPurpose
 
     /// <summary>"It was not me" link of the alert e-mails (24 h): revokes every session of the account.</summary>
     CloseSessions,
+
+    /// <summary>Link of the "account deactivated" e-mail (7 days): reactivates an account deactivated for inactivity.</summary>
+    ReactivateAccount,
 }
 
 /// <summary>A one-time 2FA recovery code (<c>identity.recovery_codes</c>). Only the SHA-256 of the normalised code is stored.</summary>

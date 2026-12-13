@@ -13,19 +13,9 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useExport } from "../api/client";
+import { saveBlob } from "../lib/download";
 import { errorMessage } from "../lib/errors";
 import { EXPORT_COLUMNS, exportSchema, type ExportForm } from "../lib/schemas";
-
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 export function ExportPage() {
   const mutation = useExport();

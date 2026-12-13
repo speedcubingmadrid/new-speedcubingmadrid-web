@@ -35,7 +35,7 @@ public class MembershipEndpointsTests(ApiFixture fixture)
         var id = me.GetProperty("id").GetGuid();
         if (birthDate is not null)
         {
-            var response = await client.PutAsync("/api/me/profile", new { nif = (string?)null, phone = (string?)null, birthDate = birthDate.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
+            var response = await client.PutAsync("/api/me/profile", new { nif = birthDate.Value <= Today.AddYears(-18) ? "12345678Z" : null, phone = (string?)null, birthDate = birthDate.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
 
@@ -170,13 +170,32 @@ public class MembershipEndpointsTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task An_adult_must_give_and_keep_a_nif_while_a_minor_may_leave_it_blank()
+    {
+        var (adult, _) = await SignedInUser();
+        using (adult)
+        {
+            var iso = Adult.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal("nif_required", await ErrorCode(await adult.PutAsync("/api/me/profile", new { phone = "600123456", birthDate = iso }), "nif"));
+            Assert.Equal(HttpStatusCode.NoContent, (await adult.PutAsync("/api/me/profile", new { nif = ValidDni, birthDate = iso })).StatusCode);
+            Assert.Equal("nif_required", await ErrorCode(await adult.PutAsync("/api/me/profile", new { phone = "600123456" }), "nif"));
+        }
+
+        var (minor, _) = await SignedInUser(Under14);
+        using (minor)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await minor.PutAsync("/api/me/profile", new { phone = "600123456" })).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Birth_date_is_set_once()
     {
         var (client, _) = await SignedInUser(Adult);
         using (client)
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync("/api/me/profile", new { birthDate = Adult.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) })).StatusCode);
-            Assert.Equal("birth_date_locked", await ErrorCode(await client.PutAsync("/api/me/profile", new { birthDate = Adult.AddYears(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }), "birthDate"));
+            Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync("/api/me/profile", new { nif = ValidDni, birthDate = Adult.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) })).StatusCode);
+            Assert.Equal("birth_date_locked", await ErrorCode(await client.PutAsync("/api/me/profile", new { nif = ValidDni, birthDate = Adult.AddYears(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }), "birthDate"));
         }
     }
 

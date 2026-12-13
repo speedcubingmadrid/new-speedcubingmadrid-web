@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Ams.Messaging.Contracts;
 using Ams.Messaging.Domain;
 using Ams.Messaging.Infrastructure;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Ams.Messaging.Application;
 
-/// <summary>Data-protection operations on <c>messaging.email_log</c> (<see cref="IMessagingApi"/>) and the retention job.</summary>
+/// <summary>Data-protection operations on <c>messaging.email_log</c> and <c>messaging.email_bounces</c> (<see cref="IMessagingApi"/>) and the retention job.</summary>
 internal sealed partial class MessagingApi(
     MessagingDbContext db,
     IOptions<EmailRetentionOptions> retention,
@@ -21,22 +22,55 @@ internal sealed partial class MessagingApi(
             .Select(e => new MailHistoryEntry(e.Template, e.Category, e.Status, e.CreatedAt, e.SentAt))
             .ToListAsync(cancellationToken);
 
-    public async Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default)
+    public Task<int> ScrubAccountAsync(Guid accountId, CancellationToken cancellationToken = default) =>
+        db.EmailLog.Where(e => e.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
+
+    public async Task<int> ForgetBouncesAsync(Guid accountId, IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default)
     {
-        var now = time.GetUtcNow();
-        var rows = await db.EmailLog.Where(e => e.AccountId == accountId && e.ScrubbedAt == null).ToListAsync(cancellationToken);
-        foreach (var row in rows)
+        ArgumentNullException.ThrowIfNull(addresses);
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var address in addresses)
         {
-            Blank(row, now);
-            if (row.Status == EmailStatus.Queued)
+            Add(wanted, address);
+        }
+
+        var logged = await db.EmailLog.AsNoTracking()
+            .Where(e => e.AccountId == accountId && e.ScrubbedAt == null)
+            .Select(e => e.Recipients)
+            .ToListAsync(cancellationToken);
+        foreach (var json in logged)
+        {
+            foreach (var address in JsonSerializer.Deserialize<string[]>(json) ?? [])
             {
-                row.Status = EmailStatus.Skipped;
+                Add(wanted, address);
             }
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (wanted.Count == 0)
+        {
+            return 0;
+        }
+
+        // The recipient is encrypted with a random IV, so it cannot be matched in SQL: decrypt and compare here. The table
+        // is small (only bounces, kept 365 days by the bounce reader).
+        var rows = await db.EmailBounces.Where(b => b.Recipient != null).ToListAsync(cancellationToken);
+        var matches = rows.Where(b => wanted.Contains(b.Recipient!)).ToList();
+        if (matches.Count > 0)
+        {
+            db.EmailBounces.RemoveRange(matches);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         db.ChangeTracker.Clear();
-        return rows.Count;
+        return matches.Count;
+
+        static void Add(HashSet<string> set, string? address)
+        {
+            if (!string.IsNullOrWhiteSpace(address))
+            {
+                set.Add(address.Trim());
+            }
+        }
     }
 
     public async Task<int> ScrubOldAsync(CancellationToken cancellationToken = default)

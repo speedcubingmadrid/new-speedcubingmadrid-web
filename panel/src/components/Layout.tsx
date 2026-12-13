@@ -15,6 +15,7 @@ const BOARD_MENU = [
   { to: '/documentos-socios', label: 'Documentos de socios', end: false },
   { to: '/exportar', label: 'Exportar', end: false },
   { to: '/privacidad', label: 'Privacidad', end: false },
+  { to: '/registros-legales', label: 'Registros legales', end: false },
   { to: '/sistema', label: 'Sistema', end: false },
 ];
 

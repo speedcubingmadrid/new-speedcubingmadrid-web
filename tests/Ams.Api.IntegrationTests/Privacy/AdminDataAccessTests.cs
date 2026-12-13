@@ -89,6 +89,8 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
             "POST /api/admin/members/{id:guid}/reveal",
             "POST /api/admin/people/{id:guid}/reveal",
             "POST /api/admin/privacy/accounts/{id:guid}/erase",
+            "POST /api/admin/legal-records/{id:guid}/reveal",
+            "POST /api/admin/legal-records/export",
         })
         {
             Assert.Contains(routes, r => r.Key == key && r.Policies.Contains(AdminAuth.PolicyRecentAuth));

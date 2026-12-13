@@ -26,7 +26,7 @@ Birth date: set at registration (`POST /api/membership/register`) or once throug
 
 ## `profileComplete`
 
-`true` when all hold: the birth date is known; if the person is under 18, guardian data exists; the `data_processing` consent is currently granted. NIF and phone are optional for adults, and the guardian NIF is validated when the guardian is saved. This is the minimum before joining (M3).
+`true` when all hold: the birth date is known; from 18 the person has a NIF (`ConsentPolicy.NifRequired`, board decision 2026-12-12); if the person is under 18, guardian data exists; the `data_processing` box is currently ticked. The phone is optional; the guardian NIF is required and validated when the guardian is saved. This is the minimum before joining (M3).
 
 `guardianDecisionPending` is `true` when the person is 18 or more, guardian data is still stored and they have not chosen "keep".
 
@@ -46,7 +46,7 @@ Order of work:
 3. `IIdentityApi.RegisterAsync(..., signIn: false)`.
 4. Only on `Created`: `SetBirthDateAsync` → `SaveGuardianDataAsync` (only if under 18) → `SetConsentsAsync(accountId, accountId, ...)` (under 14: stored with `given_by_guardian = true`, reading of Q-015: the person operating the new account is the guardian). `EmailAlreadyRegistered` writes nothing.
 
-Rules: birth date `birth_date_required`, `birth_date_invalid` (not `yyyy-MM-dd`), `birth_date_too_old` (before 1900), `birth_date_future` (after today in Madrid). Guardian: required under 18 (`guardian: guardian_data_required`), field errors use prefixed names `guardian.fullName`, `guardian.nif`, `guardian.email`, `guardian.phone` with the existing `guardian_*` codes (the top-level `email` is the account's); **ignored** for adults (not stored, no error). Consents: the usual codes plus `data_processing_required` (under `consents`) when `data_processing` is missing or not granted; optional types may be sent with `granted: false` (stored as an explicit "no").
+Rules: NIF (`nif`, top level) `nif_required` from 18 (`nif_invalid` for any age when given; `PUT /api/me/profile` refuses to leave an adult without one, `POST /api/admin/members/{id}/manual-membership` answers 409 `nif_required`); birth date `birth_date_required`, `birth_date_invalid` (not `yyyy-MM-dd`), `birth_date_too_old` (before 1900), `birth_date_future` (after today in Madrid). Guardian: required under 18 (`guardian: guardian_data_required`), field errors use prefixed names `guardian.fullName`, `guardian.nif`, `guardian.email`, `guardian.phone` with the existing `guardian_*` codes (the top-level `email` is the account's); **ignored** for adults (not stored, no error). Consents: the usual codes plus `data_processing_required` (under `consents`) when `data_processing` is missing or not granted; optional types may be sent with `granted: false` (stored as an explicit "no").
 
 **Partial failure.** Once the account exists, a failure saving birth date, guardian or consents (exception or non-success result) is logged as a warning/error with the account id and the failed step only (never values) and the generic 202 is still returned: the response must not reveal what happened. The user then gets the "complete your profile" alert in `/cuenta` (`profileComplete: false`) and can finish the data. Steps run in order and stop at the first failure.
 

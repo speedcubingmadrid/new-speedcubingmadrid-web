@@ -61,6 +61,7 @@ export function initialJoinStep(plan: JoinPlan, stepParam: string | null): JoinS
 
 export interface JoinSubmitBody {
   birthDate?: string;
+  nif?: string | null;
   guardian?: RegisterBody['guardian'];
   consents: RegisterBody['consents'];
   firstName?: string;
@@ -72,7 +73,8 @@ export interface JoinSubmitBody {
 
 /**
  * Body of `POST /api/membership/join`. Anonymous: the full registration body (+ ALTCHA). Signed in: only what is
- * missing (birth date when not stored yet, guardian for a minor without guardian data) plus the consents.
+ * missing (birth date when not stored yet, NIF when none is stored, guardian for a minor without guardian data) plus
+ * the consents.
  */
 export function buildJoinBody(
   values: RegisterValues,
@@ -102,6 +104,7 @@ export function buildJoinBody(
       email: values.email.trim(),
       password: values.password,
       birthDate: values.birthDate,
+      nif: values.nif.trim() === '' ? null : values.nif.trim(),
       guardian: band?.isMinor ? guardian : null,
       consents,
       altcha: opts.altcha ?? '',
@@ -113,6 +116,7 @@ export function buildJoinBody(
   const birth = opts.profile.birthDate ?? values.birthDate;
   const band = ageBand(birth, today);
   if (band?.isMinor && !opts.profile.guardian) body.guardian = guardian;
+  if (!opts.profile.nif && values.nif.trim() !== '') body.nif = values.nif.trim();
   return body;
 }
 

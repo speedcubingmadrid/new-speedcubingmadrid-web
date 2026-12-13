@@ -89,4 +89,4 @@ internal sealed record ResolveRequestResponse(string Status, string Outcome);
 
 internal sealed record EraseAccountBody(string? Confirm = null, string? Reason = null);
 
-internal sealed record EraseAccountResponse(bool Erased, int PaymentsDetached, int MailRowsBlanked, bool MemberRowDeleted);
+internal sealed record EraseAccountResponse(bool Erased, int PaymentsDeleted, int MailRowsDeleted, bool MemberRowDeleted, bool LegalRecordKept);

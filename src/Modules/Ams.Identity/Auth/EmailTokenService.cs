@@ -12,6 +12,9 @@ internal sealed class EmailTokenService(IdentityDbContext db, TimeProvider time)
     /// <summary>The alert e-mails stay in an inbox longer than a reset link: the "it was not me" link lasts a day.</summary>
     public static readonly TimeSpan CloseSessionsLifetime = TimeSpan.FromHours(24);
 
+    /// <summary>The reactivation link of a deactivated account: 7 days (a new one can be asked from the login page).</summary>
+    public static readonly TimeSpan ReactivationLifetime = TimeSpan.FromDays(7);
+
     /// <summary>Creates a token (the plain value is only returned here, to be mailed) and voids older unused ones of the same purpose.</summary>
     public async Task<string> IssueAsync(Guid accountId, EmailTokenPurpose purpose, string? newEmail = null, CancellationToken cancellationToken = default)
     {
@@ -26,6 +29,16 @@ internal sealed class EmailTokenService(IdentityDbContext db, TimeProvider time)
     /// A "close all sessions" token for an alert e-mail. Older ones stay valid (each alert mail carries its own link and the
     /// owner may open any of them); every one is single use and expires after 24 h.
     /// </summary>
+    /// <summary>A reactivation token (voids older unused ones), valid <see cref="ReactivationLifetime"/>.</summary>
+    public async Task<string> IssueReactivationAsync(Guid accountId, CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        await db.EmailTokens
+            .Where(t => t.AccountId == accountId && t.Purpose == EmailTokenPurpose.ReactivateAccount && t.UsedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.UsedAt, now), cancellationToken);
+        return await AddAsync(accountId, EmailTokenPurpose.ReactivateAccount, null, ReactivationLifetime, cancellationToken);
+    }
+
     public Task<string> IssueCloseSessionsAsync(Guid accountId, CancellationToken cancellationToken = default) =>
         AddAsync(accountId, EmailTokenPurpose.CloseSessions, null, CloseSessionsLifetime, cancellationToken);
 

@@ -177,14 +177,16 @@ internal sealed class GuardianshipStatusConverter()
         v => v.ToString().ToLowerInvariant(),
         v => Enum.Parse<GuardianshipStatus>(v, true));
 
-/// <summary>Stored as <c>confirm_email</c>, <c>reset_password</c>, <c>change_email</c>, <c>close_sessions</c>.</summary>
+/// <summary>Stored as <c>confirm_email</c>, <c>reset_password</c>, <c>change_email</c>, <c>close_sessions</c>, <c>reactivate_account</c>.</summary>
 internal sealed class EmailTokenPurposeConverter()
     : ValueConverter<EmailTokenPurpose, string>(
         v => v == EmailTokenPurpose.ConfirmEmail ? "confirm_email"
             : v == EmailTokenPurpose.ResetPassword ? "reset_password"
             : v == EmailTokenPurpose.CloseSessions ? "close_sessions"
+            : v == EmailTokenPurpose.ReactivateAccount ? "reactivate_account"
             : "change_email",
         v => v == "confirm_email" ? EmailTokenPurpose.ConfirmEmail
             : v == "reset_password" ? EmailTokenPurpose.ResetPassword
             : v == "close_sessions" ? EmailTokenPurpose.CloseSessions
+            : v == "reactivate_account" ? EmailTokenPurpose.ReactivateAccount
             : EmailTokenPurpose.ChangeEmail);
