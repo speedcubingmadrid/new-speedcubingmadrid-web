@@ -7,12 +7,12 @@ Spanish-language public website of the AMS, built from block-based pages (see [c
 | Page | Status |
 | --- | --- |
 | `/` (Inicio) | Hero, access cards (Liga, Speedcubing, Eventos, Tutoriales), sample competition, join/donate call to action. **Placeholder text** |
-| `/speedcubing` | What speedcubing is, the association, and board / Communication / Software teams (real names, roles and WCA IDs since 2026-12-13; no photos yet) |
+| `/speedcubing` | What speedcubing is, the association, and board / Communication / Software teams (real names, roles and WCA IDs since 2026-12-13; no photos yet). Texts use the whole central column; "¿Qué hacemos?" shows the AMS logo, "¿Qué es el speedcubing?" a competition photo and the WCA section the WCA logo with an "Ir a la web de la WCA" button (board review 2026-12-13) |
 | `/documentos` | List of documents (statutes, internal rules, league rules). **Entries point to `/contacto` until the PDFs exist** |
 | `/eventos` | Implemented: upcoming WCA competitions, Madrid then España, see [events](events.md) |
 | `/socios` | Implemented: public list of members who agreed to appear (see [public members list](public-members-list.md)) |
-| `/contacto` | Contact form, contact e-mail and FAQ with the new age rules (see below) |
-| `/hazte-socio` | Benefits, price and age rules above the join wizard (see [membership](membership.md)) |
+| `/contacto` | Association logo and intro centred, then the contact form with a side panel (e-mail and social networks), and the FAQ with the new age rules (see below) |
+| `/hazte-socio` | Benefits, price and age rules above the join wizard, with more space between the text blocks (see [membership](membership.md)) |
 | `/legal/aviso-legal`, `/legal/privacidad`, `/legal/datos-socios`, `/legal/cookies`, `/legal/condiciones-cuota` | Full **BORRADOR** texts (see [legal](legal.md)), no legal validity until reviewed |
 | `404`, `500` | Friendly error pages |
 | `/acceder`, `/registro`, `/recuperar`, `/confirmar-correo`, `/cuenta` | Implemented, see [accounts](accounts.md) |
@@ -45,8 +45,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | `content/pages/speedcubing.json` | Texts from the old site (D-057), no banner. Team blocks are real (board, Communication, Software: names, roles, WCA IDs, 2026-12-13) but have **no photos** | Photos (`photo.src` under `/`, `photo.alt`) when the board has them; until the phase 3 editor exists they are added in the JSON | U-07 |
 | `content/pages/documentos.json` | Three entries (statutes, internal rules, league rules) linking to `/contacto` | Real PDF links (and more documents) | U-08 |
 | `content/pages/legal-*.json` (5 pages) | Full draft legal text with `[[...]]` placeholders ([legal](legal.md)) | Legal data + advisor review | U-11 |
-| `web/src/pages/contacto.astro` | FAQ from the old site plus the new age rules (D-057), no banner | Board review | U-08 |
-| `web/src/pages/hazte-socio/index.astro` | Benefits, price and the "sin ánimo de lucro" paragraph from the old site (D-057), no banner | Board review | U-08 |
 | `JoinWizard` fee summary | Short summary, links to `/legal/condiciones-cuota` | Legal text | U-11 |
 | `web/src/layouts/Base.astro` | Colours, Montserrat headings, logo, favicon and share image come from the current AMS logo (D-060); partner logos in the footer are still missing | Confirm palette and final vector logo; partner logos, real links | U-07 |
 | `web/src/lib/client/menu.ts`, footer in `Base.astro`, Dona button in `content/pages/inicio.json` | Liga AMS (menu + home card), Liga Familiares, Colaboración, Galería and Dona only show the toast "Esta página aún no está disponible" | Real pages: set `href` and drop `unavailable: true` (menu) or `data-unavailable` (footer) | U-07 |
@@ -57,6 +55,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 ## Contact (`/contacto`)
 
 - Form: name, e-mail, subject (General, Socios, Liga, Competiciones, Otro), message (10 to 5000 characters, with a live counter), the privacy checkbox (link to `/legal/privacidad`) and the anti-spam check. A line explains: "Solo usamos tus datos para responderte; no guardamos el mensaje." On success: "Mensaje enviado", and the sender also gets a copy by e-mail.
-- Also shows the contact e-mail `contacto@speedcubingmadrid.org`.
+- Layout as on the old site (board review 2026-12-13): the association logo and the intro text centred at the top; under "Formulario de contacto" the form, and beside it (below it on phones) a panel with the contact e-mail `contacto@speedcubingmadrid.org` and the social networks with their names (same list as the footer).
 - An FAQ with the old site questions (organise a competition, WCA, how to compete, speed, categories) and the new age rules: any age can join; under 18 with a guardian; under 14 the guardian gives the consents; in the assembly, voice from 14 and voice and vote from 18 (board 2026-12-12).
 - The page is public and cached like the rest; the form sends its data directly to the API from the browser.

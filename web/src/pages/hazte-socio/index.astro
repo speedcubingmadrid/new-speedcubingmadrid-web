@@ -24,7 +24,7 @@ const text = {
 
 <Base title={text.title} noindex>
   <section class="section">
-    <div class="container">
+    <div class="container join-info">
       <h1>{text.title}</h1>
       <p>{text.intro}</p>
       <p>{text.why}</p>
@@ -42,7 +42,9 @@ const text = {
         Mira la <a href="/socios">lista de socios</a> y, si tienes dudas sobre el speedcubing para
         menores, la <a href="/guia-padres">guía para padres y madres</a>.
       </p>
-      <JoinWizard client:load />
+      <div class="join-wizard">
+        <JoinWizard client:load />
+      </div>
     </div>
   </section>
 </Base>

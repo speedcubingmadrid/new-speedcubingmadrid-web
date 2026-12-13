@@ -148,13 +148,38 @@
   gap: var(--space-5);
   align-items: center;
 }
+.text-image .prose {
+  max-width: none;
+}
 .text-image > img {
   width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+/* A logo (AMS, WCA) is not a photo: smaller, whole, centred, no frame. */
+.text-image--logo > img {
+  justify-self: center;
+  width: min(100%, 16rem);
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+.text-image__actions {
+  margin-top: var(--space-4);
 }
 @media (min-width: 48rem) {
   .text-image:has(> img) {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-6);
+  }
+  .text-image--logo:has(> img) {
+    grid-template-columns: 2fr 1fr;
+  }
+  .text-image--logo.text-image--left:has(> img) {
+    grid-template-columns: 1fr 2fr;
   }
   .text-image--left > img {
     order: -1;
@@ -339,4 +364,79 @@
 .text-image .prose h2 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* Contact page (board review 2026-12-13, as the old site): logo and intro centred, then the form with a side panel
+   for the e-mail address and the social networks. */
+.contact-intro {
+  text-align: center;
+}
+.contact-intro img {
+  width: min(12rem, 50vw);
+  height: auto;
+  margin: 0 auto var(--space-4);
+}
+.contact-intro p {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.section.contact-intro + .section {
+  padding-top: 0;
+}
+.contact-layout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+.contact-layout .form {
+  max-width: none;
+}
+.contact-aside {
+  padding: var(--space-4);
+  border-top: 4px solid var(--color-orange);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+.contact-aside h3 {
+  margin: 0 0 var(--space-2);
+}
+.contact-aside p {
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.contact-social {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contact-social a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+@media (min-width: 56rem) {
+  .contact-layout {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+/* "Hazte socio" information above the wizard: more air between the text blocks (board review 2026-12-13). */
+.join-info > p,
+.join-info > ul {
+  margin-bottom: var(--space-4);
+}
+.join-info > h2 {
+  margin-top: var(--space-6);
+}
+.join-info li {
+  margin-bottom: var(--space-2);
+}
+.join-info li::marker {
+  color: var(--color-orange);
+}
+.join-wizard {
+  margin-top: var(--space-6);
 }
