@@ -2,16 +2,35 @@
 import type { Block } from './schemas';
 import { renderMarkdown } from '../lib/markdown';
 type Props = Extract<Block, { type: 'textImage' }>;
-const { title, markdown, image, imagePosition } = Astro.props;
+const { title, markdown, image, imagePosition, imageStyle, cta } = Astro.props;
 const html = renderMarkdown(markdown);
+const external = cta?.href.startsWith('https://') ?? false;
 ---
 
 <section class="section">
-  <div class:list={['container', 'text-image', { 'text-image--left': imagePosition === 'left' }]}>
+  <div
+    class:list={[
+      'container',
+      'text-image',
+      { 'text-image--left': imagePosition === 'left', 'text-image--logo': imageStyle === 'logo' },
+    ]}
+  >
     <div class="prose">
       <h2>{title}</h2>
       <Fragment set:html={html} />
+      {cta && (
+        <p class="text-image__actions">
+          <a
+            class="btn"
+            href={cta.href}
+            rel={external ? 'noopener noreferrer' : undefined}
+            data-unavailable={cta.unavailable ? '' : undefined}
+          >
+            {cta.label}
+          </a>
+        </p>
+      )}
     </div>
-    {image && <img src={image.src} alt={image.alt} loading="lazy" />}
+    {image && <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />}
   </div>
 </section>
