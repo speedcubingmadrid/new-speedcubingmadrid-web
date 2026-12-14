@@ -23,6 +23,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 
 ## Members' documents
 
+- **Carpetas de Google Drive** (board, top of "Documentos de socios"): links to Drive folders or files that only members see, such as the folders with the assembly minutes and the annual accounts (decision 2026-12-14). Each link has a title, a category (Actas, Cuentas, Otros) and a `https://drive.google.com/...` or `https://docs.google.com/...` address; other addresses are refused. Links can be edited or removed (removing one never touches Drive). In Drive the folder must be shared as "anyone with the link"; the web only hides the address from non-members. Additions, edits and removals are audited without the address.
 - **Documentos de socios** (board): documents that only members can read, such as accounts and assembly minutes. The board uploads a file (PDF, Word, Excel, OpenDocument, PNG or JPG, up to 20 MB) with a title, a category (Actas, Cuentas, Otros) and the date of the document; the list shows newest first. Each document can be edited (title, category, date) or deleted after a confirmation; to change the file, delete it and upload the new one. Members see them in "Área socios > Documentos de socios" on the public site; people who are only registered, and visitors, never do. Uploads, edits and deletions are audited.
 
 ## Confirming identity, signing out, system and history

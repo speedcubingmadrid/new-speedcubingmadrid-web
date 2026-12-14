@@ -34,7 +34,7 @@ The build is **not** served by the API. It is baked into the Caddy image (`deplo
 | `src/api/schema.gen.ts` | **Generated**, committed, excluded from ESLint. Never edit by hand |
 | `src/api/types.ts` | Aliases of `components["schemas"][...]`. Hand-written only where OpenAPI cannot say it: the `AdminRole` / `DocumentCategory` unions, `audit.data` as an object, and the UI-only `MemberFilters` (each has a comment) |
 | `src/api/client.ts` | Shared `QueryClient`, `useMe`, `logout` and one hook per endpoint |
-| `src/lib/` | `format.ts` (Spanish dates, money, labels), `schemas.ts` (zod forms), `documents.ts` (document categories, sizes, file checks, upload form), `errors.ts` (code to Spanish message) |
+| `src/lib/` | `format.ts` (Spanish dates, money, labels), `schemas.ts` (zod forms), `documents.ts` (document categories, sizes, file checks, upload form, Drive link checks), `errors.ts` (code to Spanish message) |
 | `src/components/` | `Layout` (menu by role), `dialogs` (`ConfirmDialog`, `ReasonDialog`), `SensitiveField`, `common` (`ErrorBoundary`, `Pager`, `Loading`, `ErrorNotice`) |
 | `src/pages/` | `HomePage`, `PeoplePage`, `MembersPage`, `FilePage` (+ `file/PersonSection`, `MembershipSection`, `MemberActions`), `ExportPage`, `DocumentsPage` |
 
@@ -47,7 +47,7 @@ The build is **not** served by the API. It is baked into the Caddy image (`deplo
 - **Mutations**: edit person (sends `version`; 409 `concurrency_conflict` shows "otra persona ha modificado este registro"), historical "member since" (reason + version), manual membership, termination (always behind a `ConfirmDialog`), resend welcome, export. After each mutation the affected queries are invalidated.
 - Errors are shown with Spanish messages from `lib/errors.ts`; an `ErrorBoundary` wraps the app.
 
-- **Documentos de socios** (`/documentos-socios`, board): list, upload form (title, category, document date, file with early client checks of size and extension, the API re-checks the bytes), edit modal (no file change), delete behind a `ConfirmDialog`. API: [member-documents](member-documents.md).
+- **Documentos de socios** (`/documentos-socios`, board): `DriveLinksCard` on top (Google Drive links: add form, table, edit modal, delete confirmation; `isDriveUrl` and `linkSchema` in `lib/documents.ts` mirror the API check), then the documents list, upload form (title, category, document date, file with early client checks of size and extension, the API re-checks the bytes), edit modal (no file change), delete behind a `ConfirmDialog`. API: [member-documents](member-documents.md).
 
 ## API types (generated from OpenAPI)
 
