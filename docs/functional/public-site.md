@@ -8,7 +8,7 @@ Spanish-language public website of the AMS, built from block-based pages (see [c
 | --- | --- |
 | `/` (Inicio) | Hero, access cards (Liga, Speedcubing, Eventos, Tutoriales), sample competition, join/donate call to action. **Placeholder text** |
 | `/speedcubing` | What speedcubing is, the association, and board / Communication / Software teams (real names, roles and WCA IDs since 2026-12-13; no photos yet). Texts use the whole central column; "¿Qué hacemos?" shows the AMS logo, "¿Qué es el speedcubing?" a competition photo and the WCA section the WCA logo with an "Ir a la web de la WCA" button (board review 2026-12-13) |
-| `/documentos` | List of documents (statutes, internal rules, league rules). **Entries point to `/contacto` until the PDFs exist** |
+| `/documentos` | Public documents (board decision 2026-12-14, same split as the old site): statutes (2018), Communication team rules (2019), Software team rules (2019) and Liga AMS rules as PDFs under `web/public/docs/`, plus the Google Drive folder with the logo. A last entry points to the members' area for the minutes and the accounts. The list is a grid of cards across the content width. There is no internal rules document yet |
 | `/eventos` | Implemented: upcoming WCA competitions, Madrid then España, see [events](events.md) |
 | `/socios` | Implemented: public list of members who agreed to appear (see [public members list](public-members-list.md)) |
 | `/contacto` | Association logo and intro centred, then the contact form with a side panel (e-mail and social networks), and the FAQ with the new age rules (see below) |
@@ -43,7 +43,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | --- | --- | --- | --- |
 | `content/pages/inicio.json` | Texts taken from the old WordPress site (D-057), no banner; the competition list is empty until the WCA feed (M1.8) | Board review of the copy | U-08 |
 | `content/pages/speedcubing.json` | Texts from the old site (D-057), no banner. Team blocks are real (board, Communication, Software: names, roles, WCA IDs, 2026-12-13) but have **no photos** | Photos (`photo.src` under `/`, `photo.alt`) when the board has them; until the phase 3 editor exists they are added in the JSON | U-07 |
-| `content/pages/documentos.json` | Three entries (statutes, internal rules, league rules) linking to `/contacto` | Real PDF links (and more documents) | U-08 |
 | `content/pages/legal-*.json` (5 pages) | Full draft legal text with `[[...]]` placeholders ([legal](legal.md)) | Legal data + advisor review | U-11 |
 | `JoinWizard` fee summary | Short summary, links to `/legal/condiciones-cuota` | Legal text | U-11 |
 | `web/src/layouts/Base.astro` | Colours, Montserrat headings, logo, favicon and share image come from the current AMS logo (D-060); partner logos in the footer are still missing | Confirm palette and final vector logo; partner logos, real links | U-07 |

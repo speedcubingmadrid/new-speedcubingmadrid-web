@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { buildQuery } from "../lib/format";
-import type { DocumentForm } from "../lib/documents";
+import type { DocumentForm, LinkForm } from "../lib/documents";
 import { ApiRequestError, createHttpClient } from "./http";
 import { createReauthController, type ReauthResponse } from "./reauth";
 import type { components } from "./schema.gen";
@@ -17,6 +17,7 @@ import type {
   MemberFile,
   MemberDocument,
   MemberDocumentList,
+  MemberLink,
   MemberFilters,
   MemberReveal,
   Me,
@@ -144,7 +145,11 @@ export function useHistory(id: string, page: number) {
   return useQuery({
     queryKey: ["history", id, page],
     queryFn: () =>
-      http.get<Omit<Schemas["PagedResultOfAuditEntryDto"], "items"> & { items: AuditEntry[] }>(
+      http.get<
+        Omit<Schemas["PagedResultOfAuditEntryDto"], "items"> & {
+          items: AuditEntry[];
+        }
+      >(
         `/api/admin/people/${id}/history${buildQuery({ page, pageSize: PAGE_SIZE })}`,
       ),
     placeholderData: (previous) => previous,
@@ -163,9 +168,11 @@ export function usePeople(q: string, page: number) {
   return useQuery({
     queryKey: ["people", q, page],
     queryFn: () =>
-      http.get<Omit<Schemas["PagedResultOfPersonListItem"], "items"> & { items: PersonListItem[] }>(
-        `/api/admin/people${buildQuery({ q, page, pageSize: PAGE_SIZE })}`,
-      ),
+      http.get<
+        Omit<Schemas["PagedResultOfPersonListItem"], "items"> & {
+          items: PersonListItem[];
+        }
+      >(`/api/admin/people${buildQuery({ q, page, pageSize: PAGE_SIZE })}`),
     placeholderData: (previous) => previous,
   });
 }
@@ -208,7 +215,9 @@ export function useUpdatePersonRoles(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (roles: AdminRole[]) =>
-      http.put<Omit<Schemas["UpdateRolesResponse"], "roles"> & { roles: AdminRole[] }>(`/api/admin/people/${id}/roles`, {
+      http.put<
+        Omit<Schemas["UpdateRolesResponse"], "roles"> & { roles: AdminRole[] }
+      >(`/api/admin/people/${id}/roles`, {
         roles,
       }),
     onSuccess: () =>
@@ -344,5 +353,42 @@ export function useDeleteDocument() {
     mutationFn: (id: string) =>
       http.delete(`/api/admin/member-documents/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+  });
+}
+
+const LINKS_KEY = ["member-links"] as const;
+
+/** Links of the members' area to Google Drive folders or files (board). */
+export function useMemberLinks() {
+  return useQuery({
+    queryKey: LINKS_KEY,
+    queryFn: () => http.get<{ items: MemberLink[] }>("/api/admin/member-links"),
+    staleTime: 0,
+  });
+}
+
+export function useCreateLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (values: LinkForm) =>
+      http.post<MemberLink>("/api/admin/member-links", values),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LINKS_KEY }),
+  });
+}
+
+export function useUpdateLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; values: LinkForm }) =>
+      http.put<MemberLink>(`/api/admin/member-links/${vars.id}`, vars.values),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LINKS_KEY }),
+  });
+}
+
+export function useDeleteLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => http.delete(`/api/admin/member-links/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LINKS_KEY }),
   });
 }

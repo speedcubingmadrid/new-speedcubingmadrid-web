@@ -17,8 +17,8 @@ The list is refreshed from the WCA **every night at 01:15 (Madrid time)**. The w
 
 The first time a competition is seen, an internal "competition announced" event is recorded; a later task will use it to notify members.
 
-## What counts as "Madrid" (pending board confirmation, Q-010)
+## What counts as "Madrid" (Q-010, confirmed by the board 2026-12-14)
 
-A competition is Madrid when its WCA city contains the word "Madrid" (so `Madrid` and `El Vellón, Madrid` count, `Madridejos, Toledo` does not). This means the **whole Comunidad de Madrid**, not only the municipality. The board must confirm which meaning it wants; changing it only needs a configuration change (`Wca:MadridKeywords`).
+A competition is Madrid when its WCA city contains the word "Madrid" (so `Madrid` and `El Vellón, Madrid` count, `Madridejos, Toledo` does not). This means the **whole Comunidad de Madrid**, not only the municipality, which is what the board confirmed on 2026-12-14. Changing it would only need a configuration change (`Wca:MadridKeywords`).
 
 See the technical details in [WCA integration](../technical/wca-integration.md) and [web frontend](../technical/web-frontend.md).

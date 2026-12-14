@@ -128,18 +128,46 @@ export interface MemberDocument {
   contentType: string;
 }
 
-/** Groups by category in display order (unknown categories go to "Otros"), newest first inside each group. */
-export function groupDocuments(
-  items: MemberDocument[],
-): { id: string; label: string; items: MemberDocument[] }[] {
+/** Link to a Google Drive folder or file (D-068), as sent by `GET /api/members/documents` (`links`). */
+export interface MemberLink {
+  id: string;
+  title: string;
+  category: string;
+  url: string;
+}
+
+/** Only absolute https links are rendered (the API accepts only Google Drive and Docs; this is defence in depth). */
+export function isSafeLink(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export interface DocumentGroup {
+  id: string;
+  label: string;
+  links: MemberLink[];
+  items: MemberDocument[];
+}
+
+/**
+ * Groups by category in display order (unknown categories go to "Otros"): the Drive links first, then the uploaded files
+ * newest first. Groups with nothing are hidden.
+ */
+export function groupDocuments(items: MemberDocument[], links: MemberLink[] = []): DocumentGroup[] {
   const known = new Set<string>(DOCUMENT_CATEGORIES.map((c) => c.id));
+  const inGroup = (category: string, id: string) =>
+    known.has(category) ? category === id : id === 'otros';
   return DOCUMENT_CATEGORIES.map((c) => ({
     id: c.id,
     label: c.label,
+    links: links.filter((l) => inGroup(l.category, c.id) && isSafeLink(l.url)),
     items: items
-      .filter((d) => (known.has(d.category) ? d.category === c.id : c.id === 'otros'))
+      .filter((d) => inGroup(d.category, c.id))
       .sort((a, b) => b.date.localeCompare(a.date)),
-  })).filter((g) => g.items.length > 0);
+  })).filter((g) => g.items.length > 0 || g.links.length > 0);
 }
 
 /** "1,2 MB" / "340 KB" for the download list. */

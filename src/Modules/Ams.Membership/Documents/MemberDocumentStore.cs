@@ -30,6 +30,18 @@ internal sealed record MemberDocument(
     string? UploadedBy);
 
 /// <summary>
+/// A link of the members' area to an external folder or file (the board keeps the minutes and accounts in Google Drive, D-068).
+/// The URL is a capability ("anyone with the link"), so it is only ever returned to members and to the board.
+/// </summary>
+internal sealed record MemberLink(
+    Guid Id,
+    string Title,
+    string Category,
+    string Url,
+    DateTimeOffset CreatedAt,
+    string? CreatedBy);
+
+/// <summary>
 /// File-system store of the members' documents: files named <c>{id}.{ext}</c> plus <c>manifest.json</c>. Paths are built only from
 /// server-generated names (<see cref="MemberDocument.StoredName"/>, checked to be a plain file name inside the root): nothing a client
 /// sends ever becomes a path. The manifest is written atomically (temp file then rename) and all access is serialised.
@@ -37,6 +49,7 @@ internal sealed record MemberDocument(
 internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOptions> options, ILogger<MemberDocumentStore> logger) : IDisposable
 {
     public const string ManifestName = "manifest.json";
+    public const string LinksName = "links.json";
 
     public static readonly string[] Categories = ["actas", "cuentas", "otros"];
 
@@ -50,6 +63,8 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
     public void Dispose() => _gate.Dispose();
 
     private string ManifestPath => System.IO.Path.Combine(_root, ManifestName);
+
+    private string LinksPath => System.IO.Path.Combine(_root, LinksName);
 
     private static string ResolveRoot(string configured) =>
         System.IO.Path.GetFullPath(string.IsNullOrWhiteSpace(configured)
@@ -159,6 +174,78 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
         }
     }
 
+    public async Task<IReadOnlyList<MemberLink>> ListLinksAsync(CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            return await ReadListAsync<MemberLink>(LinksPath, ct);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task AddLinkAsync(MemberLink link, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            var list = await ReadListAsync<MemberLink>(LinksPath, ct);
+            list.Add(link);
+            await WriteListAsync(LinksPath, list, ct);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<MemberLink?> UpdateLinkAsync(Guid id, string title, string category, string url, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            var list = await ReadListAsync<MemberLink>(LinksPath, ct);
+            var index = list.FindIndex(l => l.Id == id);
+            if (index < 0)
+            {
+                return null;
+            }
+
+            list[index] = list[index] with { Title = title, Category = category, Url = url };
+            await WriteListAsync(LinksPath, list, ct);
+            return list[index];
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<MemberLink?> DeleteLinkAsync(Guid id, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            var list = await ReadListAsync<MemberLink>(LinksPath, ct);
+            var found = list.FirstOrDefault(l => l.Id == id);
+            if (found is null)
+            {
+                return null;
+            }
+
+            list.Remove(found);
+            await WriteListAsync(LinksPath, list, ct);
+            return found;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>Opens the file of a manifest entry for reading, or null when the name is not a plain file name inside the root or the file is missing.</summary>
     public FileStream? OpenRead(MemberDocument document)
     {
@@ -184,17 +271,21 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
         return full.StartsWith(_root + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : null;
     }
 
-    private async Task<List<MemberDocument>> ReadAsync(CancellationToken ct)
+    private Task<List<MemberDocument>> ReadAsync(CancellationToken ct) => ReadListAsync<MemberDocument>(ManifestPath, ct);
+
+    private Task WriteAsync(List<MemberDocument> list, CancellationToken ct) => WriteListAsync(ManifestPath, list, ct);
+
+    private async Task<List<T>> ReadListAsync<T>(string path, CancellationToken ct)
     {
-        if (!File.Exists(ManifestPath))
+        if (!File.Exists(path))
         {
             return [];
         }
 
-        await using var stream = new FileStream(ManifestPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
         try
         {
-            return await JsonSerializer.DeserializeAsync<List<MemberDocument>>(stream, Json, ct) ?? [];
+            return await JsonSerializer.DeserializeAsync<List<T>>(stream, Json, ct) ?? [];
         }
         catch (JsonException ex)
         {
@@ -203,7 +294,7 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
         }
     }
 
-    private async Task WriteAsync(List<MemberDocument> list, CancellationToken ct)
+    private async Task WriteListAsync<T>(string path, List<T> list, CancellationToken ct)
     {
         Directory.CreateDirectory(_root);
         var temp = System.IO.Path.Combine(_root, $".manifest-{Guid.NewGuid():N}.tmp");
@@ -215,7 +306,7 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
                 await stream.FlushAsync(ct);
             }
 
-            File.Move(temp, ManifestPath, overwrite: true);
+            File.Move(temp, path, overwrite: true);
         }
         catch
         {
@@ -239,6 +330,6 @@ internal sealed partial class MemberDocumentStore(IOptions<MemberDocumentsOption
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The member documents manifest cannot be read")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "A member documents manifest (files or links) cannot be read")]
     private partial void LogCorruptManifest(Exception exception);
 }

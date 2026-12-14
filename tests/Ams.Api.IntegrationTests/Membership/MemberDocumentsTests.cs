@@ -306,6 +306,91 @@ public sealed class MemberDocumentsTests(ApiFixture fixture)
         Assert.All(audit, a => Assert.Equal("junta@example.test", a.Actor));
     }
 
+    // ---- Google Drive links (D-068) ----
+
+    private const string DriveFolder = "https://drive.google.com/drive/folders/test-folder-id?usp=sharing";
+
+    [Fact]
+    public async Task Drive_links_are_managed_by_the_board_shown_only_to_members_and_audited_without_the_url()
+    {
+        var admin = await Host.AdminAsync();
+        var created = await admin.PostAsync("/api/admin/member-links", new { title = "  Actas de asambleas generales ", category = "ACTAS", url = DriveFolder });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var link = await ApiClient.JsonAsync(created);
+        var id = link.GetProperty("id").GetGuid();
+        Assert.Equal("Actas de asambleas generales", link.GetProperty("title").GetString());
+        Assert.Equal("actas", link.GetProperty("category").GetString());
+        Assert.Equal(DriveFolder, link.GetProperty("url").GetString());
+        Assert.Equal("junta@example.test", link.GetProperty("createdBy").GetString());
+
+        var listed = await admin.GetAsync("/api/admin/member-links");
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        Assert.Contains((await ApiClient.JsonAsync(listed)).GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == id);
+
+        using (var anonymous = Host.NewClient())
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/admin/member-links")).StatusCode);
+        }
+
+        var (registered, _, _) = await Host.SignedInUserAsync();
+        var denied = await registered.GetAsync("/api/members/documents");
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        Assert.DoesNotContain("test-folder-id", await denied.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var (member, _) = await MemberAsync();
+        var ok = await member.GetAsync("/api/members/documents");
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var memberLink = (await ApiClient.JsonAsync(ok)).GetProperty("links").EnumerateArray().Single(l => l.GetProperty("id").GetGuid() == id);
+        Assert.Equal(DriveFolder, memberLink.GetProperty("url").GetString());
+        Assert.False(memberLink.TryGetProperty("createdBy", out _));
+
+        var put = await admin.PutAsync($"/api/admin/member-links/{id}", new { title = "Cuentas anuales", category = "cuentas", url = "https://docs.google.com/spreadsheets/d/abc/edit" });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        Assert.Equal("cuentas", (await ApiClient.JsonAsync(put)).GetProperty("category").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync($"/api/admin/member-links/{Guid.NewGuid()}", new { title = "Cuentas anuales", category = "cuentas", url = DriveFolder })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/member-links/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/member-links/{id}")).StatusCode);
+        var after = await ApiClient.JsonAsync(await member.GetAsync("/api/members/documents"));
+        Assert.DoesNotContain(after.GetProperty("links").EnumerateArray(), l => l.GetProperty("id").GetGuid() == id);
+
+        var audit = await Host.AuditAsync(id.ToString());
+        Assert.Equal(["member_link.created", "member_link.updated", "member_link.deleted"], audit.Select(a => a.Action));
+        Assert.All(audit, a => Assert.DoesNotContain("google", a.Data, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("http://drive.google.com/drive/folders/x")]
+    [InlineData("https://evil.example/drive/folders/x")]
+    [InlineData("https://drive.google.com.evil.example/x")]
+    [InlineData("https://user:pass@drive.google.com/x")]
+    [InlineData("https://drive.google.com:8443/x")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("/area-socios")]
+    [InlineData("")]
+    public async Task Drive_links_accept_only_https_google_drive_or_docs_addresses(string url)
+    {
+        var admin = await Host.AdminAsync();
+        var response = await admin.PostAsync("/api/admin/member-links", new { title = "Actas", category = "actas", url });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("url_invalid", await Code(response));
+    }
+
+    [Fact]
+    public async Task Drive_links_validate_title_category_role_and_csrf()
+    {
+        var admin = await Host.AdminAsync();
+        Assert.Equal("title_invalid", await Code(await admin.PostAsync("/api/admin/member-links", new { title = "x", category = "actas", url = DriveFolder })));
+        Assert.Equal("category_invalid", await Code(await admin.PostAsync("/api/admin/member-links", new { title = "Actas", category = "fotos", url = DriveFolder })));
+
+        var noCsrf = await admin.PostAsync("/api/admin/member-links", new { title = "Actas", category = "actas", url = DriveFolder }, csrf: false);
+        Assert.Equal(HttpStatusCode.Forbidden, noCsrf.StatusCode);
+
+        var editor = await Host.AdminAsync(AdminAuth.RoleContentEditor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await editor.GetAsync("/api/admin/member-links")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await editor.PostAsync("/api/admin/member-links", new { title = "Actas", category = "actas", url = DriveFolder })).StatusCode);
+    }
+
     // ---- path safety ----
 
     [Fact]
