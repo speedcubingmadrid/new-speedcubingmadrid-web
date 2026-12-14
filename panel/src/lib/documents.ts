@@ -81,3 +81,41 @@ export function buildUploadForm(values: DocumentForm, file: File): FormData {
   form.append("file", file, file.name);
   return form;
 }
+
+/** Hosts the API accepts for members' links (the board keeps the minutes and accounts in Google Drive, D-068). */
+export const LINK_HOSTS = ["drive.google.com", "docs.google.com"] as const;
+
+/** True for an absolute https address of Google Drive or Docs without user info or a custom port (the API checks it again). */
+export function isDriveUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === "https:" &&
+    url.port === "" &&
+    url.username === "" &&
+    url.password === "" &&
+    (LINK_HOSTS as readonly string[]).includes(url.hostname.toLowerCase())
+  );
+}
+
+export const linkSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(3, "Mínimo 3 caracteres")
+    .max(150, "Máximo 150 caracteres"),
+  category: z.enum(["actas", "cuentas", "otros"]),
+  url: z
+    .string()
+    .trim()
+    .max(500, "Máximo 500 caracteres")
+    .refine(
+      isDriveUrl,
+      "Pega un enlace https de Google Drive (drive.google.com o docs.google.com)",
+    ),
+});
+export type LinkForm = z.infer<typeof linkSchema>;

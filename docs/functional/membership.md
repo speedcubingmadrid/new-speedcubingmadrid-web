@@ -71,7 +71,7 @@ Also shown: "Socio desde <date>" (historical membership), the receipts table (da
 
 Visible in the header only to people who are members. Both pages are personal (never cached, not indexed) and send people who are not signed in to sign-in and back.
 
-- **`/area-socios/documentos`**: documents reserved for members (accounts, assembly minutes...), grouped as Actas de asamblea, Cuentas and Otros documentos, newest first, each with date and size and a download link. Signed in but not a member: "Esta sección es solo para socios y socias" with a **Hazte socio** button. The board uploads the documents from the admin panel.
+- **`/area-socios/documentos`**: documents reserved for members (accounts, assembly minutes...), grouped as Actas de asamblea, Cuentas and Otros documentos. Each group first lists its **Google Drive folders** (the board keeps the minutes and the accounts in Drive, decision 2026-12-14; they open in a new tab) and then the uploaded files, newest first, each with date and size and a download link. Signed in but not a member: "Esta sección es solo para socios y socias" with a **Hazte socio** button. The board adds the Drive links and uploads the documents from the admin panel. The Drive addresses are only sent to members, never written in the public pages.
 - **`/area-socios/cancelar`**:
   - Subscription active: explains that the person stays a member until the end of the paid period and will not be charged again, and asks for confirmation ("¿Cancelar tu suscripción?", **Sí, cancelar** / **No, volver**). After confirming: "Tu baja queda programada..." and a confirmation e-mail.
   - Cancellation already scheduled: "Tu baja está programada para el <date>" and the button **Mantener mi cuota**, which undoes it (the membership renews normally).

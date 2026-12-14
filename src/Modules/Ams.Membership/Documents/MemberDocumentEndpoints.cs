@@ -19,7 +19,15 @@ namespace Ams.Membership.Documents;
 
 internal sealed record MemberDocumentItem(Guid Id, string Title, string Category, DateOnly Date, long Size, string ContentType);
 
-internal sealed record MemberDocumentsResponse(IReadOnlyList<MemberDocumentItem> Items);
+internal sealed record MemberLinkItem(Guid Id, string Title, string Category, string Url);
+
+internal sealed record MemberDocumentsResponse(IReadOnlyList<MemberDocumentItem> Items, IReadOnlyList<MemberLinkItem> Links);
+
+internal sealed record AdminLinkItem(Guid Id, string Title, string Category, string Url, DateTimeOffset CreatedAt, string? CreatedBy);
+
+internal sealed record AdminLinksResponse(IReadOnlyList<AdminLinkItem> Items);
+
+internal sealed record LinkBody(string? Title, string? Category, string? Url);
 
 internal sealed record AdminDocumentItem(
     Guid Id, string Title, string Category, DateOnly Date, string FileName, long Size, string ContentType, DateTimeOffset UploadedAt, string? UploadedBy);
@@ -32,7 +40,8 @@ internal sealed record UpdateDocumentBody(string? Title, string? Category, DateO
 /// Members-only documents (accounts, assembly minutes, ...). Members read them through <c>/api/members/documents</c> (signed in and
 /// member; the state comes from the same reader as <c>isMember</c>); the board manages them under <c>/api/admin/member-documents</c>
 /// (CSRF, audited). Files live outside every public folder (<see cref="MemberDocumentsOptions.Path"/>); responses are
-/// <c>private, no-store</c> and downloads are <c>attachment</c> with <c>nosniff</c>.
+/// <c>private, no-store</c> and downloads are <c>attachment</c> with <c>nosniff</c>. Links to Google Drive folders or files (D-068) are
+/// managed under <c>/api/admin/member-links</c> and returned to members with the documents.
 /// </summary>
 internal static class MemberDocumentEndpoints
 {
@@ -42,6 +51,8 @@ internal static class MemberDocumentEndpoints
     private const int TitleMin = 3;
     private const int TitleMax = 150;
     private const int FieldMaxChars = 1000;
+    private const int UrlMax = 500;
+    private static readonly string[] LinkHosts = ["drive.google.com", "docs.google.com"];
     private static readonly DateOnly MinDate = new(1990, 1, 1);
 
     public static IServiceCollection AddMemberDocuments(IServiceCollection services, IConfiguration configuration)
@@ -69,6 +80,18 @@ internal static class MemberDocumentEndpoints
         admin.MapPut("/{id:guid}", Update)
             .Produces<AdminDocumentItem>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
         admin.MapDelete("/{id:guid}", Delete)
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        var links = endpoints.MapGroup("/api/admin/member-links")
+            .RequireAuthorization(AdminAuth.PolicyBoard)
+            .AddEndpointFilter(JoinEndpoints.NoStoreFilter);
+        links.ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden);
+        links.MapGet(string.Empty, ListLinksForAdmin).Produces<AdminLinksResponse>();
+        links.MapPost(string.Empty, CreateLink)
+            .Produces<AdminLinkItem>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
+        links.MapPut("/{id:guid}", UpdateLink)
+            .Produces<AdminLinkItem>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
+        links.MapDelete("/{id:guid}", DeleteLink)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
@@ -101,7 +124,11 @@ internal static class MemberDocumentEndpoints
             .OrderByDescending(d => d.Date).ThenByDescending(d => d.UploadedAt)
             .Select(d => new MemberDocumentItem(d.Id, d.Title, d.Category, d.Date, d.Size, d.ContentType))
             .ToList();
-        return TypedResults.Ok(new MemberDocumentsResponse(items));
+        var links = (await store.ListLinksAsync(ct))
+            .OrderBy(l => l.Title, StringComparer.Create(CultureInfo.GetCultureInfo("es-ES"), ignoreCase: true))
+            .Select(l => new MemberLinkItem(l.Id, l.Title, l.Category, l.Url))
+            .ToList();
+        return TypedResults.Ok(new MemberDocumentsResponse(items, links));
     }
 
     private static async Task<IResult> Download(Guid id, ICurrentUser user, MembershipStateReader reader, MemberDocumentStore store, HttpContext http, CancellationToken ct)
@@ -157,6 +184,7 @@ internal static class MemberDocumentEndpoints
             "date_invalid" => "La fecha no es válida.",
             "file_required" => "Falta el archivo.",
             "file_type_not_allowed" => "Solo se admiten PDF, Word, Excel, OpenDocument, PNG y JPG.",
+            "url_invalid" => "El enlace debe ser una dirección https de Google Drive (drive.google.com o docs.google.com).",
             _ => "Petición no válida.",
         });
 
@@ -315,6 +343,97 @@ internal static class MemberDocumentEndpoints
         await audit.RecordAsync("member_document.deleted", "member_document", id.ToString(), new { removed.Category, removed.Size }, ct);
         return TypedResults.NoContent();
     }
+
+    // ---- links (Google Drive) ----
+
+    private static async Task<IResult> ListLinksForAdmin(MemberDocumentStore store, CancellationToken ct)
+    {
+        var items = (await store.ListLinksAsync(ct))
+            .OrderBy(l => l.Category, StringComparer.Ordinal).ThenBy(l => l.Title, StringComparer.Create(CultureInfo.GetCultureInfo("es-ES"), ignoreCase: true))
+            .Select(ToAdmin)
+            .ToList();
+        return TypedResults.Ok(new AdminLinksResponse(items));
+    }
+
+    /// <summary>The trimmed URL when it is an absolute https address of Google Drive or Docs, without user info or a custom port; else null.</summary>
+    internal static string? NormalizeLinkUrl(string? url)
+    {
+        var text = url?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > UrlMax
+            || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps
+            || !uri.IsDefaultPort
+            || uri.UserInfo.Length > 0
+            || !LinkHosts.Contains(uri.IdnHost, StringComparer.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return uri.AbsoluteUri;
+    }
+
+    private static (string? Code, string Title, string Category, string Url) ValidateLink(LinkBody? body)
+    {
+        var title = body?.Title?.Trim() ?? string.Empty;
+        var category = body?.Category?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (title.Length is < TitleMin or > TitleMax)
+        {
+            return ("title_invalid", title, category, string.Empty);
+        }
+
+        if (!MemberDocumentStore.Categories.Contains(category))
+        {
+            return ("category_invalid", title, category, string.Empty);
+        }
+
+        return NormalizeLinkUrl(body?.Url) is { } url ? (null, title, category, url) : ("url_invalid", title, category, string.Empty);
+    }
+
+    private static async Task<IResult> CreateLink(LinkBody? body, HttpContext http, MemberDocumentStore store, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    {
+        var (code, title, category, url) = ValidateLink(body);
+        if (code is not null)
+        {
+            return Invalid(code);
+        }
+
+        var link = new MemberLink(Guid.CreateVersion7(), title, category, url, time.GetUtcNow(), AdminMemberEndpoints.ActorOf(http.User).Email);
+        await store.AddLinkAsync(link, ct);
+        await audit.RecordAsync("member_link.created", "member_link", link.Id.ToString(), new { category }, ct);
+        return TypedResults.Created($"/api/admin/member-links/{link.Id}", ToAdmin(link));
+    }
+
+    private static async Task<IResult> UpdateLink(Guid id, LinkBody? body, MemberDocumentStore store, IAuditLog audit, CancellationToken ct)
+    {
+        var (code, title, category, url) = ValidateLink(body);
+        if (code is not null)
+        {
+            return Invalid(code);
+        }
+
+        var updated = await store.UpdateLinkAsync(id, title, category, url, ct);
+        if (updated is null)
+        {
+            return NotFound();
+        }
+
+        await audit.RecordAsync("member_link.updated", "member_link", id.ToString(), new { category }, ct);
+        return TypedResults.Ok(ToAdmin(updated));
+    }
+
+    private static async Task<IResult> DeleteLink(Guid id, MemberDocumentStore store, IAuditLog audit, CancellationToken ct)
+    {
+        var removed = await store.DeleteLinkAsync(id, ct);
+        if (removed is null)
+        {
+            return NotFound();
+        }
+
+        await audit.RecordAsync("member_link.deleted", "member_link", id.ToString(), new { removed.Category }, ct);
+        return TypedResults.NoContent();
+    }
+
+    private static AdminLinkItem ToAdmin(MemberLink l) => new(l.Id, l.Title, l.Category, l.Url, l.CreatedAt, l.CreatedBy);
 
     private static AdminDocumentItem ToAdmin(MemberDocument d) =>
         new(d.Id, d.Title, d.Category, d.Date, d.FileName, d.Size, d.ContentType, d.UploadedAt, d.UploadedBy);

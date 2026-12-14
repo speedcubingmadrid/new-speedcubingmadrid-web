@@ -26,6 +26,7 @@ import {
 } from "../api/client";
 import type { MemberDocument } from "../api/types";
 import { ErrorNotice, Loading } from "../components/common";
+import { DriveLinksCard } from "./DriveLinksCard";
 import { ConfirmDialog } from "../components/dialogs";
 import {
   buildUploadForm,
@@ -240,7 +241,7 @@ function EditModal({
   );
 }
 
-/** Board screen: members-only documents (accounts, assembly minutes, ...): list, upload, edit and delete. */
+/** Board screen: members-only Google Drive links (D-068) and documents (accounts, assembly minutes, ...): list, upload, edit and delete. */
 export function DocumentsPage() {
   const documents = useMemberDocuments();
   const remove = useDeleteDocument();
@@ -260,6 +261,7 @@ export function DocumentsPage() {
   return (
     <Stack gap="lg">
       <Title order={2}>Documentos de socios</Title>
+      <DriveLinksCard />
       <UploadCard maxBytes={maxBytes || DEFAULT_MAX_BYTES} />
 
       <Card withBorder>

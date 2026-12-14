@@ -2,6 +2,7 @@
 import type { Block } from './schemas';
 type Props = Extract<Block, { type: 'documentList' }>;
 const { title, items } = Astro.props;
+const isExternal = (href: string) => href.startsWith('https://');
 ---
 
 <section class="section">
@@ -10,7 +11,11 @@ const { title, items } = Astro.props;
     <ul class="doc-list">
       {items.map((d) => (
         <li class="doc">
-          <a class="doc__link" href={d.href}>
+          <a
+            class="doc__link"
+            href={d.href}
+            rel={isExternal(d.href) ? 'noopener noreferrer' : undefined}
+          >
             {d.title}
             {d.format && ` (${d.format})`}
           </a>

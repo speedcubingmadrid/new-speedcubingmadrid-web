@@ -5,6 +5,8 @@ import {
   documentSchema,
   fileProblem,
   formatSize,
+  isDriveUrl,
+  linkSchema,
 } from "./documents";
 
 describe("documents helpers", () => {
@@ -79,5 +81,44 @@ describe("documents helpers", () => {
     expect([...form.keys()]).toEqual(["title", "category", "date", "file"]);
     expect(form.get("title")).toBe("Acta 2026");
     expect((form.get("file") as File).name).toBe("acta.pdf");
+  });
+});
+
+describe("Google Drive links", () => {
+  it.each([
+    "https://drive.google.com/drive/folders/abc?usp=sharing",
+    "https://docs.google.com/spreadsheets/d/abc/edit",
+    "  https://DRIVE.google.com/file/d/abc/view  ",
+  ])("accepts %s", (url) => {
+    expect(isDriveUrl(url)).toBe(true);
+  });
+
+  it.each([
+    "http://drive.google.com/drive/folders/abc",
+    "https://drive.google.com.evil.example/x",
+    "https://user:pass@drive.google.com/x",
+    "https://drive.google.com:8443/x",
+    "javascript:alert(1)",
+    "/area-socios",
+    "",
+  ])("rejects %s", (url) => {
+    expect(isDriveUrl(url)).toBe(false);
+  });
+
+  it("validates the link form", () => {
+    expect(
+      linkSchema.safeParse({
+        title: "Actas",
+        category: "actas",
+        url: "https://drive.google.com/drive/folders/abc",
+      }).success,
+    ).toBe(true);
+    expect(
+      linkSchema.safeParse({
+        title: "Actas",
+        category: "actas",
+        url: "https://example.com/x",
+      }).success,
+    ).toBe(false);
   });
 });

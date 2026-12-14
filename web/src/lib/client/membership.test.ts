@@ -11,6 +11,7 @@ import {
   type MemberDocument,
   cancelView,
   groupDocuments,
+  isSafeLink,
   formatFileSize,
 } from './membership';
 
@@ -121,6 +122,27 @@ describe('member documents', () => {
     expect(groups[0]!.items.map((d) => d.id)).toEqual(['c', 'b']);
     expect(groups[2]!.items.map((d) => d.id)).toEqual(['d']);
     expect(groupDocuments([])).toEqual([]);
+  });
+  it('adds the Drive links to their group, shows groups with only links and drops unsafe addresses', () => {
+    const link = (
+      id: string,
+      category: string,
+      url = 'https://drive.google.com/drive/folders/x',
+    ) => ({
+      id,
+      title: id,
+      category,
+      url,
+    });
+    const groups = groupDocuments(
+      [doc('a', 'actas', '2025-01-01')],
+      [link('l1', 'actas'), link('l2', 'cuentas'), link('l3', 'cuentas', 'javascript:alert(1)')],
+    );
+    expect(groups.map((g) => g.id)).toEqual(['actas', 'cuentas']);
+    expect(groups[0]!.links.map((l) => l.id)).toEqual(['l1']);
+    expect(groups[1]!.links.map((l) => l.id)).toEqual(['l2']);
+    expect(groups[1]!.items).toEqual([]);
+    expect(isSafeLink('http://drive.google.com/x')).toBe(false);
   });
   it('formats sizes', () => {
     expect(formatFileSize(500)).toBe('500 B');

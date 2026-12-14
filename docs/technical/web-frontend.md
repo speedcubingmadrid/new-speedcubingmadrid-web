@@ -72,7 +72,7 @@ Dependencies are pinned to exact versions (`yaml` 2.9.1 was added for Markdown f
 
 | Route | Source | Notes |
 | --- | --- | --- |
-| `/`, `/speedcubing`, `/documentos` | `content/pages/<slug>.json` | block pages (placeholder texts, `notice` block) |
+| `/`, `/speedcubing`, `/documentos` | `content/pages/<slug>.json` | block pages; `/documentos` links the static PDFs in `web/public/docs/` |
 | `/blog`, `/blog/categoria/[slug]`, `/blog/[slug]`, `/blog/rss.xml` | `content/blog/*.md` + `categories.json` | see [Blog and parents' guide](#blog-and-parents-guide); unknown/empty category or slug rewrites to 404 |
 | `/guia-padres` | `content/guia-padres.md` | one page, generated index, `<details>` questions, small client script |
 | `/legal/[slug]` | `content/pages/legal-<slug>.json` | one dynamic route with an allow-list (`aviso-legal`, `privacidad`, `datos-socios`, `cookies`); unknown slug rewrites to the 404 page; cacheable |
@@ -88,7 +88,7 @@ Dependencies are pinned to exact versions (`yaml` 2.9.1 was added for Markdown f
 | `/cuenta/completar` | island `account/CompleteProfile` | guided missing-data steps |
 | `/hazte-socio` | island `membership/JoinWizard` | join wizard, see [Membership join](#membership-join-and-socio-tab) |
 | `/hazte-socio/gracias` | island `membership/ThankYou` | polls the session status after Stripe |
-| `/area-socios/documentos` | island `account/MembersDocuments` | `GET /api/members/documents` (401 -> login, 403 -> join invitation); files are plain links to `/api/members/documents/{id}/file` |
+| `/area-socios/documentos` | island `account/MembersDocuments` | `GET /api/members/documents` (401 -> login, 403 -> join invitation); files are plain links to `/api/members/documents/{id}/file`; the `links` of the same answer (Google Drive) open in a new tab with `rel="noopener noreferrer"`, only `https:` addresses are rendered |
 | `/area-socios/cancelar` | island `account/CancelMembership` | `cancelView()` decides the screen; `POST /api/membership/cancel` / `reactivate` |
 
 Account pages and `/area-socios/*` are personal: see "Middleware" for the cache rules.
@@ -166,7 +166,7 @@ Both read Markdown from `content/` at request time (same `resolveContentDir()` a
 
 ### Members area pages
 
-Both `/area-socios/*` pages follow the `/cuenta` pattern (shell without personal data, island checks the session, 401 -> `/acceder?returnUrl=`). Pure helpers in `lib/client/membership.ts`: `cancelView` (`not_member` | `cancellable` | `scheduled` | `manual` from `isMember`, `cancelAtPeriodEnd`, `hasSubscription`), `groupDocuments`, `formatFileSize`. The cancel confirmation is a native `<dialog>`. New error codes in `errors.ts`: `members_only`, `no_subscription`, `already_cancelling`, `not_cancelling`.
+Both `/area-socios/*` pages follow the `/cuenta` pattern (shell without personal data, island checks the session, 401 -> `/acceder?returnUrl=`). Pure helpers in `lib/client/membership.ts`: `cancelView` (`not_member` | `cancellable` | `scheduled` | `manual` from `isMember`, `cancelAtPeriodEnd`, `hasSubscription`), `groupDocuments` (Drive links first, then files), `isSafeLink`, `formatFileSize`. The cancel confirmation is a native `<dialog>`. New error codes in `errors.ts`: `members_only`, `no_subscription`, `already_cancelling`, `not_cancelling`.
 
 ## Placeholder markers
 
