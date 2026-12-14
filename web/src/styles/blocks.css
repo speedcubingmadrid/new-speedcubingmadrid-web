@@ -248,7 +248,7 @@
 .doc-list {
   display: grid;
   gap: var(--space-3);
-  max-width: 48rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
