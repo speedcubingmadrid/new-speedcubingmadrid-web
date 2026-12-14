@@ -49,7 +49,7 @@ Handler chain (outer to inner): standard resilience pipeline, then the rate limi
 
 Array defaults are applied in code when the key is absent or empty, because the .NET configuration binder appends to non-empty default arrays instead of replacing them. `BaseUrl` is validated at startup. The last five keys exist mainly so tests can run with millisecond delays.
 
-## Madrid detection (Q-010)
+## Madrid detection (Q-010, whole Comunidad de Madrid confirmed by the board 2026-12-14)
 
 Real data (recorded 2026-11-15, Spanish competitions):
 

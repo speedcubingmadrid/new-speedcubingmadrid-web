@@ -51,6 +51,11 @@ export type MemberDocument = Omit<Schemas["AdminDocumentItem"], "category"> & {
   category: DocumentCategory;
 };
 
+/** Link of the members' area to a Google Drive folder or file (`GET /api/admin/member-links`, D-068). */
+export type MemberLink = Omit<Schemas["AdminLinkItem"], "category"> & {
+  category: DocumentCategory;
+};
+
 /** `maxBytes` is the upload limit enforced by the API. */
 export type MemberDocumentList = Omit<
   Schemas["AdminDocumentsResponse"],
