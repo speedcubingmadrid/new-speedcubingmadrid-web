@@ -17,7 +17,7 @@ Spanish-language public website of the AMS, built from block-based pages (see [c
 | `404`, `500` | Friendly error pages |
 | `/acceder`, `/registro`, `/recuperar`, `/confirmar-correo`, `/cuenta` | Implemented, see [accounts](accounts.md) |
 | `/blog`, `/blog/categoria/<slug>`, `/blog/<slug>`, `/blog/rss.xml` | The 4 tutorials migrated from the old site (2026-12-13), see [blog](blog.md) |
-| `/guia-padres` | Implemented with **placeholder questions**, see [parents-guide](parents-guide.md) |
+| `/guia-padres` | Real guide since 2026-12-14 (Spanish adaptation by the AMS, 9 blocks, 44 questions) with its PDF, see [parents-guide](parents-guide.md) |
 
 ## Layout
 
@@ -48,8 +48,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | `JoinWizard` fee summary | Short summary, links to `/legal/condiciones-cuota` | Legal text | U-11 |
 | `web/src/lib/client/menu.ts`, footer in `Base.astro`, Dona button in `content/pages/inicio.json` | Liga AMS (menu + home card), Liga Familiares, Colaboración, Galería and Dona only show the toast "Esta página aún no está disponible" | Real pages: set `href` and drop `unavailable: true` (menu) or `data-unavailable` (footer) | U-07 |
 | `content/blog/categories.json` | Four categories; "Eventos" is empty on purpose (hidden until a post uses it) | Confirm names/order; add or remove categories | U-08 |
-| `content/guia-padres.md` | 10 blocks with 2 or 3 invented questions each and provisional answers; frontmatter `placeholder: true` | Paste the translated guide (`##` block, `###` question), remove `placeholder: true`. See [parents-guide](parents-guide.md) | U-09 |
-| `web/public/documentos/guia-padres.pdf` | Does not exist: the page shows "PDF disponible próximamente" | Put the PDF at this path (nothing else to change) | U-09 |
 
 ## Contact (`/contacto`)
 
