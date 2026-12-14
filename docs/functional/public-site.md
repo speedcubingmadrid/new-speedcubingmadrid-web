@@ -46,7 +46,6 @@ Provisional content is always marked with a visible banner: **"Texto provisional
 | `content/pages/documentos.json` | Three entries (statutes, internal rules, league rules) linking to `/contacto` | Real PDF links (and more documents) | U-08 |
 | `content/pages/legal-*.json` (5 pages) | Full draft legal text with `[[...]]` placeholders ([legal](legal.md)) | Legal data + advisor review | U-11 |
 | `JoinWizard` fee summary | Short summary, links to `/legal/condiciones-cuota` | Legal text | U-11 |
-| `web/src/layouts/Base.astro` | Colours, Montserrat headings, logo, favicon and share image come from the current AMS logo (D-060); partner logos in the footer are still missing | Confirm palette and final vector logo; partner logos, real links | U-07 |
 | `web/src/lib/client/menu.ts`, footer in `Base.astro`, Dona button in `content/pages/inicio.json` | Liga AMS (menu + home card), Liga Familiares, Colaboración, Galería and Dona only show the toast "Esta página aún no está disponible" | Real pages: set `href` and drop `unavailable: true` (menu) or `data-unavailable` (footer) | U-07 |
 | `content/blog/categories.json` | Four categories; "Eventos" is empty on purpose (hidden until a post uses it) | Confirm names/order; add or remove categories | U-08 |
 | `content/guia-padres.md` | 10 blocks with 2 or 3 invented questions each and provisional answers; frontmatter `placeholder: true` | Paste the translated guide (`##` block, `###` question), remove `placeholder: true`. See [parents-guide](parents-guide.md) | U-09 |

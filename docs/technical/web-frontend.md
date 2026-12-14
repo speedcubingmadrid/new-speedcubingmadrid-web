@@ -267,7 +267,7 @@ Wiring: `Base.astro` has the favicon/apple-touch/manifest/theme-color links (`#0
 node scripts/partner-logos.mjs "../initial-docs/asociaciones"   # optional 2nd arg: output dir
 ```
 
-Still open (U-07): final vector logo (SVG), confirmation of the measured colours, sponsor logos. The logo blue is no longer the UI primary (see Design system); it stays as `--color-brand` / `--cube-blue`.
+Closed 2026-12-14 (B3): the board accepts the current PNG logo (no vector version exists; the 512 px PNG is sharp at every size the web uses) and confirms the colours. The partner logos are in the footer since D-061. A vector logo would only matter for print, which is outside this project. The logo blue is no longer the UI primary (see Design system); it stays as `--color-brand` / `--cube-blue`.
 
 ## Cookie notice
 
