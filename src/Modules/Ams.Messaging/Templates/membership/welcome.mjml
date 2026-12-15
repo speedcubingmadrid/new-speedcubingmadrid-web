@@ -6,6 +6,7 @@
     {{ if has_receipt }}<mj-button href="{{ receipt_url }}">Ver el recibo</mj-button>{{ end }}
     {{ if has_confirm_link }}<mj-text>Todavía no has confirmado tu correo. Hazlo con este enlace (caduca en 1 hora):</mj-text>
     <mj-button href="{{ confirm_email_url }}">Confirmar correo</mj-button>{{ end }}
+    <mj-text>Si cambias de opinión, tienes 14 días naturales desde hoy para desistir y te devolvemos la cuota entera. Te explicamos cómo en las <a href="{{ base_url }}/legal/condiciones-cuota">condiciones de la cuota</a>.</mj-text>
     <mj-text>Puedes ver el estado de la cuota y tus recibos en <a href="{{ account_url }}">tu cuenta</a>.</mj-text>
     <mj-text>¡Gracias por formar parte de la AMS!</mj-text>
   </mj-column>

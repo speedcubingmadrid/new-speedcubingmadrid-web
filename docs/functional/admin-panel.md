@@ -17,9 +17,21 @@ Personal Google accounts and association accounts outside both groups are refuse
 - **Historical "member since"**: editable with a reason; if someone else edited the file meanwhile the board is asked to reload.
 - **Manual membership** (cash, transfer, Bizum): payment date, amount and method create a 12-month period. An adult without NIF is refused ("debe añadirlo en «Mi cuenta» antes del alta"). If the person is already a member the action is refused, except to renew in the last 30 days (the new year starts when the current one ends). Optional welcome mail.
 - **Manual termination**: at the end of the period or immediately, with a reason; with a Stripe subscription the board chooses to cancel it (default) or leave it. Optional notice mail.
+- **Withdrawal (14 days)**: see [below](#withdrawal-14-days).
 - **Resend welcome mail**: at most once per hour per person.
 - **Invitation to renew**: 30 days before a manual membership ends the member gets a mail; paying online then starts charging exactly when the paid year ends.
 - **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited.
+
+### Withdrawal (14 days)
+
+A member may withdraw within 14 calendar days of a payment (join or renewal) and get the whole fee back. The request arrives by e-mail, contact form or letter, with or without the model form of the fee terms; any clear statement sent within the 14 days counts. The board:
+
+1. Checks the payment date in the member file (14 calendar days, counting from the day after the payment; the request counts when it was sent).
+2. Refunds the **whole** payment in the Stripe dashboard (Payments → the payment → Refund), within 14 days of receiving the request. The refund then shows in the file and in the member's receipts as "Reembolsado".
+3. Ends the membership in the panel with **Manual termination → immediately**, reason "Desistimiento", Stripe action **cancel** (default), notice mail on.
+4. Answers the person confirming the refund.
+
+A refund alone does not end the membership (D-033), so step 3 is needed. A manual membership (cash, transfer, Bizum) is refunded by the same method it was paid with.
 
 ## Members' documents
 
