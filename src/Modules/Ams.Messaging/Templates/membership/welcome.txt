@@ -9,6 +9,8 @@ Recibo: {{ receipt_url }}
 Todavía no has confirmado tu correo. Hazlo con este enlace (caduca en 1 hora):
 {{ confirm_email_url }}
 {{ end }}
+Si cambias de opinión, tienes 14 días naturales desde hoy para desistir y te devolvemos la cuota entera. Cómo hacerlo: {{ base_url }}/legal/condiciones-cuota
+
 Puedes ver el estado de la cuota y tus recibos en tu cuenta: {{ account_url }}
 
 ¡Gracias por formar parte de la AMS!

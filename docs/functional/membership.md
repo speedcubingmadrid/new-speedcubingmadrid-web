@@ -2,7 +2,7 @@
 
 How a person becomes a member from the website and how they see their membership. Technical side: [../technical/membership.md](../technical/membership.md), [../technical/web-frontend.md](../technical/web-frontend.md).
 
-The fee is **10 EUR per year**, paid by card on the payment provider's page (Stripe). It renews automatically; cancelling takes effect at the end of the paid period; fees are not refundable. The wording shown in the summary is a **draft** ("BORRADOR — pendiente de texto legal (U-11)").
+The fee is **10 EUR per year**, paid by card on the payment provider's page (Stripe). It renews automatically; cancelling takes effect at the end of the paid period. After each payment (join or automatic renewal) the person has **14 calendar days to withdraw** and get the whole fee back (advisor 2026-12-14: the consumer law gives no exception for associations); after that the fee is not refundable. The welcome and renewal-receipt mails remind the 14 days and link the fee terms, which include the model withdrawal form. How the board handles a withdrawal: [admin panel](admin-panel.md#withdrawal-14-days). The wording shown in the summary is a **draft** ("BORRADOR — pendiente de texto legal (U-11)").
 
 ## `/hazte-socio`
 
@@ -84,8 +84,8 @@ All are in Spanish, sent from the web (see [e-mails](emails.md) for the general 
 
 | E-mail | When | Who |
 | --- | --- | --- |
-| Ya eres socio de la AMS (`welcome`) | First payment received. Includes the receipt link and, if the address is still unconfirmed, the confirmation link. | Member / guardian |
-| Hemos renovado tu cuota (`renewal-receipt`) | A yearly renewal was charged. Receipt link. | Member / guardian |
+| Ya eres socio de la AMS (`welcome`) | First payment received. Includes the receipt link and, if the address is still unconfirmed, the confirmation link, and the 14-day withdrawal reminder with a link to the fee terms. | Member / guardian |
+| Hemos renovado tu cuota (`renewal-receipt`) | A yearly renewal was charged. Receipt link and the 14-day withdrawal reminder. | Member / guardian |
 | Tu cuota se renovará pronto / termina pronto (`renewal-notice`) | 30 days before the end. Says it renews automatically, or (scheduled cancellation, manual or migrated membership) invites to renew. | Member / guardian |
 | No hemos podido cobrar tu cuota (`payment-failed`) | A renewal charge failed. Link to «Gestionar pago». | Member / guardian |
 | Hemos programado la baja (`cancellation-scheduled`) | The member scheduled the cancellation. Shows the end date. | Member / guardian |
