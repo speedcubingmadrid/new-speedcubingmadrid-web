@@ -4,6 +4,8 @@
 {{ if has_receipt }}
 Recibo: {{ receipt_url }}
 {{ end }}
+Si no querías renovar, tienes 14 días naturales desde hoy para desistir y te devolvemos esta cuota entera. Cómo hacerlo: {{ base_url }}/legal/condiciones-cuota
+
 Puedes consultar tus recibos en tu cuenta: {{ account_url }}
 
 ¡Gracias por seguir con nosotros!

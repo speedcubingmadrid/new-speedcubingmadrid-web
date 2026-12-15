@@ -413,7 +413,10 @@ function FeeSummary() {
           Puedes darte de baja cuando quieras desde Mi cuenta: la baja se aplica al final del
           periodo ya pagado.
         </li>
-        <li>La cuota no es reembolsable, salvo lo que digan las condiciones de la cuota.</li>
+        <li>
+          Tienes 14 días naturales desde cada pago para desistir y te devolvemos la cuota entera.
+          Pasado ese plazo, la cuota no se devuelve.
+        </li>
       </ul>
       <p>
         Lee las <a href="/legal/condiciones-cuota">condiciones de la cuota de socio</a> y cómo

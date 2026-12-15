@@ -6,11 +6,11 @@ Every legal text of the public site, where it lives, its status and what is stil
 
 | Text | Route | Source | Status |
 | --- | --- | --- | --- |
-| Aviso legal (LSSI-CE art. 10) | `/legal/aviso-legal` | `content/pages/legal-aviso-legal.json` | draft written, needs legal data |
+| Aviso legal (LSSI-CE art. 10) | `/legal/aviso-legal` | `content/pages/legal-aviso-legal.json` | draft written, legal data filled; liability clause extended with the advisor's model (availability, viruses and downloads, informative content, signed opinions, access limited on misuse), wording pending (L2) |
 | Politica de privacidad (RGPD art. 13/14, LOPDGDD) | `/legal/privacidad` | `content/pages/legal-privacidad.json` | draft written, needs legal data + advisor |
 | Politica de cookies | `/legal/cookies` | `content/pages/legal-cookies.json` | draft written (no banner needed, technical cookies only) |
 | Tratamiento de datos de socios (incl. minors and guardians) | `/legal/datos-socios` | `content/pages/legal-datos-socios.json` | draft written |
-| Condiciones de la cuota de socio (price, renewal, cancellation, non-payment, 14-day withdrawal) | `/legal/condiciones-cuota` | `content/pages/legal-condiciones-cuota.json` | draft written; withdrawal wording open (Q-013) |
+| Condiciones de la cuota de socio (price, renewal, cancellation, non-payment, 14-day withdrawal) | `/legal/condiciones-cuota` | `content/pages/legal-condiciones-cuota.json` | draft written; 14-day withdrawal granted on join and renewal with the model form (advisor 2026-12-14); price-change notice still open |
 | Consent texts (5 types, include the guardian declaration in `data_processing`) | shown in `/registro`, `/hazte-socio`, "Mi cuenta" | `src/Modules/Ams.Membership/Consents/texts/es/<type>.v1.md` (embedded Markdown, not code) | draft written, still `v1` and with banner (tests require it). 2026-12-12: board review applied in place (no real consents recorded yet): `data_processing` is an information notice ("He leído…"), 14–17 guardian declaration fixed, Stripe/Google named, Telegram = invitation (under 14: the guardian is invited), minors not named in photos |
 | Fee summary in the join wizard | `/hazte-socio` | `JoinWizard.tsx` (`FeeSummary`) | short summary with links to the fee terms and privacy |
 
@@ -26,6 +26,13 @@ Filled on 2026-11-22 with the board's data: tax id (CIF), registered address, pr
 | `[[REVISAR ASESOR: ...]]` | Legal judgement needed, each tied to an advisor question | every page |
 
 To finish: replace the placeholders, resolve every `[[REVISAR ASESOR]]`, bump the consent texts to `v2` if they change after real users accepted `v1`, then remove the `notice` block of each page (and the banner line of the consent texts and the `ConsentTextsTests` that require it).
+
+## Board practices the texts promise
+
+- **Contact form messages** (nothing is stored on the website): the board deletes them from its mailbox once the query is answered; a message with commercial or tax data (a payment, an invoice) is kept 6 years (art. 30 Código de Comercio). Advisor 2026-12-14.
+- **No sharing with the AES, the WCA or other associations.** Sharing for a jointly organised competition needs a new, specific consent first, limited to taking part in those competitions (advisor 2026-12-14). No such consent exists in the system today.
+- **No DPO**: the association is not obliged (advisor 2026-12-14).
+- **Withdrawal**: handled as in [admin panel](admin-panel.md#withdrawal-14-days).
 
 ## What the drafts say the system does
 
