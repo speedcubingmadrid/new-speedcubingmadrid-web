@@ -2,6 +2,35 @@
 
 Phase 1 of the WCA account (D-072). Functional description: [accounts](../functional/accounts.md#wca-account). The OAuth client lives in `Ams.Wca` ([wca-integration](wca-integration.md#oauth-sign-in-with-the-wca)); everything else is in the Identity module (`src/Modules/Ams.Identity/Auth/Wca*.cs`).
 
+## Setup (once)
+
+One WCA OAuth application serves staging, production and local tests: the API builds the redirect URI from `App:PublicBaseUrl`, so changing the domain at cutover needs no WCA change if every address is registered up front.
+
+1. On the WCA site, signed in with the account that owns the application: **https://www.worldcubeassociation.org/oauth/applications** → the AMS application → **Edit**.
+2. **Redirect URI**, one per line (all https):
+   ```
+   https://new.speedcubingmadrid.org/api/auth/wca/callback
+   https://speedcubingmadrid.org/api/auth/wca/callback
+   https://www.speedcubingmadrid.org/api/auth/wca/callback
+   https://localhost/api/auth/wca/callback
+   ```
+   (`localhost` only to try the real WCA from the local stack instead of the simulator.) **Scopes**: `public` only. Save.
+3. On the server, add to `/opt/ams/.env` (mode 600; never in chat, tickets or the repo):
+   ```
+   Wca__OAuth__ClientId=<Application UID>
+   Wca__OAuth__ClientSecret=<Secret>
+   ```
+   then recreate the api: `docker compose ... up -d api` (not `restart`: env files are read on create). The same two lines stay valid after the cutover; the `.env` is in the encrypted backup.
+
+**Check** (none of these prints the secret):
+
+- Server has the values: `sudo grep -cE '^Wca__OAuth__(ClientId|ClientSecret)=.+' /opt/ams/.env` → `2`.
+- API picked them up: `curl -s https://new.speedcubingmadrid.org/api/auth/wca` → `{"enabled":true}` (`false` = not set or api not recreated).
+- WCA side: `curl -s -o /dev/null -w '%{redirect_url}\n' https://new.speedcubingmadrid.org/api/auth/wca/start` shows the WCA authorize URL; opening it in a browser must show the WCA consent page, not "The redirect uri included is not valid" (that message = the redirect URI is missing on the WCA application).
+- End to end: "Entrar con la WCA" on `/acceder` comes back to the site (a new WCA person lands on `/registro?wca=1`).
+
+Using the same client secret in staging and production is a deliberate trade-off (set up once); if a separate staging server is created later, give it its own WCA application.
+
 ## Flow
 
 ```mermaid
