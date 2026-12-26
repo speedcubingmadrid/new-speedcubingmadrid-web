@@ -48,6 +48,10 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml cp 
 
 Then import `caddy-root.crt` into your OS/browser trust store. Cookies use the `__Host-` prefix, which requires HTTPS, so always use https://localhost.
 
+## WCA simulator (no WCA credentials needed)
+
+`docker-compose.dev.yml` sets `Wca__OAuth__Simulator=true`: "Entrar con la WCA" (on `/acceder`, `/registro`, `/hazte-socio`) and "Vincular mi cuenta de la WCA" (Mi cuenta > Acceso) open a local page "Simulador — no es la WCA" (`/api/dev/wca/authorize`) where you type the WCA user number, WCA ID (empty = never competed), name and country, then **Autorizar**. Use a new user number for a new WCA person; the same number signs in the account already linked to it. The nightly WCA ID check calls the real WCA API (`users/{id}`), so fake user numbers just stay without WCA ID locally. Details: [wca-account](wca-account.md#dev-simulator).
+
 ## Stripe simulator (no Stripe account needed)
 
 `docker-compose.dev.yml` sets `Stripe__Simulator=true`: the API uses an in-memory fake Stripe and serves fake Checkout and Customer Portal pages under `/api/dev/stripe`. To walk the join flow:

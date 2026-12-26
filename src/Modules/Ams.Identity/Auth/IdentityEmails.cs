@@ -45,6 +45,35 @@ internal static class IdentityEmails
     public static TemplatedEmail AccountDeactivated(string to, string? name, string link, Guid? accountId = null) => Build(
         "account-deactivated", to, "Tu cuenta de AMS se ha desactivado por inactividad", accountId, new() { ["name"] = name, ["link"] = link });
 
+    public static TemplatedEmail WcaEmailRegistered(string to, string? name, string loginLink, Guid? accountId = null) => Build(
+        "wca-email-registered", to, "Ya tienes una cuenta en AMS", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
+
+    public static TemplatedEmail WcaLinked(string to, string? name, string? wcaId, string closeSessionsLink, Guid? accountId = null) => Build(
+        "wca-linked", to, "Has vinculado tu cuenta de la WCA", accountId,
+        new() { ["name"] = name, ["wca_id"] = wcaId, ["has_wca_id"] = wcaId is not null, ["close_sessions_link"] = closeSessionsLink });
+
+    public static TemplatedEmail WcaLoginHint(string to, string? name, string loginLink, Guid? accountId = null) => Build(
+        "wca-login-hint", to, "Tu cuenta de AMS entra con la WCA", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
+
+    public static TemplatedEmail WcaIdAssigned(string to, string? name, string wcaId, string accountLink, Guid? accountId = null) => Build(
+        "wca-id-assigned", to, "Ya tienes WCA ID", accountId, new() { ["name"] = name, ["wca_id"] = wcaId, ["account_link"] = accountLink });
+
+    /// <summary>To the board: a WCA ID or WCA account is already on another account. Usernames only.</summary>
+    public static TemplatedEmail WcaConflictBoard(string to, string kind, string? wcaId, string wcaUserId, string? attemptedUsername, string? ownerUsername, string panelLink) => Build(
+        "wca-conflict-board", to, "WCA ID ya vinculado", null,
+        new()
+        {
+            ["kind"] = kind,
+            ["is_signup"] = kind == "signup",
+            ["is_mismatch"] = kind == "mismatch",
+            ["is_nightly"] = kind == "nightly",
+            ["wca_id"] = wcaId ?? "(sin WCA ID)",
+            ["wca_user_id"] = wcaUserId,
+            ["attempted_username"] = attemptedUsername ?? "(cuenta nueva)",
+            ["owner_username"] = ownerUsername ?? "(desconocida)",
+            ["panel_link"] = panelLink,
+        });
+
     private static TemplatedEmail Build(string template, string to, string subject, Guid? accountId, Dictionary<string, object?> model)
     {
         if (model.TryGetValue("name", out var name) && name is string text)

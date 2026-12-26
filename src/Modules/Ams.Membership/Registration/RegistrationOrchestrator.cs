@@ -35,13 +35,27 @@ internal sealed partial class RegistrationOrchestrator(
     /// Registers the account; when (and only when) it was created, stores birth date, guardian and consents. A failure after the
     /// account exists is logged without values and swallowed: the profile alert asks the user to complete the data later.
     /// </summary>
-    public async Task RegisterAsync(RegisterAccountRequest request, RegistrationPlan plan, CancellationToken cancellationToken)
+    public Task<RegisterAccountResult> RegisterAsync(RegisterAccountRequest request, RegistrationPlan plan, CancellationToken cancellationToken) =>
+        RegisterAsync(ct => identity.RegisterAsync(request, signIn: false, ct), plan, cancellationToken);
+
+    /// <summary>Same, for a sign-up with the WCA (no password; the account is linked to the pending WCA account).</summary>
+    public Task<RegisterAccountResult> RegisterWithWcaAsync(WcaRegisterRequest request, RegistrationPlan plan, CancellationToken cancellationToken) =>
+        RegisterAsync(ct => identity.RegisterWithWcaAsync(request, ct), plan, cancellationToken);
+
+    private async Task<RegisterAccountResult> RegisterAsync(Func<CancellationToken, Task<RegisterAccountResult>> create, RegistrationPlan plan, CancellationToken cancellationToken)
     {
-        var result = await identity.RegisterAsync(request, signIn: false, cancellationToken);
+        var result = await create(cancellationToken);
         if (result is not { Outcome: RegisterOutcome.Created, AccountId: { } accountId })
         {
-            return; // existing e-mail (Q-001): nothing else is written
+            return result; // existing e-mail (Q-001), or a refused WCA sign-up: nothing else is written
         }
+
+        await SaveProfileAsync(accountId, plan, cancellationToken);
+        return result;
+    }
+
+    private async Task SaveProfileAsync(Guid accountId, RegistrationPlan plan, CancellationToken cancellationToken)
+    {
 
         try
         {

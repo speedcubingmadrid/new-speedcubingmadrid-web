@@ -153,6 +153,18 @@ export function PersonSection({ person }: { person: PersonFile }) {
               )}
             </Item>
             <Item label="WCA ID">{person.wcaId ?? "—"}</Item>
+            <Item label="Cuenta de la WCA">
+              {person.wcaUserId == null ? (
+                "No vinculada"
+              ) : (
+                <>
+                  Vinculada (usuario n.º {person.wcaUserId}){" "}
+                  <Badge size="xs" color="blue">
+                    entra con la WCA
+                  </Badge>
+                </>
+              )}
+            </Item>
             <Item label="Alta">{formatDate(person.createdAt)}</Item>
             <Item label="Edad">
               {person.age === null ? "—" : `${person.age} años`}{" "}

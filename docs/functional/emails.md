@@ -23,6 +23,18 @@ Replying to one of them reaches the board (notificaciones-web@), except the cont
 
 Links in these mails (confirm, reset) expire after 1 hour and work once. The page that asks for a reset never reveals whether the address has an account.
 
+## WCA account
+
+See [accounts](accounts.md#wca-account).
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Has vinculado tu cuenta de la WCA | The account was linked to the WCA from Mi cuenta (password and two-step verification removed, other devices signed out); carries the "Cerrar todas las sesiones de mi cuenta" link | The account's address |
+| Ya tienes una cuenta en AMS | Someone signed up with the WCA using an address that already has an account: sign in and link the WCA from Mi cuenta | The existing account's address |
+| Tu cuenta de AMS entra con la WCA | "He olvidado mi contraseña" for an account that signs in with the WCA (no reset link) | The account's address |
+| Ya tienes WCA ID | The nightly check found the WCA ID of a linked account that had none | The account's address |
+| WCA ID ya vinculado | A WCA ID or WCA account is already on another account (sign-up, link, nightly check), or differs from the one the board typed; only user names and the WCA ID, never e-mails | The board (`Membership:BoardEmail`) |
+
 ## Contact form
 
 | E-mail | When | Recipient |

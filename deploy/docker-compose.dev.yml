@@ -35,6 +35,8 @@ services:
       Altcha__HmacKey: local-dev-only-altcha-key-not-a-secret
       # local dev only: fake Stripe checkout and portal pages under /api/dev/stripe (refused when App__Mode=Production)
       Stripe__Simulator: "true"
+      # local dev only: fake WCA consent page under /api/dev/wca ("Entrar con la WCA" without WCA credentials; refused in Production)
+      Wca__OAuth__Simulator: "true"
       AdminAuth__DevLogin: "true" # local dev only: /api/dev/admin-login
       # Weekly analytics summary mail (to Mailpit); the report is produced by deploy/scripts/analytics-report.sh (docs/technical/analytics.md).
       Analytics__Enabled: "true"
