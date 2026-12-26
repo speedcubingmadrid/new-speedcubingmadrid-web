@@ -1,16 +1,19 @@
 # WCA integration (`Ams.Wca`)
 
-Library `src/Integrations/Ams.Wca`: a typed client for the public WCA API plus a test double. It has no database, no jobs and no endpoints; the Competitions module consumes it (see "Competitions sync" below).
+Library `src/Integrations/Ams.Wca`: a typed client for the public WCA API, the OAuth client of "Entrar con la WCA", plus test doubles. It has no database, no jobs and no endpoints; the Competitions module consumes the API client (see "Competitions sync" below) and the Identity module the OAuth client and `GetUserWcaIdAsync` ([wca-account](wca-account.md)).
 
 ## Public surface
 
 | Type | Purpose |
 | --- | --- |
-| `IWcaClient` | `GetUpcomingCompetitionsAsync(countryIso2, start, ct)` (cancelled skipped), same with `includeCancelled`, and `GetCompetitionAsync(id, ct)` (null on 404) |
+| `IWcaClient` | `GetUpcomingCompetitionsAsync(countryIso2, start, ct)` (cancelled skipped), same with `includeCancelled`, `GetCompetitionAsync(id, ct)` (null on 404) and `GetUserWcaIdAsync(userId, ct)` (`GET users/{id}`, reads only `wca_id`; null on 404 or when never competed; the payload's e-mail is never read) |
 | `WcaCompetition` | record: `Id, Name, City, CountryIso2, StartDate, EndDate, AnnouncedAt, CancelledAt, Url, Venue, Raw` (+ `IsCancelled`) |
 | `MadridDetector` | `IsMadrid(city)` / `IsMadrid(competition)` |
 | `AddWcaClient(services, configuration)` | registers options, client, resilience, rate limiter, detector |
-| `Ams.Wca.Testing.FakeWcaClient` | in-memory double (`Add(...)`, `FailWith`, `CallCount`) |
+| `Ams.Wca.Testing.FakeWcaClient` | in-memory double (`Add(...)`, `UserWcaIds`, `FailWith`, `CallCount`) |
+| `IWcaOAuthClient`, `WcaOAuthOptions`, `WcaPerson`, `WcaPkce`, `WcaIds` | OAuth sign-in with the WCA, see below |
+| `AddWcaOAuth(services, configuration)` | registers the OAuth options and client (the simulator fake when `Wca:OAuth:Simulator=true`) |
+| `Ams.Wca.Testing.FakeWcaOAuthClient` | test/simulator double: `IssueCode(person, challenge, redirectUri)` plays the consent screen; codes are single use and checked against the PKCE verifier |
 
 `Raw` is the response object as a `JsonElement`, **without `delegates` and `organizers`** (they carry personal data such as emails and are not needed). Everything else is kept so new columns can be derived later.
 
@@ -48,6 +51,23 @@ Handler chain (outer to inner): standard resilience pipeline, then the rate limi
 | `Wca:MaxPages` | `Wca__MaxPages` | `100` |
 
 Array defaults are applied in code when the key is absent or empty, because the .NET configuration binder appends to non-empty default arrays instead of replacing them. `BaseUrl` is validated at startup. The last five keys exist mainly so tests can run with millisecond delays.
+
+## OAuth: sign in with the WCA
+
+`WcaOAuthClient` (named HttpClient `Ams.Wca.OAuth`, same User-Agent, 15 s timeout, **no retries**: an authorization code is single use):
+
+- `BuildAuthorizeUrl(redirectUri, state, codeChallenge)` → `AuthorizeUrl?response_type=code&client_id&redirect_uri&scope=public&state&code_challenge&code_challenge_method=S256`.
+- `GetPersonAsync(code, redirectUri, codeVerifier)` → `POST TokenUrl` (form: `grant_type=authorization_code`, `code`, `redirect_uri`, `client_id`, `client_secret`, `code_verifier`), then `GET MeUrl` with the Bearer token → `WcaPerson(UserId, WcaId?, Name, CountryIso2?)`. Any failure throws `WcaOAuthException` without the secret, code or token in the message. The token is not kept.
+- Scope `public` only: no e-mail, no birth date from the WCA. PKCE is sent although the WCA's Doorkeeper does not enforce it; the `state` bound to a protected cookie is the CSRF protection.
+
+| Key | Env var | Default |
+| --- | --- | --- |
+| `Wca:OAuth:ClientId` | `Wca__OAuth__ClientId` | empty = "Entrar con la WCA" disabled (start 404, buttons hidden) |
+| `Wca:OAuth:ClientSecret` | `Wca__OAuth__ClientSecret` | empty (secret: `/opt/ams/.env` only) |
+| `Wca:OAuth:AuthorizeUrl` / `TokenUrl` / `MeUrl` | `Wca__OAuth__AuthorizeUrl`, ... | `https://www.worldcubeassociation.org/oauth/authorize`, `.../oauth/token`, `.../api/v0/me` |
+| `Wca:OAuth:Simulator` | `Wca__OAuth__Simulator` | `false`; `true` only in local dev (refused when `App:Mode=Production`) |
+
+The WCA OAuth application must list the redirect URI `<App:PublicBaseUrl>/api/auth/wca/callback` (https outside localhost).
 
 ## Madrid detection (Q-010, whole Comunidad de Madrid confirmed by the board 2026-12-14)
 

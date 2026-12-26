@@ -55,4 +55,33 @@ public static class WcaServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// The WCA sign-in client (<c>Wca:OAuth</c>). With <c>Simulator=true</c> the fake is registered as a singleton (local development);
+    /// the host must refuse the simulator in Production.
+    /// </summary>
+    public static IServiceCollection AddWcaOAuth(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<WcaOAuthOptions>()
+            .Bind(configuration.GetSection(WcaOAuthOptions.SectionName))
+            .Validate(o => Uri.TryCreate(o.AuthorizeUrl, UriKind.Absolute, out _) && Uri.TryCreate(o.TokenUrl, UriKind.Absolute, out _) && Uri.TryCreate(o.MeUrl, UriKind.Absolute, out _), "Wca:OAuth URLs must be absolute.")
+            .Validate(o => o.Simulator || string.IsNullOrWhiteSpace(o.ClientId) || !string.IsNullOrWhiteSpace(o.ClientSecret), "Wca:OAuth:ClientSecret is required with a ClientId.")
+            .ValidateOnStart();
+
+        if (configuration.GetValue<bool>(WcaOAuthOptions.SectionName + ":Simulator"))
+        {
+            services.TryAddSingleton<Testing.FakeWcaOAuthClient>();
+            services.TryAddSingleton<IWcaOAuthClient>(sp => sp.GetRequiredService<Testing.FakeWcaOAuthClient>());
+            return services;
+        }
+
+        services.AddHttpClient<IWcaOAuthClient, WcaOAuthClient>(HttpClientName + ".OAuth", (sp, http) =>
+        {
+            var o = sp.GetRequiredService<IOptions<WcaOptions>>().Value;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(o.UserAgent);
+            http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            http.Timeout = TimeSpan.FromSeconds(15);
+        });
+        return services;
+    }
 }
