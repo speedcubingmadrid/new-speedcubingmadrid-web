@@ -70,13 +70,13 @@ test.describe('Register and login', () => {
     await page.getByLabel('Correo electrónico').fill(account.email);
     await page.getByLabel('Contraseña', { exact: true }).fill('Contraseña-Incorrecta-123');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos.');
+    await expect(page.getByRole('alert')).toContainText('Correo o contraseña incorrectos.');
     await expect(page).toHaveURL(/\/acceder/);
 
     // An unknown e-mail gets exactly the same message.
     await page.getByLabel('Correo electrónico').fill(uniqueEmail('nobody'));
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos.');
+    await expect(page.getByRole('alert')).toContainText('Correo o contraseña incorrectos.');
 
     await loginViaUi(page, account);
     await page.goto('/cuenta#acceso');

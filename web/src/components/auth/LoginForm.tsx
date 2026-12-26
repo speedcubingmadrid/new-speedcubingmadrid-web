@@ -12,7 +12,9 @@ import { postLoginTarget, readReturnUrl, sameOriginHref } from '../../lib/client
 import { loginSchema } from '../../lib/client/schemas';
 import { isTwoFactorRequired } from '../../lib/client/two-factor';
 import type { LoginResult, Profile } from '../../lib/client/types';
+import { looksLikeWcaId, wcaErrorFromSearch, wcaStartUrl } from '../../lib/client/wca';
 import TwoFactorStep from './TwoFactorStep';
+import WcaButton, { useWcaEnabled } from './WcaButton';
 
 type Values = z.infer<typeof loginSchema>;
 
@@ -33,6 +35,7 @@ export default function LoginForm() {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
@@ -49,6 +52,15 @@ export default function LoginForm() {
   // Account deactivated for inactivity: the right password was given; offer a new reactivation e-mail.
   const [inactive, setInactive] = useState<{ email: string; password: string } | null>(null);
   const [resend, setResend] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const wcaEnabled = useWcaEnabled();
+  // Read in the browser only (the page is server-rendered; `window` does not exist there).
+  const [wcaReturnUrl] = useState(() =>
+    typeof window === 'undefined' ? null : readReturnUrl(window.location.search),
+  );
+  // Error of a WCA sign-in that came back here (?wca_error=...).
+  const [wcaError] = useState(() =>
+    typeof window === 'undefined' ? null : wcaErrorFromSearch(window.location.search),
+  );
 
   const onSubmit = handleSubmit(async (values) => {
     setBanner(null);
@@ -84,7 +96,16 @@ export default function LoginForm() {
         setInactive({ email: values.email, password: values.password });
         return;
       }
-      setBanner(applyApiError(error, setError, ['email', 'password']));
+      const message = applyApiError(error, setError, ['email', 'password']);
+      // Accounts linked to the WCA have no password: the generic answer points to the WCA button.
+      setBanner(
+        message &&
+          wcaEnabled &&
+          error instanceof ApiRequestError &&
+          error.code === 'invalid_credentials'
+          ? `${message} Si tu cuenta está vinculada a la WCA, entra con «Entrar con la WCA».`
+          : message,
+      );
     }
   });
 
@@ -116,8 +137,24 @@ export default function LoginForm() {
   }
 
   return (
-    <form method="post" className="form" onSubmit={onSubmit} noValidate>
+    <form
+      method="post"
+      className="form"
+      onSubmit={(event) => {
+        // A WCA ID in the e-mail field: the person wants to enter with the WCA (no lookup on our side).
+        if (wcaEnabled && looksLikeWcaId(getValues('email'))) {
+          event.preventDefault();
+          window.location.assign(wcaStartUrl(readReturnUrl(window.location.search)));
+          return;
+        }
+        void onSubmit(event);
+      }}
+      noValidate
+    >
+      {wcaError && <Alert kind="error">{wcaError}</Alert>}
       {banner && <Alert kind="error">{banner}</Alert>}
+      <WcaButton enabled={wcaEnabled} returnUrl={wcaReturnUrl} />
+      {wcaEnabled && <p className="form-separator">o con tu correo y contraseña</p>}
       {inactive && (
         <div>
           <Alert kind="info">{ERROR_MESSAGES.account_inactive}</Alert>
@@ -140,8 +177,8 @@ export default function LoginForm() {
       )}
       <Field
         id="login-email"
-        label="Correo electrónico"
-        type="email"
+        label={wcaEnabled ? 'Correo electrónico (o tu WCA ID)' : 'Correo electrónico'}
+        type={wcaEnabled ? 'text' : 'email'}
         autoComplete="username"
         registration={register('email')}
         error={errors.email?.message}

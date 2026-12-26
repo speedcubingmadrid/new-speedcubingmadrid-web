@@ -22,6 +22,8 @@ import {
 } from '../../lib/client/registration';
 import { clearStep, saveStep, takeStep } from '../../lib/client/step-restore';
 import type { ConsentType } from '../../lib/client/types';
+import { isWcaSignup, WCA_ERROR_MESSAGES, type WcaSignup } from '../../lib/client/wca';
+import WcaButton, { useWcaEnabled } from './WcaButton';
 
 const PATH = '/registro';
 
@@ -33,6 +35,7 @@ export default function RegisterForm() {
     setError,
     clearErrors,
     setFocus,
+    setValue,
     formState: { errors },
   } = useForm<RegisterValues>({ defaultValues: DEFAULT_VALUES });
   const [step, setStep] = useState<RegisterStep>('cuenta');
@@ -45,6 +48,9 @@ export default function RegisterForm() {
   const [textsError, setTextsError] = useState<string | null>(null);
   const [granted, setGranted] = useState<Partial<Record<ConsentType, boolean>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
+  // Sign-up after a WCA sign-in that matched no account (/registro?wca=1): no password, no ALTCHA.
+  const [wca, setWca] = useState<WcaSignup | 'expired' | null>(null);
+  const wcaEnabled = useWcaEnabled();
   const first = useRef(true);
 
   // Only the step name is remembered (never the password nor any personal data).
@@ -60,6 +66,19 @@ export default function RegisterForm() {
     }
     heading.current?.focus();
   }, [step, done]);
+
+  useEffect(() => {
+    if (!isWcaSignup(window.location.search)) return;
+    http
+      .get<WcaSignup>('/api/auth/wca/signup')
+      .then((signup) => {
+        setWca(signup);
+        setValue('firstName', signup.firstName);
+        setValue('lastName', signup.lastName);
+      })
+      .catch(() => setWca('expired'));
+  }, [setValue]);
+  const wcaMode = wca !== null && wca !== 'expired';
 
   useEffect(() => {
     http
@@ -84,9 +103,16 @@ export default function RegisterForm() {
     return fields.length > 0;
   };
 
+  // In WCA mode the password is not asked.
+  const check = (s: RegisterStep, values: RegisterValues) => {
+    const codes = validateStep(s, values);
+    if (wcaMode) delete codes.password;
+    return codes;
+  };
+
   const next = () => {
     setBanner(null);
-    if (place(validateStep(step, getValues()))) return;
+    if (place(check(step, getValues()))) return;
     setStep(REGISTER_STEPS[REGISTER_STEPS.indexOf(step) + 1] ?? step);
   };
 
@@ -94,7 +120,7 @@ export default function RegisterForm() {
     setBanner(null);
     const values = getValues();
     for (const s of ['cuenta', 'datos'] as const) {
-      const codes = validateStep(s, values);
+      const codes = check(s, values);
       if (Object.keys(codes).length > 0) {
         setStep(s);
         place(codes);
@@ -109,19 +135,25 @@ export default function RegisterForm() {
       setBanner(ERROR_MESSAGES.data_processing_required!);
       return;
     }
-    if (!altcha) {
+    if (!wcaMode && !altcha) {
       setBanner(ERROR_MESSAGES.altcha_pending!);
       return;
     }
     setBusy(true);
     try {
+      const body = buildRegisterBody(values, texts, granted, altcha ?? '');
       await http.post(
         '/api/membership/register',
-        buildRegisterBody(values, texts, granted, altcha),
+        wcaMode ? { ...body, password: undefined, altcha: undefined, wca: true } : body,
       );
       clearStep(PATH);
       setDone(true);
     } catch (error) {
+      if (error instanceof ApiRequestError && error.code && error.code in WCA_ERROR_MESSAGES) {
+        if (error.code === 'wca_signup_expired') setWca('expired');
+        setBanner(WCA_ERROR_MESSAGES[error.code]!);
+        return;
+      }
       if (error instanceof ApiRequestError && error.code === 'text_version_stale') {
         setTexts(null);
         http
@@ -159,6 +191,15 @@ export default function RegisterForm() {
     );
   }
 
+  if (wca === 'expired') {
+    return (
+      <div>
+        <Alert kind="error">{WCA_ERROR_MESSAGES.wca_signup_expired}</Alert>
+        <WcaButton enabled={wcaEnabled} />
+      </div>
+    );
+  }
+
   const index = REGISTER_STEPS.indexOf(step);
   const today = madridToday();
 
@@ -186,7 +227,16 @@ export default function RegisterForm() {
       {banner && <Alert kind="error">{banner}</Alert>}
 
       <div hidden={step !== 'cuenta'}>
-        <AccountFields register={register} errors={errors} />
+        {wcaMode ? (
+          <Alert kind="info">
+            Has entrado con la WCA{wca.wcaId ? ` (WCA ID ${wca.wcaId})` : ''}. Revisa tu nombre y
+            escribe tu correo: lo usaremos para escribirte. No necesitas contraseña: entrarás
+            siempre con la WCA.
+          </Alert>
+        ) : (
+          step === 'cuenta' && <WcaButton enabled={wcaEnabled} label="Crear la cuenta con la WCA" />
+        )}
+        <AccountFields register={register} errors={errors} withoutPassword={wcaMode} />
       </div>
 
       <div hidden={step !== 'datos'}>
@@ -207,7 +257,9 @@ export default function RegisterForm() {
           granted={granted}
           onChange={(type, value) => setGranted((g) => ({ ...g, [type]: value }))}
         />
-        {step === 'consentimientos' && <AltchaField onChange={setAltcha} resetKey={altchaKey} />}
+        {step === 'consentimientos' && !wcaMode && (
+          <AltchaField onChange={setAltcha} resetKey={altchaKey} />
+        )}
       </div>
 
       <div className="form-actions">

@@ -12,6 +12,8 @@ import { changeEmailSchema, changePasswordSchema } from '../../lib/client/schema
 import type { SessionInfo } from '../../lib/client/types';
 import { handleUnauthorized, useResource } from './hooks';
 import TwoFactorPanel from './TwoFactorPanel';
+import { WcaAccess } from './WcaPanel';
+import type { WcaStatus } from '../../lib/client/wca';
 
 type EmailValues = z.infer<typeof changeEmailSchema>;
 type PasswordValues = z.infer<typeof changePasswordSchema>;
@@ -223,6 +225,9 @@ function Sessions() {
 
 export default function AccessPanel() {
   const [error, setError] = useState<string | null>(null);
+  const wca = useResource<WcaStatus>('/api/me/wca');
+  // Accounts linked to the WCA have no password here: no e-mail/password change and no 2FA (the WCA protects the sign-in).
+  const wcaOnly = wca.data?.linked === true && !wca.data.hasPassword;
   const logout = async () => {
     setError(null);
     try {
@@ -239,9 +244,14 @@ export default function AccessPanel() {
   return (
     <section className="account-section" aria-labelledby="acceso-title">
       <h2 id="acceso-title">Acceso</h2>
-      <ChangeEmailForm />
-      <ChangePasswordForm />
-      <TwoFactorPanel />
+      <WcaAccess status={wca} />
+      {(wca.data ?? wca.error) && !wcaOnly && (
+        <>
+          <ChangeEmailForm />
+          <ChangePasswordForm />
+          <TwoFactorPanel />
+        </>
+      )}
       <Sessions />
       <div>
         {error && <Alert kind="error">{error}</Alert>}
