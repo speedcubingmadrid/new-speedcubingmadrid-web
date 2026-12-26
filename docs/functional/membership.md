@@ -16,6 +16,7 @@ A short wizard. Steps depend on whether the visitor is signed in.
 | **Resumen y pago** (fee summary, anti-spam check only when anonymous, button **Pagar con tarjeta**) | shown | shown |
 
 - A signed-in person with a complete profile lands directly on **Resumen y pago**. The same happens when Stripe sends them back with `?step=pago` after cancelling (`/hazte-socio?step=pago`); if something is still missing, the wizard starts at the first missing step instead.
+- The **Cuenta** step also offers **Continuar con la WCA** (sign in, or sign up with the WCA and come back); signed-in people without WCA ID see an optional hint to link the WCA from Mi cuenta > Acceso (not needed to join). See [accounts](accounts.md#wca-account).
 - Anonymous visitors create their account as part of the flow and are signed in right away; they do not need to confirm their e-mail before paying (the confirmation e-mail is sent as usual).
 - **Pagar con tarjeta** sends the data to the API and redirects the browser to the Stripe payment page.
 

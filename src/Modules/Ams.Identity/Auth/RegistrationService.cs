@@ -20,8 +20,43 @@ internal sealed class RegistrationService(
     SignInService signInService,
     IdentityMailer mailer,
     AuthLinks links,
-    TimeProvider time) : IIdentityApi
+    TimeProvider time,
+    IValidator<WcaRegisterRequest> wcaValidator,
+    IHttpContextAccessor httpContextAccessor,
+    WcaCookies wcaCookies,
+    WcaAccountService wcaAccounts) : IIdentityApi
 {
+    public async Task<IReadOnlyDictionary<string, string[]>> ValidateWcaRegistrationAsync(WcaRegisterRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return CredentialService.ToErrors(await wcaValidator.ValidateAsync(request, cancellationToken));
+    }
+
+    public async Task<RegisterAccountResult> RegisterWithWcaAsync(WcaRegisterRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var http = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("A WCA sign-up needs the HTTP request.");
+        if (wcaCookies.ReadSignup(http) is not { } signup)
+        {
+            return new RegisterAccountResult(RegisterOutcome.WcaSignupExpired);
+        }
+
+        var errors = await ValidateWcaRegistrationAsync(request, cancellationToken);
+        if (errors.Count > 0)
+        {
+            return new RegisterAccountResult(RegisterOutcome.Invalid, Errors: errors);
+        }
+
+        var outcome = await wcaAccounts.RegisterAsync(signup, request.FirstName.Trim(), request.LastName.Trim(), IdentityRules.NormalizeEmail(request.Email), cancellationToken);
+        WcaCookies.DeleteSignup(http);
+        return outcome.Result switch
+        {
+            WcaRegisterResult.Created => new RegisterAccountResult(RegisterOutcome.Created, outcome.AccountId),
+            WcaRegisterResult.PendingConfirmation => new RegisterAccountResult(RegisterOutcome.EmailAlreadyRegistered),
+            _ => new RegisterAccountResult(RegisterOutcome.WcaConflict, ErrorCode: outcome.Error),
+        };
+    }
+
     public async Task<RegisterAccountResult> RegisterAsync(RegisterAccountRequest request, bool signIn, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

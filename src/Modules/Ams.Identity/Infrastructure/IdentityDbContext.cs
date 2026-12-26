@@ -57,6 +57,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             e.Property(a => a.Version).HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
             e.HasIndex(a => a.Username).IsUnique();
             e.HasIndex(a => a.WcaId).IsUnique().HasFilter("wca_id IS NOT NULL");
+            e.HasIndex(a => a.WcaUserId).IsUnique().HasFilter("wca_user_id IS NOT NULL");
         });
 
         modelBuilder.Entity<ApplicationCredential>(e =>

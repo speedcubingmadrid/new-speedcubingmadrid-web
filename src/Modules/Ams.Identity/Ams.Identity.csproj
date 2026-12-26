@@ -8,6 +8,10 @@
     <ProjectReference Include="..\Ams.Messaging\Ams.Messaging.csproj" />
     <!-- Admin sign-in: group membership through the Directory API -->
     <ProjectReference Include="..\..\Integrations\Ams.Google\Ams.Google.csproj" />
+    <!-- WCA sign-in (OAuth) and the nightly WCA ID check -->
+    <ProjectReference Include="..\..\Integrations\Ams.Wca\Ams.Wca.csproj" />
+    <!-- Contracts namespace only (last Madrid competition for the WCA notice) -->
+    <ProjectReference Include="..\Ams.Competitions\Ams.Competitions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Microsoft.AspNetCore.Builder" />

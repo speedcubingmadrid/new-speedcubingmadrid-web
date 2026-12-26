@@ -51,4 +51,19 @@ public sealed class FakeWcaClient : IWcaClient
 
         return Task.FromResult(_competitions.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal)));
     }
+
+    /// <summary>WCA IDs returned by <see cref="GetUserWcaIdAsync"/> (missing key = not competed yet).</summary>
+    public Dictionary<int, string> UserWcaIds { get; } = [];
+
+    public Task<string?> GetUserWcaIdAsync(int userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        CallCount++;
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        return Task.FromResult(UserWcaIds.TryGetValue(userId, out var id) ? id : null);
+    }
 }

@@ -3,6 +3,7 @@ using Ams.Identity.Admin;
 using Ams.Identity.Domain;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Security;
+using Ams.Wca;
 using FluentValidation;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -47,6 +48,18 @@ internal static class AuthSetup
         services.AddSingleton<IValidator<TwoFactorPasswordBody>, TwoFactorPasswordValidator>();
         services.AddSingleton<IValidator<TwoFactorConfirmBody>, TwoFactorConfirmValidator>();
         services.AddSingleton<IValidator<TwoFactorDisableBody>, TwoFactorDisableValidator>();
+
+        // WCA account (phase 1): sign in, sign up and link with the WCA.
+        services.AddWcaOAuth(configuration);
+        services.AddOptions<WcaOAuthOptions>()
+            .Validate(
+                o => !o.Simulator || !string.Equals(configuration["App:Mode"], nameof(Ams.SharedKernel.Configuration.AppMode.Production), StringComparison.OrdinalIgnoreCase),
+                "Wca:OAuth:Simulator must not be enabled when App:Mode is Production.")
+            .ValidateOnStart();
+        services.AddSingleton<WcaCookies>();
+        services.AddScoped<WcaAccountService>();
+        services.AddScoped<Contracts.IIdentityJobs, WcaIdCheckJob>();
+        services.AddSingleton<IValidator<Contracts.WcaRegisterRequest>, WcaRegisterValidator>();
 
         services.AddAuthentication(AuthConstants.Scheme)
             .AddCookie(AuthConstants.Scheme, options =>

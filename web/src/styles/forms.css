@@ -110,6 +110,13 @@
 .altcha p {
   margin: 0;
 }
+.wca-signin {
+  margin-block: var(--space-3);
+}
+.form-separator {
+  color: var(--color-muted);
+  margin-block: var(--space-2);
+}
 .form-links {
   display: flex;
   flex-wrap: wrap;

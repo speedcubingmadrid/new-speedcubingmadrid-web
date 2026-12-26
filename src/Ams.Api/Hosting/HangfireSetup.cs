@@ -1,5 +1,6 @@
 using Ams.Audit.Contracts;
 using Ams.Competitions.Contracts;
+using Ams.Identity.Contracts;
 using Ams.Membership.Contracts;
 using Ams.Messaging.Contracts;
 using Ams.SharedKernel.Security;
@@ -71,6 +72,8 @@ internal static class HangfireSetup
         var options = new RecurringJobOptions { TimeZone = MadridTimeZone };
         jobs.AddOrUpdate<ICompetitionsApi>(
             CompetitionsJobs.SyncJobId, HeavyQueue, api => api.SyncAsync(CancellationToken.None), CompetitionsJobs.SyncCron, options);
+        jobs.AddOrUpdate<IIdentityJobs>(
+            IdentityJobs.WcaIdCheckJobId, DefaultQueue, api => api.CheckWcaIdsAsync(CancellationToken.None), IdentityJobs.WcaIdCheckCron, options);
         jobs.AddOrUpdate<IMembershipJobs>(
             MembershipJobs.ExpireJobId, DefaultQueue, api => api.ExpirePeriodsAsync(CancellationToken.None), MembershipJobs.ExpireCron, options);
         jobs.AddOrUpdate<IMembershipJobs>(

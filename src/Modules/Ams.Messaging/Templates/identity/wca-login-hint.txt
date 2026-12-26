@@ -1,0 +1,7 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Hemos recibido una petición para restablecer la contraseña de tu cuenta de la web de la AMS. Tu cuenta está vinculada a la WCA y no tiene contraseña: entra con el botón «Entrar con la WCA».
+
+{{ login_link }}
+
+Si no recuerdas la contraseña de la WCA, recupérala en la web de la WCA. Si no has pedido nada, no tienes que hacer nada.

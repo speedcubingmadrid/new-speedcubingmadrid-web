@@ -42,6 +42,35 @@ internal static class WcaJson
         return doc.RootElement.Clone();
     }
 
+    /// <summary>The <c>me</c> or <c>user</c> object of the API. Only id, WCA ID, name and country are read (the payload may carry an e-mail: never kept).</summary>
+    public static WcaPerson ParsePerson(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("id", out var id) || !id.TryGetInt32(out var userId) || userId <= 0)
+        {
+            throw new JsonException("WCA user payload has no valid id.");
+        }
+
+        var name = (Optional(e, "name") ?? string.Empty).Trim();
+        var country = Optional(e, "country_iso2")?.Trim().ToUpperInvariant();
+        return new WcaPerson(
+            userId,
+            NormalizeWcaId(Optional(e, "wca_id")),
+            name.Length > 200 ? name[..200] : name,
+            country is { Length: 2 } && country.All(char.IsAsciiLetterUpper) ? country : null);
+    }
+
+    /// <summary>A WCA ID (<c>2015GARC01</c>) in upper case, or null when absent or malformed.</summary>
+    public static string? NormalizeWcaId(string? value)
+    {
+        var v = value?.Trim().ToUpperInvariant();
+        return v is { Length: 10 }
+            && v[..4].All(char.IsAsciiDigit)
+            && v[4..8].All(char.IsAsciiLetterUpper)
+            && v[8..].All(char.IsAsciiDigit)
+                ? v
+                : null;
+    }
+
     private static string? Optional(JsonElement e, string name) =>
         e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
 

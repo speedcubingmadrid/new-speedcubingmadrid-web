@@ -13,15 +13,26 @@ public enum RegisterOutcome
 
     /// <summary>Validation failed; see <see cref="RegisterAccountResult.Errors"/>.</summary>
     Invalid,
+
+    /// <summary>WCA sign-up: this browser has no pending WCA sign-up (more than 30 minutes, or already used).</summary>
+    WcaSignupExpired,
+
+    /// <summary>WCA sign-up refused; <see cref="RegisterAccountResult.ErrorCode"/> says why (<c>wca_id_taken</c>, ...).</summary>
+    WcaConflict,
 }
 
 /// <param name="Outcome">What happened.</param>
 /// <param name="AccountId">Id of the new account (only when <see cref="RegisterOutcome.Created"/>).</param>
 /// <param name="Errors">Stable error codes per camel-case field name (<c>email_invalid</c>, <c>PasswordBreached</c>, ...).</param>
+/// <param name="ErrorCode">Problem code of <see cref="RegisterOutcome.WcaConflict"/>.</param>
 public sealed record RegisterAccountResult(
     RegisterOutcome Outcome,
     Guid? AccountId = null,
-    IReadOnlyDictionary<string, string[]>? Errors = null);
+    IReadOnlyDictionary<string, string[]>? Errors = null,
+    string? ErrorCode = null);
+
+/// <summary>Data of a sign-up with the WCA: no password (the account signs in with the WCA).</summary>
+public sealed record WcaRegisterRequest(string FirstName, string LastName, string Email);
 
 /// <summary>Public surface of the Identity module (queries/commands other modules may call).</summary>
 public interface IIdentityApi
@@ -37,6 +48,16 @@ public interface IIdentityApi
     /// anything. Empty when valid; otherwise stable error codes per camel-case field, same as <see cref="RegisterAsync"/>.
     /// </summary>
     Task<IReadOnlyDictionary<string, string[]>> ValidateRegistrationAsync(RegisterAccountRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Validates the names and e-mail of a WCA sign-up (no password). Empty when valid.</summary>
+    Task<IReadOnlyDictionary<string, string[]>> ValidateWcaRegistrationAsync(WcaRegisterRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates the account of the WCA sign-up pending in the current HTTP request's browser (the protected cookie set by the WCA
+    /// callback), linked to that WCA account and without password. Same answer for a new and an existing e-mail (Q-001); must run
+    /// inside an HTTP request.
+    /// </summary>
+    Task<RegisterAccountResult> RegisterWithWcaAsync(WcaRegisterRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Age facts of an account (Madrid calendar date), or null when the account does not exist or has no birth date yet.</summary>
     Task<AccountAge?> GetAgeAsync(Guid accountId, CancellationToken cancellationToken = default);

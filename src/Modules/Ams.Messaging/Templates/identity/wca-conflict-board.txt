@@ -1,0 +1,12 @@
+Hola,
+
+{{ if is_signup }}Alguien ha entrado con una cuenta de la WCA cuyo WCA ID ya está en otra cuenta de la web, así que no se ha creado una cuenta nueva.{{ else if is_nightly }}La WCA ha asignado a una persona un WCA ID que ya está en otra cuenta de la web, así que no se ha guardado. Este aviso se repite cada noche hasta que se corrija.{{ else if is_mismatch }}Una persona ha vinculado una cuenta de la WCA cuyo WCA ID no coincide con el que la junta había puesto en su ficha, así que no se ha vinculado.{{ else }}Una persona ha intentado vincular una cuenta de la WCA que ya está en otra cuenta de la web, o su cuenta ya tenía otra WCA vinculada.{{ end }}
+
+- WCA ID: {{ wca_id }}
+- Usuario de la WCA (número): {{ wca_user_id }}
+- Cuenta que lo ha intentado: {{ attempted_username }}
+- Cuenta que ya lo tiene: {{ owner_username }}
+
+Revisad las dos cuentas en el panel (Personas) y corregid el WCA ID de la que no corresponda:
+
+{{ panel_link }}
