@@ -49,6 +49,9 @@ async function newPersonPage(browser: Browser): Promise<Page> {
 }
 
 test.describe('Hijos y tutores', () => {
+  // These tests wait on purpose for the per-IP auth budget (two adults, two browsers): slower CI runners need more than 90 s.
+  test.describe.configure({ timeout: 180_000 });
+
   test('a parent adds a child, acts on it and a second guardian accepts @smoke', async ({ page, browser }) => {
     // Both adults exist before anyone signs in: creating an account reuses the page's request context.
     const parent = await newAdult(page, 'tut1');

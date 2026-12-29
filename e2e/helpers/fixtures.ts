@@ -1,5 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { awaitAuthBudget, isAuthIpPath, noteAuthHit } from './throttle';
+import {
+  AUTH_WINDOW_MS,
+  awaitAuthBudget,
+  awaitFreshAuthWindow,
+  isAuthIpPath,
+  noteAuthHit,
+} from './throttle';
 
 /**
  * Base `test` of the suite, with two automatic fixtures:
@@ -7,7 +13,7 @@ import { awaitAuthBudget, isAuthIpPath, noteAuthHit } from './throttle';
  *   a Content Security Policy violation (CSP uses build-time hashes, D-055: an inline script/style that no longer
  *   matches shows up here first).
  * - `rateGuard` records the browser's `auth-ip` requests and makes the test wait until the last minute has budget
- *   left (see throttle.ts).
+ *   left (see throttle.ts). A retry first waits one full minute (the server still counts the failed attempt).
  */
 export const test = base.extend<{ consoleGuard: string[]; rateGuard: void }>({
   consoleGuard: [
@@ -34,7 +40,13 @@ export const test = base.extend<{ consoleGuard: string[]; rateGuard: void }>({
     { auto: true },
   ],
   rateGuard: [
-    async ({ context }, use) => {
+    async ({ context }, use, testInfo) => {
+      if (testInfo.retry > 0) {
+        // A retry runs in a fresh worker that does not know the failed attempt's requests, but the server still counts
+        // them: wait one full window (added to the test timeout) so the retry does not start into a 429.
+        testInfo.setTimeout(testInfo.timeout + AUTH_WINDOW_MS + 5_000);
+        await awaitFreshAuthWindow();
+      }
       await awaitAuthBudget(8);
       context.on('request', (request) => {
         if (isAuthIpPath(request.url())) noteAuthHit();
