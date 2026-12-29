@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { HEADER_CACHE_KEY, writeCachedState } from './header-state';
 import {
+  forgetHeaderBeforeWca,
   isWcaAuthorizeUrl,
   isWcaSignup,
   looksLikeWcaId,
@@ -49,5 +51,25 @@ describe('isWcaAuthorizeUrl', () => {
     );
     expect(isWcaAuthorizeUrl('https://worldcubeassociation.org.evil.example/', origin)).toBe(false);
     expect(isWcaAuthorizeUrl('javascript:alert(1)', origin)).toBe(false);
+  });
+});
+
+describe('forgetHeaderBeforeWca', () => {
+  it('drops the cached header state so the menu asks again after the WCA round trip', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    vi.stubGlobal('sessionStorage', storage);
+    try {
+      writeCachedState({ state: 'anonymous', showAdminPanel: false });
+      expect(store.has(HEADER_CACHE_KEY)).toBe(true);
+      forgetHeaderBeforeWca();
+      expect(store.has(HEADER_CACHE_KEY)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

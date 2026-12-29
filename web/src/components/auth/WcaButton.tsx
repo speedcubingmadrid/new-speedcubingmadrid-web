@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { http } from '../../lib/client/http';
-import { wcaStartUrl, type WcaConfig } from '../../lib/client/wca';
+import { forgetHeaderBeforeWca, wcaStartUrl, type WcaConfig } from '../../lib/client/wca';
 
 /** Whether the WCA sign-in is offered (WCA client configured, or the dev simulator). Null while loading. */
 export function useWcaEnabled(): boolean | null {
@@ -25,7 +25,11 @@ export default function WcaButton({ enabled, returnUrl, label = 'Entrar con la W
   if (!enabled) return null;
   return (
     <p className="wca-signin">
-      <a className="btn btn--secondary" href={wcaStartUrl(returnUrl)}>
+      <a
+        className="btn btn--secondary"
+        href={wcaStartUrl(returnUrl)}
+        onClick={forgetHeaderBeforeWca}
+      >
         {label}
       </a>
     </p>

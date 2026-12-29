@@ -51,11 +51,16 @@ test.describe('WCA account', () => {
     await expect(page.getByText('Correo confirmado.')).toBeVisible();
 
     await page.goto('/acceder?returnUrl=%2Fcuenta%3Ftab%3Dacceso');
+    // The header has just cached "anonymous" for this tab: it must not survive the WCA round trip.
+    const bar = page.getByRole('group', { name: 'Usuario' });
+    await expect(bar.getByRole('link', { name: 'Acceder' })).toBeVisible();
     await page.getByRole('link', { name: 'Entrar con la WCA' }).click();
     await authorizeOnSimulator(page, person);
     await expect(page).toHaveURL(/\/cuenta\?tab=acceso/);
     await expect(page.getByText('Tu cuenta está vinculada a la WCA')).toBeVisible();
     await expect(page.getByText(person.wcaId)).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Acceder' })).toHaveCount(0);
     // No password here: the e-mail/password forms are not offered.
     await expect(page.getByRole('heading', { name: 'Cambiar la contraseña' })).toHaveCount(0);
   });
