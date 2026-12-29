@@ -24,6 +24,9 @@ internal static class WcaErrors
     public const string SessionChanged = "session_changed";
     public const string AlreadyLinked = "wca_already_linked";
     public const string SignupExpired = "wca_signup_expired";
+    public const string LinkExpired = "wca_link_expired";
+    public const string NotLinked = "wca_not_linked";
+    public const string UnlinkNotAllowed = "wca_unlink_not_allowed";
 }
 
 internal enum WcaLoginResult
@@ -50,7 +53,7 @@ internal sealed record WcaRegisterOutcome(WcaRegisterResult Result, string? Erro
 /// <summary>
 /// The account side of the WCA sign-in (phase 1, <c>docs/technical/identity.md</c> "WCA account"): sign in with a linked WCA account,
 /// sign up from a WCA account, link the WCA to a password account (which then loses its password, 2FA and recovery codes: it
-/// signs in only with the WCA), and the board mail when a WCA ID or WCA account is already on another account.
+/// signs in only with the WCA), unlink it again (choosing a new password), and the board mail when a WCA ID or WCA account is already on another account.
 /// The WCA access token is used once by <see cref="IWcaOAuthClient"/> and never stored; only the WCA user id, WCA ID, name and
 /// country are kept.
 /// </summary>
@@ -110,6 +113,7 @@ internal sealed partial class WcaAccountService(
         }
 
         account.Country ??= person.CountryIso2;
+        account.WcaName = WcaNameOf(person);
         await db.SaveChangesAsync(ct);
         await signIn.SignInAsync(credential, rememberMe: false, ct);
         return new WcaLoginOutcome(WcaLoginResult.SignedIn);
@@ -148,7 +152,8 @@ internal sealed partial class WcaAccountService(
             account.WcaUserId = signup.UserId;
             account.WcaId = signup.WcaId;
             account.Country = signup.CountryIso2;
-            db.ExternalLogins.Add(new ExternalLogin { Id = Guid.CreateVersion7(), AccountId = account.Id, Provider = Provider, ProviderKey = key, CreatedAt = now });
+            account.WcaName = WcaNameOf(person);
+            db.ExternalLogins.Add(new ExternalLogin { Id = Guid.CreateVersion7(), AccountId = account.Id, Provider = Provider, ProviderKey = key, HadPassword = false, CreatedAt = now });
             db.Set<OutboxMessage>().Add(OutboxMessage.From(signup.WcaId is { } id
                 ? new WcaLinked(now, account.Id, id)
                 : new WcaAccountLinked(now, account.Id, signup.UserId)));
@@ -226,7 +231,16 @@ internal sealed partial class WcaAccountService(
         account.WcaUserId = person.UserId;
         account.WcaId = person.WcaId;
         account.Country ??= person.CountryIso2;
-        db.ExternalLogins.Add(new ExternalLogin { Id = Guid.CreateVersion7(), AccountId = account.Id, Provider = Provider, ProviderKey = key, CreatedAt = now });
+        account.WcaName = WcaNameOf(person);
+        db.ExternalLogins.Add(new ExternalLogin
+        {
+            Id = Guid.CreateVersion7(),
+            AccountId = account.Id,
+            Provider = Provider,
+            ProviderKey = key,
+            HadPassword = credential.PasswordHash is not null,
+            CreatedAt = now,
+        });
         db.Set<OutboxMessage>().Add(OutboxMessage.From(person.WcaId is { } id
             ? new WcaLinked(now, account.Id, id)
             : new WcaAccountLinked(now, account.Id, person.UserId)));
@@ -262,6 +276,53 @@ internal sealed partial class WcaAccountService(
         mailer.Enqueue(IdentityEmails.WcaLinked(credential.UserName!, account.FirstName, person.WcaId, links.CloseSessions(closeToken), account.Id));
         return null;
     }
+
+    /// <summary>
+    /// Unlinks the WCA account of the signed-in account and gives it back an e-mail + password sign-in with
+    /// <paramref name="newPassword"/> (already validated). Only for accounts that had a password before the link (a WCA sign-up has
+    /// nothing to fall back to). The WCA ID goes too (it may belong to the wrong WCA account). The other sessions are closed, the
+    /// current cookie is re-issued and the person is mailed. Null on success, otherwise the error code.
+    /// </summary>
+    public async Task<string?> UnlinkAsync(Caller caller, string newPassword, CancellationToken ct)
+    {
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == caller.AccountId && a.DeletedAt == null, ct);
+        var credential = account is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.Id == caller.CredentialId, ct);
+        if (account is null || credential is null)
+        {
+            return WcaErrors.SessionChanged;
+        }
+
+        var login = await db.ExternalLogins.FirstOrDefaultAsync(e => e.AccountId == account.Id && e.Provider == Provider, ct);
+        if (login is null)
+        {
+            return WcaErrors.NotLinked;
+        }
+
+        if (!login.HadPassword)
+        {
+            return WcaErrors.UnlinkNotAllowed;
+        }
+
+        var hadWcaId = account.WcaId is not null;
+        db.ExternalLogins.Remove(login);
+        account.WcaUserId = null;
+        account.WcaId = null;
+        account.WcaName = null;
+        db.Set<OutboxMessage>().Add(OutboxMessage.From(new WcaUnlinked(time.GetUtcNow(), account.Id)));
+        await db.SaveChangesAsync(ct);
+
+        await credentials.SetPasswordAsync(credential, newPassword); // also rotates the security stamp
+        await sessions.RevokeAllExceptAsync(account.Id, caller.SessionId, ct);
+        await signIn.ReissueAsync(credential, caller.SessionId);
+        await audit.RecordAsync(IdentityAuditActions.WcaUnlinked, "account", account.Id.ToString(), new { hadWcaId }, ct);
+
+        var closeToken = await tokens.IssueCloseSessionsAsync(account.Id, ct);
+        mailer.Enqueue(IdentityEmails.WcaUnlinked(credential.UserName!, account.FirstName, links.Reset, links.CloseSessions(closeToken), account.Id));
+        return null;
+    }
+
+    private static string? WcaNameOf(WcaPerson person) =>
+        string.IsNullOrWhiteSpace(person.Name) ? null : person.Name.Trim() is { Length: > 200 } n ? n[..200] : person.Name.Trim();
 
     /// <summary>"Lucía García López" → ("Lucía", "García López"): a first guess the person corrects on the sign-up form.</summary>
     public static (string FirstName, string LastName) SplitName(string name)
@@ -328,6 +389,7 @@ internal sealed partial class WcaAccountService(
 internal static class IdentityAuditActions
 {
     public const string WcaLinked = "identity.wca_linked";
+    public const string WcaUnlinked = "identity.wca_unlinked";
     public const string WcaSignup = "identity.wca_signup";
     public const string WcaConflict = "identity.wca_conflict";
     public const string WcaIdAssigned = "identity.wca_id_assigned";

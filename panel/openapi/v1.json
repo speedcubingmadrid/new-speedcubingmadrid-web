@@ -2455,6 +2455,15 @@
           }
         },
         "type": "object"
+      },
+      "WcaUnlinkBody": {
+        "properties": {
+          "newPassword": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     }
   },
@@ -6052,8 +6061,64 @@
         ]
       }
     },
+    "/api/me/wca/link/confirm": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
+    "/api/me/wca/link/pending": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
     "/api/me/wca/not-yet": {
       "put": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
+    "/api/me/wca/unlink": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WcaUnlinkBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"

@@ -98,6 +98,11 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("wca_id");
 
+                    b.Property<string>("WcaName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("wca_name");
+
                     b.Property<DateTimeOffset?>("WcaNotYetAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("wca_not_yet_at");
@@ -331,6 +336,10 @@ namespace Ams.Identity.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<bool>("HadPassword")
+                        .HasColumnType("boolean")
+                        .HasColumnName("had_password");
 
                     b.Property<string>("Provider")
                         .IsRequired()

@@ -93,6 +93,7 @@ erDiagram
         varchar contact_email
         varchar wca_id UK "partial unique, null allowed"
         int wca_user_id UK "partial unique, set when a WCA account is linked"
+        varchar wca_name "name on the linked WCA account"
         timestamptz wca_not_yet_at "Todavía no he competido"
         varchar country
         varchar avatar_url
@@ -131,6 +132,7 @@ erDiagram
         uuid id PK
         uuid account_id FK
         varchar provider "wca"
+        bool had_password "password before the link: can be unlinked"
         varchar provider_key
     }
     guardianships {
@@ -172,7 +174,7 @@ erDiagram
 
 Constraints worth knowing:
 
-- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`); `accounts.wca_user_id` unique partial index `ix_accounts_wca_user_id` (migration `AddWcaAccountLink`, which also adds `wca_not_yet_at`).
+- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`); `accounts.wca_user_id` unique partial index `ix_accounts_wca_user_id` (migration `AddWcaAccountLink`, which also adds `wca_not_yet_at`); `accounts.wca_name` and `external_logins.had_password` come from `AddWcaNameAndUnlink`.
 - `credentials`: unique `login_email`, unique `normalized_login_email`, unique `account_id`; check `login_email = lower(login_email)`; FK to `accounts` with `RESTRICT`.
 - `external_logins`: unique `(provider, provider_key)` and `(account_id, provider)`. `guardianships`: unique `(guardian, ward)` while `status <> 'ended'`. `known_devices`: unique `(account_id, device_id)`. `email_tokens`: unique `token_hash`.
 - `sessions`, `external_logins`, `email_tokens`, `known_devices`, `recovery_codes` cascade on account delete; `guardianships` and `credentials` do not (restrict).

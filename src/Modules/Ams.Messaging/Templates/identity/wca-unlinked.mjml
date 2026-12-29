@@ -1,0 +1,10 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Has desvinculado tu cuenta de la web de la AMS de la cuenta de la WCA. Desde ahora entras con tu correo y la contraseña que acabas de elegir; el WCA ID se ha quitado de tu ficha y se han cerrado las demás sesiones. Tu cuota, tus pagos y tu historial no cambian.</mj-text>
+    <mj-text>Puedes volver a vincular la WCA cuando quieras desde Mi cuenta → Acceso.</mj-text>
+    <mj-text>Si no has sido tú, cierra todas las sesiones con este enlace (caduca en 24 horas), cambia la contraseña y escríbenos:</mj-text>
+    <mj-button href="{{ close_sessions_link }}">Cerrar todas las sesiones</mj-button>
+    <mj-text><a href="{{ reset_link }}">Cambiar la contraseña</a></mj-text>
+  </mj-column>
+</mj-section>

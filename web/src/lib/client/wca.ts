@@ -22,6 +22,29 @@ export interface WcaStatus {
   wcaId: string | null;
   hasPassword: boolean;
   showNotice: boolean;
+  /** Name on the linked WCA account. */
+  wcaName?: string | null;
+  /** WCA user number of the linked account. */
+  wcaUserId?: number | null;
+  /** Linked and the account had e-mail + password before (a WCA sign-up cannot be unlinked). */
+  canUnlink?: boolean;
+}
+
+/** `GET /api/me/wca/link/pending`: the WCA account that came back from the WCA, waiting for "Sí, es mi cuenta". */
+export interface WcaPendingLink {
+  name: string;
+  wcaId: string | null;
+  wcaUserId: number;
+}
+
+/** Public WCA profile of a WCA ID. */
+export function wcaProfileUrl(wcaId: string): string {
+  return `https://www.worldcubeassociation.org/persons/${encodeURIComponent(wcaId)}`;
+}
+
+/** True on `/cuenta?tab=acceso&wca=confirm` (back from the WCA with an account to confirm before linking). */
+export function isWcaLinkConfirm(search: string): boolean {
+  return new URLSearchParams(search).get('wca') === 'confirm';
 }
 
 const WCA_ID = /^\d{4}[A-Za-z]{4}\d{2}$/;
@@ -63,6 +86,11 @@ export const WCA_ERROR_MESSAGES: Record<string, string> = {
   session_changed: 'Tu sesión ha cambiado mientras estabas en la WCA. Vuelve a intentarlo.',
   wca_signup_expired:
     'Han pasado más de 30 minutos. Vuelve a entrar con la WCA para crear tu cuenta.',
+  wca_link_expired:
+    'Han pasado más de 10 minutos desde que volviste de la WCA. Vuelve a vincular tu cuenta de la WCA.',
+  wca_not_linked: 'Tu cuenta no está vinculada a la WCA.',
+  wca_unlink_not_allowed:
+    'Tu cuenta se creó con la WCA y no tiene correo y contraseña a los que volver, así que no se puede desvincular.',
 };
 
 /** Spanish message of the `wca_error` query parameter the WCA callback adds, or null. */
