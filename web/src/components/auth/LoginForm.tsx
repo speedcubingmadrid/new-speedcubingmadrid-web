@@ -12,7 +12,12 @@ import { postLoginTarget, readReturnUrl, sameOriginHref } from '../../lib/client
 import { loginSchema } from '../../lib/client/schemas';
 import { isTwoFactorRequired } from '../../lib/client/two-factor';
 import type { LoginResult, Profile } from '../../lib/client/types';
-import { looksLikeWcaId, wcaErrorFromSearch, wcaStartUrl } from '../../lib/client/wca';
+import {
+  forgetHeaderBeforeWca,
+  looksLikeWcaId,
+  wcaErrorFromSearch,
+  wcaStartUrl,
+} from '../../lib/client/wca';
 import TwoFactorStep from './TwoFactorStep';
 import WcaButton, { useWcaEnabled } from './WcaButton';
 
@@ -144,6 +149,7 @@ export default function LoginForm() {
         // A WCA ID in the e-mail field: the person wants to enter with the WCA (no lookup on our side).
         if (wcaEnabled && looksLikeWcaId(getValues('email'))) {
           event.preventDefault();
+          forgetHeaderBeforeWca();
           window.location.assign(wcaStartUrl(readReturnUrl(window.location.search)));
           return;
         }

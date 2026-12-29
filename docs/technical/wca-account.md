@@ -55,6 +55,8 @@ sequenceDiagram
 
 `GET /api/auth/wca` → `{enabled}` tells the web whether to show the WCA buttons; it is outside the `auth-ip` rate limit (every sign-in page reads it).
 
+**Header after the round trip**: the site header caches the visitor's state ("anonymous") in `sessionStorage` for 3 minutes, and the WCA round trip is made of full-page redirects that run no island code. Every way out to the WCA (the "Entrar con la WCA" link, a WCA ID typed on `/acceder`, the link form in Mi cuenta) therefore calls `forgetHeaderBeforeWca()` first, so the header asks `/api/auth/session` again on the way back and shows "Mi cuenta" at once. E2E `09-wca` checks it.
+
 ## Modes
 
 | Mode | Started by | Result |

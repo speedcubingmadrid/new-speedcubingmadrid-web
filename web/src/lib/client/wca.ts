@@ -1,5 +1,6 @@
 // WCA account (phase 1): "Entrar con la WCA", sign-up after a WCA sign-in and the link from "Mi cuenta".
 // See docs/functional/accounts.md "Cuenta de la WCA" and docs/technical/identity.md "WCA account".
+import { clearCachedState } from './header-state';
 import { sanitizeReturnUrl } from './return-url';
 
 /** `GET /api/auth/wca`. */
@@ -34,6 +35,14 @@ export function looksLikeWcaId(value: string): boolean {
 export function wcaStartUrl(returnUrl?: string | null): string {
   const base = '/api/auth/wca/start';
   return returnUrl ? `${base}?returnUrl=${encodeURIComponent(sanitizeReturnUrl(returnUrl))}` : base;
+}
+
+/**
+ * Call right before leaving for the WCA. The session changes on the way back (full-page redirects, no island runs),
+ * so the header's cached "anonymous" state must go now or the menu keeps "Acceder / Registro" for minutes.
+ */
+export function forgetHeaderBeforeWca(): void {
+  clearCachedState();
 }
 
 export const WCA_ERROR_MESSAGES: Record<string, string> = {

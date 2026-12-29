@@ -5,6 +5,7 @@ import { Alert } from '../ui';
 import { describeRequestError } from '../../lib/client/errors';
 import { ApiRequestError, http } from '../../lib/client/http';
 import {
+  forgetHeaderBeforeWca,
   isWcaAuthorizeUrl,
   WCA_ERROR_MESSAGES,
   wcaErrorFromSearch,
@@ -82,6 +83,7 @@ export function WcaAccess({ status }: { status: Resource<WcaStatus> }) {
         returnUrl: '/cuenta?tab=acceso',
       });
       if (!isWcaAuthorizeUrl(redirectUrl, window.location.origin)) throw new ApiRequestError(500);
+      forgetHeaderBeforeWca();
       window.location.assign(redirectUrl);
     } catch (e) {
       setBusy(false);
