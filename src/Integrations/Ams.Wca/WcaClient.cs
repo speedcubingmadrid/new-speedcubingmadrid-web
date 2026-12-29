@@ -66,4 +66,22 @@ internal sealed class WcaClient(HttpClient http, IOptions<WcaOptions> options) :
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         return WcaJson.ParseCompetition(doc.RootElement);
     }
+
+    public async Task<string?> GetUserWcaIdAsync(int userId, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
+        using var response = await http.GetAsync(string.Create(CultureInfo.InvariantCulture, $"users/{userId}"), cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Only the WCA ID is read: the payload also carries the e-mail, which is never kept or logged.
+        return doc.RootElement.TryGetProperty("user", out var user) && user.ValueKind == JsonValueKind.Object
+            ? WcaJson.ParsePerson(user).WcaId
+            : throw new JsonException("WCA user response has no 'user' object.");
+    }
 }

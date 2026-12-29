@@ -10,6 +10,8 @@ import { useResource } from './hooks';
 import MembershipPanel from './MembershipPanel';
 import MyDataPanel from './MyDataPanel';
 import ProfileAlert from './ProfileAlert';
+import { WcaNotice } from './WcaPanel';
+import type { WcaStatus } from '../../lib/client/wca';
 
 const TABS = [
   { id: 'datos', label: 'Datos' },
@@ -25,6 +27,7 @@ const TABS = [
  */
 export default function AccountApp() {
   const me = useResource<Me>('/api/me');
+  const wca = useResource<WcaStatus>('/api/me/wca');
   const [tab, setTab] = useState<TabId>('datos');
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -59,6 +62,7 @@ export default function AccountApp() {
         Hola, <strong>{user.firstName}</strong>.
       </p>
       <ProfileAlert me={user} refreshKey={TABS.findIndex((t) => t.id === tab)} />
+      <WcaNotice status={wca} onLink={() => select('acceso')} />
       <div className="tabs" role="tablist" aria-label="Secciones de la cuenta">
         {TABS.map((t, i) => (
           <button

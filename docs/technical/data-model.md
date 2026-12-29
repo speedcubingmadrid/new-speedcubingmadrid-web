@@ -92,7 +92,8 @@ erDiagram
         varchar birth_date "ENCRYPTED, null until profile complete"
         varchar contact_email
         varchar wca_id UK "partial unique, null allowed"
-        int wca_user_id
+        int wca_user_id UK "partial unique, set when a WCA account is linked"
+        timestamptz wca_not_yet_at "Todavía no he competido"
         varchar country
         varchar avatar_url
         uuid last_acting_account_id
@@ -171,12 +172,12 @@ erDiagram
 
 Constraints worth knowing:
 
-- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`).
+- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`); `accounts.wca_user_id` unique partial index `ix_accounts_wca_user_id` (migration `AddWcaAccountLink`, which also adds `wca_not_yet_at`).
 - `credentials`: unique `login_email`, unique `normalized_login_email`, unique `account_id`; check `login_email = lower(login_email)`; FK to `accounts` with `RESTRICT`.
 - `external_logins`: unique `(provider, provider_key)` and `(account_id, provider)`. `guardianships`: unique `(guardian, ward)` while `status <> 'ended'`. `known_devices`: unique `(account_id, device_id)`. `email_tokens`: unique `token_hash`.
 - `sessions`, `external_logins`, `email_tokens`, `known_devices`, `recovery_codes` cascade on account delete; `guardianships` and `credentials` do not (restrict).
 - `recovery_codes` (M5, 2FA): `account_id`, `code_hash` (SHA-256 of the normalised recovery code; unique per account), `created_at`, `used_at`. `credentials` also gained `totp_last_step` (bigint, last accepted TOTP step). See [identity.md](identity.md#two-step-verification-m5-totp).
-- Encrypted columns (`accounts.birth_date`, `credentials.totp_secret`) hold Data Protection cipher text; purposes `Ams.Identity.accounts.birth_date` and `Ams.Identity.credentials.totp_secret`. `guardianships`, `external_logins` are created empty (phase 1).
+- Encrypted columns (`accounts.birth_date`, `credentials.totp_secret`) hold Data Protection cipher text; purposes `Ams.Identity.accounts.birth_date` and `Ams.Identity.credentials.totp_secret`. `guardianships` is created empty (phase 1). `external_logins` holds `(wca, <WCA user id>)` rows of accounts that sign in with the WCA ([wca-account](wca-account.md)); `credentials.password_hash` is null for them.
 - `account_roles`: unique `(account_id, role)`, checks on `role` (`board`, `content_editor`) and `source` (`manual`, `admin_login`), cascade on account delete (migration `AddAccountRoles`). Web roles only drive the "Admin" button of the public site; admin authorisation is the separate admin session ([admin-auth.md](admin-auth.md#web-roles-vs-admin-session)).
 - There are no ASP.NET Identity role, claim, user-login or user-token tables: staff authorisation comes from the admin session (Google groups with M2.9).
 

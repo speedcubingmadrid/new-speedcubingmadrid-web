@@ -1,0 +1,11 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+Has vinculado tu cuenta de la web de la AMS con tu cuenta de la WCA{{ if has_wca_id }} (WCA ID {{ wca_id }}){{ end }}.
+
+Desde ahora entras con el botón «Entrar con la WCA». Tu contraseña de la web y la verificación en dos pasos se han eliminado, y se han cerrado las demás sesiones. Tu cuota, tus pagos y tu historial no cambian.
+{{ if !has_wca_id }}
+Todavía no tienes WCA ID: la WCA lo asigna cuando se publican los resultados de tu primera competición. Lo comprobaremos cada noche y te avisaremos.
+{{ end }}
+Si no has sido tú, cierra todas las sesiones con este enlace (caduca en 24 horas) y escríbenos:
+
+{{ close_sessions_link }}

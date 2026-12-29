@@ -1582,6 +1582,13 @@
               "null",
               "string"
             ]
+          },
+          "wcaUserId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
           }
         },
         "required": [
@@ -2421,6 +2428,32 @@
         "required": [
           "roles"
         ],
+        "type": "object"
+      },
+      "WcaConfigResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "WcaLinkBody": {
+        "properties": {
+          "password": {
+            "default": "",
+            "type": "string"
+          },
+          "returnUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       }
     }
@@ -5335,6 +5368,37 @@
         ]
       }
     },
+    "/api/auth/wca": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WcaConfigResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Ams.Api"
+        ]
+      }
+    },
+    "/api/auth/wca/signup": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
     "/api/competitions/upcoming": {
       "get": {
         "operationId": "GetUpcomingCompetitions",
@@ -5954,6 +6018,52 @@
         ]
       }
     },
+    "/api/me/wca": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
+    "/api/me/wca/link": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WcaLinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
+    "/api/me/wca/not-yet": {
+      "put": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "WcaEndpoints"
+        ]
+      }
+    },
     "/api/members/documents": {
       "get": {
         "responses": {
@@ -6208,6 +6318,9 @@
     },
     {
       "name": "AuthEndpoints"
+    },
+    {
+      "name": "WcaEndpoints"
     },
     {
       "name": "RegistrationEndpoints"

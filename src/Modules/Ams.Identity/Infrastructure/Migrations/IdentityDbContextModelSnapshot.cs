@@ -98,6 +98,10 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("wca_id");
 
+                    b.Property<DateTimeOffset?>("WcaNotYetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("wca_not_yet_at");
+
                     b.Property<int?>("WcaUserId")
                         .HasColumnType("integer")
                         .HasColumnName("wca_user_id");
@@ -113,6 +117,11 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_accounts_wca_id")
                         .HasFilter("wca_id IS NOT NULL");
+
+                    b.HasIndex("WcaUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_wca_user_id")
+                        .HasFilter("wca_user_id IS NOT NULL");
 
                     b.ToTable("accounts", "identity", t =>
                         {

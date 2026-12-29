@@ -26,3 +26,34 @@ vulnerabilities:
     # release is picked up; then delete this entry.
     statement: "Upstream caddy:2 binary; zstd is only used to compress responses in our config; waiting for a Caddy release with klauspost/compress >= 1.20.2"
     expired_at: 2027-01-31
+  # Go security release of 2026-12 (Trivy DB 2026-12-26), all inside the upstream Caddy binary (v2.11.9, built with
+  # go1.27.3 and golang.org/x/net v0.60.0; still the latest caddy:2 on 2026-12-26). Fixed in Go 1.27.5 / x/net 0.64.0,
+  # which are younger than our two-week rule (user decision 2026-12-26: accept with a short expiry). Exposure in our
+  # config: DNS lookups only resolve the Docker service names api/web (and ACME hosts), Caddy uses no outbound HTTPS
+  # proxy, and nothing in the Caddyfile parses multipart bodies or Content-Disposition. When the entries expire, either a
+  # Caddy release built with Go >= 1.27.5 is out (delete them) or we build Caddy ourselves with xcaddy and Go >= 1.27.5.
+  - id: CVE-2026-97044
+    paths:
+      - "usr/bin/caddy"
+    statement: "Upstream caddy:2 binary (x/net v0.60.0, go1.27.3); DNS label DoS needs attacker-controlled DNS answers, we only resolve Docker service names and ACME hosts"
+    expired_at: 2027-01-15
+  - id: CVE-2026-97048
+    paths:
+      - "usr/bin/caddy"
+    statement: "Upstream caddy:2 binary (go1.27.3); crafted Content-Type/Content-Disposition parsing, our Caddyfile parses neither; waiting for a Caddy build with Go >= 1.27.5"
+    expired_at: 2027-01-15
+  - id: CVE-2026-97049
+    paths:
+      - "usr/bin/caddy"
+    statement: "Upstream caddy:2 binary (go1.27.3); Content-Disposition parsing, not used by our Caddyfile; waiting for a Caddy build with Go >= 1.27.5"
+    expired_at: 2027-01-15
+  - id: CVE-2026-97050
+    paths:
+      - "usr/bin/caddy"
+    statement: "Upstream caddy:2 binary (go1.27.3); only affects callers that enable ReportErrorsWithLegacySemantics; waiting for a Caddy build with Go >= 1.27.5"
+    expired_at: 2027-01-15
+  - id: CVE-2026-97053
+    paths:
+      - "usr/bin/caddy"
+    statement: "Upstream caddy:2 binary (go1.27.3); needs an outbound HTTPS proxy, Caddy uses none here; waiting for a Caddy build with Go >= 1.27.5"
+    expired_at: 2027-01-15

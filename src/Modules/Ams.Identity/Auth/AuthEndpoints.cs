@@ -63,6 +63,8 @@ internal static class AuthEndpoints
         me.MapGet("/sessions", ListSessions);
         me.MapDelete("/sessions", RevokeOtherSessions);
         me.MapDelete("/sessions/{id:guid}", RevokeSession);
+        WcaEndpoints.Map(endpoints);
+        WcaSimulatorEndpoints.Map(endpoints);
         return endpoints;
     }
 
@@ -338,6 +340,13 @@ internal static class AuthEndpoints
     private static IResult AccountInactive() =>
         Problem(403, "account_inactive", "Tu cuenta está desactivada por inactividad. Revisa tu correo: te enviamos un enlace para reactivarla.");
 
+    /// <summary>Accounts linked to the WCA have no password; e-mail and password changes are not offered to them (phase 1).</summary>
+    private static IResult WcaAccountProblem() =>
+        Problem(409, "wca_account", "Tu cuenta entra con la WCA: no tiene contraseña en esta web.");
+
+    private static Task<bool> IsWcaAccountAsync(IdentityDbContext db, Guid accountId, CancellationToken ct) =>
+        db.ExternalLogins.AnyAsync(e => e.AccountId == accountId && e.Provider == WcaAccountService.Provider, ct);
+
     private static Task<bool> IsDeactivatedAsync(IdentityDbContext db, Guid accountId, CancellationToken ct) =>
         db.Accounts.AnyAsync(a => a.Id == accountId && a.DeactivatedAt != null, ct);
 
@@ -433,7 +442,13 @@ internal static class AuthEndpoints
     {
         var email = IdentityRules.NormalizeEmail(body.Email);
         var credential = email.Length is > 0 and <= IdentityRules.EmailMaxLength ? await credentials.FindByEmailAsync(email) : null;
-        if (credential is not null)
+        if (credential is not null && await IsWcaAccountAsync(db, credential.AccountId, ct))
+        {
+            // Accounts linked to the WCA have no password: a reset link would give them one. Same 202 for the caller.
+            var name = await db.Accounts.Where(a => a.Id == credential.AccountId).Select(a => a.FirstName).FirstOrDefaultAsync(ct);
+            mailer.Enqueue(IdentityEmails.WcaLoginHint(credential.UserName!, name, links.Login, credential.AccountId));
+        }
+        else if (credential is not null)
         {
             var token = await tokens.IssueAsync(credential.AccountId, EmailTokenPurpose.ResetPassword, cancellationToken: ct);
             var name = await db.Accounts.Where(a => a.Id == credential.AccountId).Select(a => a.FirstName).FirstOrDefaultAsync(ct);
@@ -466,7 +481,7 @@ internal static class AuthEndpoints
 
         var token = await tokens.ConsumeAsync(body.Token, EmailTokenPurpose.ResetPassword, ct);
         var credential = token is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.AccountId == token.AccountId, ct);
-        if (credential is null)
+        if (credential is null || await IsWcaAccountAsync(db, credential.AccountId, ct))
         {
             return InvalidToken();
         }
@@ -551,6 +566,11 @@ internal static class AuthEndpoints
         if (credential is null)
         {
             return TypedResults.Unauthorized();
+        }
+
+        if (credential.PasswordHash is null && await IsWcaAccountAsync(db, credential.AccountId, ct))
+        {
+            return WcaAccountProblem();
         }
 
         if (!await credentials.CheckPasswordAsync(credential, body.Password))
@@ -642,6 +662,11 @@ internal static class AuthEndpoints
         if (credential is null)
         {
             return TypedResults.Unauthorized();
+        }
+
+        if (credential.PasswordHash is null && await IsWcaAccountAsync(db, credential.AccountId, ct))
+        {
+            return WcaAccountProblem();
         }
 
         if (!await credentials.CheckPasswordAsync(credential, body.CurrentPassword))

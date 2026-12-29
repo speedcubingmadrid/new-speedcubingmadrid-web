@@ -39,7 +39,8 @@ internal sealed record PersonFile(
     bool LockedOut,
     int SessionsActive,
     string Version,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    int? WcaUserId = null);
 
 internal sealed record UpdatePersonBody(string FirstName = "", string LastName = "", string? WcaId = null, string? Version = null);
 
@@ -175,7 +176,8 @@ internal sealed class AdminPeopleService(
             credential?.LockoutEnd is { } end && end > now,
             sessions,
             account.Version.ToString(CultureInfo.InvariantCulture),
-            await AccountRoleStore.RolesAsync(db, id, ct));
+            await AccountRoleStore.RolesAsync(db, id, ct),
+            account.WcaUserId);
     }
 
     public async Task<IResult> UpdateAsync(Guid id, UpdatePersonBody body, CancellationToken ct)

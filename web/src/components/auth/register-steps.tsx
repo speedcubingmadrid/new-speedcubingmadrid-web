@@ -46,7 +46,12 @@ interface StepProps {
   errors: FieldErrors<RegisterValues>;
 }
 
-export function AccountFields({ register, errors }: StepProps) {
+interface AccountFieldsProps extends StepProps {
+  /** Sign-up after "Entrar con la WCA": no password (the account signs in with the WCA). */
+  withoutPassword?: boolean;
+}
+
+export function AccountFields({ register, errors, withoutPassword = false }: AccountFieldsProps) {
   return (
     <>
       <Field
@@ -71,15 +76,17 @@ export function AccountFields({ register, errors }: StepProps) {
         registration={register('email')}
         error={errors.email?.message}
       />
-      <Field
-        id="reg-password"
-        label="Contraseña"
-        type="password"
-        autoComplete="new-password"
-        hint="Entre 12 y 128 caracteres. Sin reglas de mayúsculas o símbolos: mejor una frase larga."
-        registration={register('password')}
-        error={errors.password?.message}
-      />
+      {!withoutPassword && (
+        <Field
+          id="reg-password"
+          label="Contraseña"
+          type="password"
+          autoComplete="new-password"
+          hint="Entre 12 y 128 caracteres. Sin reglas de mayúsculas o símbolos: mejor una frase larga."
+          registration={register('password')}
+          error={errors.password?.message}
+        />
+      )}
     </>
   );
 }

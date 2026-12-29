@@ -35,6 +35,10 @@ Bound to `StripeOptions` (`Ams.Stripe`), validated at startup. Details: [stripe]
 | `Stripe:WebhookToleranceSeconds` / `Stripe__WebhookToleranceSeconds` | `300` | Maximum age of a webhook signature timestamp (1 to 3600). |
 | `Stripe:MaxNetworkRetries` / `Stripe__MaxNetworkRetries` | `2` | SDK retries on network errors and 409/429/5xx. |
 
+## WCA sign-in
+
+`Wca:OAuth:ClientId`, `ClientSecret` (secret), `AuthorizeUrl`, `TokenUrl`, `MeUrl`, `Simulator` (env `Wca__OAuth__*`): see [wca-integration](wca-integration.md#oauth-sign-in-with-the-wca). Without a client id (and without the simulator) the WCA sign-in is off. `Wca__OAuth__Simulator=true` aborts startup when `App:Mode=Production`.
+
 ## HTTP host
 
 | Key / env var | Default | Meaning |

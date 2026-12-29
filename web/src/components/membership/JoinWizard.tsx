@@ -34,6 +34,8 @@ import {
   type RegisterValues,
 } from '../../lib/client/registration';
 import type { Consent, ConsentType, Me, Profile } from '../../lib/client/types';
+import WcaButton, { useWcaEnabled } from '../auth/WcaButton';
+import { WcaJoinHint } from '../account/WcaPanel';
 
 interface CheckoutResponse {
   checkoutUrl: string;
@@ -141,6 +143,7 @@ export default function JoinWizard() {
   }, [step]);
 
   const session = loaded?.session ?? null;
+  const wcaEnabled = useWcaEnabled();
   const profile = session?.profile ?? null;
   const birthDate = watch('birthDate');
   const band = ageBand(birthDate, madridToday());
@@ -334,12 +337,15 @@ export default function JoinWizard() {
 
       {plan.steps.includes('cuenta') && (
         <div hidden={step !== 'cuenta'}>
+          <WcaButton enabled={wcaEnabled} returnUrl="/hazte-socio" label="Continuar con la WCA" />
           <AccountFields register={register} errors={errors} />
           <p>
             ¿Ya tienes cuenta? <a href="/acceder?returnUrl=%2Fhazte-socio">Inicia sesión</a>
           </p>
         </div>
       )}
+
+      {session !== null && step === plan.steps[0] && <WcaJoinHint />}
 
       {plan.steps.includes('datos') && (
         <div hidden={step !== 'datos'}>

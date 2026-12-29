@@ -25,5 +25,6 @@ There is a single server until cutover: the future production instance runs in *
 3. Replace Stripe keys and webhook secret with live ones; update the Stripe webhook endpoint.
 4. Set `App__Mode=production`, `MODE=production`, `PUBLIC_MODE=production`, `Google__SyncGroups=true`, clear `Mail__AllowList`.
 5. DNS: point `@` and `www` to the server IP (manual, in Google DNS); set `SITE_ADDRESS` accordingly and check the certificate.
-6. Verify robots/noindex are gone, banner hidden, health checks green.
-7. Create the separate staging instance if still wanted.
+6. WCA sign-in: nothing to change if the production redirect URIs were registered once ([wca-account](wca-account.md#setup-once)); after the switch `curl -s https://speedcubingmadrid.org/api/auth/wca` must answer `{"enabled":true}` and "Entrar con la WCA" must come back signed in.
+7. Verify robots/noindex are gone, banner hidden, health checks green.
+8. Create the separate staging instance if still wanted.

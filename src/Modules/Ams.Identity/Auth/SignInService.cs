@@ -28,6 +28,11 @@ internal sealed class AuthLinks(IOptions<AppOptions> app)
     /// <summary>Web page that asks for confirmation (GET changes nothing) and then POSTs the token to <c>/api/auth/close-sessions</c>.</summary>
     public string Reactivate(string token) => Base + "/reactivar-cuenta?token=" + Uri.EscapeDataString(token);
 
+    /// <summary>The people search of the admin panel (board mails about WCA conflicts).</summary>
+    public string AdminPeople => Base + "/admin/personas";
+
+    public string Account => Base + "/cuenta";
+
     public string CloseSessions(string token) => Base + "/cerrar-sesiones?token=" + Uri.EscapeDataString(token);
 }
 

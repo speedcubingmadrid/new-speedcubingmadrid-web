@@ -16,4 +16,7 @@ public interface IWcaClient
 
     /// <summary>One competition by WCA id, or null when it does not exist (404).</summary>
     Task<WcaCompetition?> GetCompetitionAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>The WCA ID of a WCA user by numeric id (public <c>/users/{id}</c>): null when the person has not competed yet or the user does not exist.</summary>
+    Task<string?> GetUserWcaIdAsync(int userId, CancellationToken cancellationToken);
 }

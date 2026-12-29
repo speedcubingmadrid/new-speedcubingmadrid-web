@@ -26,6 +26,11 @@ internal sealed partial class CompetitionSyncService(
 
     public async Task SyncAsync(CancellationToken cancellationToken) => _ = await RunAsync(cancellationToken);
 
+    public async Task<DateOnly?> LastMadridCompetitionEndAsync(DateOnly today, CancellationToken cancellationToken) =>
+        await db.Competitions.AsNoTracking()
+            .Where(c => c.IsMadrid && c.CancelledAt == null && c.EndDate < today)
+            .MaxAsync(c => (DateOnly?)c.EndDate, cancellationToken);
+
     public async Task<CompetitionSyncResult> RunAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();

@@ -29,6 +29,11 @@ internal sealed class Account
 
     public Guid? LastActingAccountId { get; set; }
 
+    /// <summary>
+    /// «Todavía no he competido» pressed in "Mi cuenta": the WCA notice stays hidden until a Madrid competition ends after this moment.
+    /// </summary>
+    public DateTimeOffset? WcaNotYetAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }

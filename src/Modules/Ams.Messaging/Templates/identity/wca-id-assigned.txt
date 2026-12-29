@@ -1,0 +1,5 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+¡Ya tienes WCA ID! La WCA te ha asignado el {{ wca_id }} y lo hemos añadido a tu cuenta de la web de la AMS.
+
+Puedes verlo en tu cuenta: {{ account_link }}

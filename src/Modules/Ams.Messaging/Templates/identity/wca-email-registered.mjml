@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>Alguien (quizá tú) ha intentado crear una cuenta en la web de la AMS entrando con la WCA y este correo, pero ya existe una cuenta con él.</mj-text>
+    <mj-text>Si has sido tú, entra con tu correo y contraseña y vincula la WCA desde «Mi cuenta» → «Acceso».</mj-text>
+    <mj-button href="{{ login_link }}">Acceder</mj-button>
+    <mj-text>Si no has sido tú, no tienes que hacer nada.</mj-text>
+  </mj-column>
+</mj-section>

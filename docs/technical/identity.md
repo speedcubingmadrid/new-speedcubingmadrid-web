@@ -1,5 +1,7 @@
 # Identity
 
+> Sign-in, sign-up and link with the WCA: [wca-account](wca-account.md).
+
 > Covers validation rules and username generation (M2.2), the data model and credential mapping (M2.1), passwords (M2.3), cookie sessions (M2.4), the auth endpoints (M2.5) and ALTCHA (M2.6). Profile data and consents (M2.7) come later. The M5 additions (optional TOTP 2FA, the "close all sessions" link, recent-auth on role changes) are in [Two-step verification](#two-step-verification-m5-totp) and [Close all sessions](#close-all-sessions-link-m5). Related: [data model](data-model.md#identity-schema), [configuration](configuration.md), [accounts (functional)](../functional/accounts.md).
 
 ## Validation rules and username generation
