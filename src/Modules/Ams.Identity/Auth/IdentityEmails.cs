@@ -52,6 +52,10 @@ internal static class IdentityEmails
         "wca-linked", to, "Has vinculado tu cuenta de la WCA", accountId,
         new() { ["name"] = name, ["wca_id"] = wcaId, ["has_wca_id"] = wcaId is not null, ["close_sessions_link"] = closeSessionsLink });
 
+    public static TemplatedEmail WcaUnlinked(string to, string? name, string resetLink, string closeSessionsLink, Guid? accountId = null) => Build(
+        "wca-unlinked", to, "Has desvinculado tu cuenta de la WCA", accountId,
+        new() { ["name"] = name, ["reset_link"] = resetLink, ["close_sessions_link"] = closeSessionsLink });
+
     public static TemplatedEmail WcaLoginHint(string to, string? name, string loginLink, Guid? accountId = null) => Build(
         "wca-login-hint", to, "Tu cuenta de AMS entra con la WCA", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
 

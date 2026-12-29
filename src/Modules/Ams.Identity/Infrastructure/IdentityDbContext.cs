@@ -52,6 +52,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
                 .HasConversion(new EncryptedDateConverter(dataProtection.CreateProtector("Ams.Identity.accounts.birth_date")));
             e.Property(a => a.ContactEmail).HasMaxLength(254);
             e.Property(a => a.WcaId).HasMaxLength(10);
+            e.Property(a => a.WcaName).HasMaxLength(200);
             e.Property(a => a.Country).HasMaxLength(2);
             e.Property(a => a.AvatarUrl).HasMaxLength(500);
             e.Property(a => a.Version).HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();

@@ -3,9 +3,11 @@ import { HEADER_CACHE_KEY, writeCachedState } from './header-state';
 import {
   forgetHeaderBeforeWca,
   isWcaAuthorizeUrl,
+  isWcaLinkConfirm,
   isWcaSignup,
   looksLikeWcaId,
   wcaErrorFromSearch,
+  wcaProfileUrl,
   wcaStartUrl,
 } from './wca';
 
@@ -71,5 +73,15 @@ describe('forgetHeaderBeforeWca', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('link confirmation and profile', () => {
+  it('detects the confirmation step and builds the WCA profile link', () => {
+    expect(isWcaLinkConfirm('?tab=acceso&wca=confirm')).toBe(true);
+    expect(isWcaLinkConfirm('?tab=acceso')).toBe(false);
+    expect(wcaProfileUrl('2015GARC01')).toBe(
+      'https://www.worldcubeassociation.org/persons/2015GARC01',
+    );
   });
 });

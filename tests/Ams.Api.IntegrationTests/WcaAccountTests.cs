@@ -307,7 +307,15 @@ public class WcaAccountTests(ApiFixture fixture)
         var wcaId = NewWcaId();
         var person = new WcaPerson(NewUserId(), wcaId, "Ana García", "ES");
         var callback = await AuthorizeAsAsync(client, authorize, person);
-        Assert.Equal("/cuenta?tab=acceso&wca=linked", Location(callback));
+        Assert.Equal("/cuenta?tab=acceso&wca=confirm", Location(callback));
+
+        // Nothing is linked until the person confirms that the WCA account that came back is theirs.
+        Assert.False((await ApiClient.JsonAsync(await client.GetAsync("/api/me/wca"))).GetProperty("linked").GetBoolean());
+        var pending = await ApiClient.JsonAsync(await client.GetAsync("/api/me/wca/link/pending"));
+        Assert.Equal("Ana García", pending.GetProperty("name").GetString());
+        Assert.Equal(wcaId, pending.GetProperty("wcaId").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/me/wca/link/confirm")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/me/wca/link/pending")).StatusCode);
 
         // The current session goes on (re-issued with the new stamp); the other device is signed out.
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me")).StatusCode);
@@ -317,6 +325,9 @@ public class WcaAccountTests(ApiFixture fixture)
         Assert.True(status.GetProperty("linked").GetBoolean());
         Assert.False(status.GetProperty("hasPassword").GetBoolean());
         Assert.Equal(wcaId, status.GetProperty("wcaId").GetString());
+        Assert.Equal("Ana García", status.GetProperty("wcaName").GetString());
+        Assert.Equal(person.UserId, status.GetProperty("wcaUserId").GetInt32());
+        Assert.True(status.GetProperty("canUnlink").GetBoolean());
         Assert.False(status.GetProperty("showNotice").GetBoolean());
 
         var alert = await Host.Mail.WaitForAsync(email, m => m.Subject == "Has vinculado tu cuenta de la WCA");
@@ -336,6 +347,51 @@ public class WcaAccountTests(ApiFixture fixture)
 
         // A second link is refused.
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync("/api/me/wca/link", new { password = AuthHost.Password })).StatusCode);
+
+        // Unlink: a new password is required (and checked), then the account is back to e-mail + password, without WCA ID.
+        await client.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/me/wca/unlink", new { newPassword = "short" })).StatusCode);
+        const string newPassword = "a brand new unlink passphrase";
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/me/wca/unlink", new { newPassword })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me")).StatusCode);
+        status = await ApiClient.JsonAsync(await client.GetAsync("/api/me/wca"));
+        Assert.False(status.GetProperty("linked").GetBoolean());
+        Assert.True(status.GetProperty("hasPassword").GetBoolean());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, status.GetProperty("wcaId").ValueKind);
+        await Host.Mail.WaitForAsync(email, m => m.Subject == "Has desvinculado tu cuenta de la WCA");
+
+        using var passwordClient = Host.NewClient();
+        await passwordClient.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.OK, (await passwordClient.LoginAsync(email, newPassword)).StatusCode);
+        // The WCA account is free again: signing in with it now asks for a sign-up.
+        using var wcaAgain = Host.NewClient();
+        Assert.Equal("/registro?wca=1", Location(await SignInWithWcaAsync(wcaAgain, person)));
+    }
+
+    [Fact]
+    public async Task No_es_mi_cuenta_drops_the_pending_link_and_a_wca_sign_up_cannot_be_unlinked()
+    {
+        var email = await Host.RegisteredEmailAsync();
+        using var client = Host.NewClient();
+        await client.SignInAsync(email);
+        var link = await client.PostAsync("/api/me/wca/link", new { password = AuthHost.Password });
+        var authorize = (await ApiClient.JsonAsync(link)).GetProperty("redirectUrl").GetString()!;
+        Assert.Equal("/cuenta?tab=acceso&wca=confirm", Location(await AuthorizeAsAsync(client, authorize, new WcaPerson(NewUserId(), NewWcaId(), "Otra Persona", "ES"))));
+        await client.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/me/wca/link/pending")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/me/wca/link/confirm")).StatusCode);
+        var status = await ApiClient.JsonAsync(await client.GetAsync("/api/me/wca"));
+        Assert.False(status.GetProperty("linked").GetBoolean());
+        Assert.True(status.GetProperty("hasPassword").GetBoolean());
+
+        var (_, wcaClient) = await WcaAccountAsync(new WcaPerson(NewUserId(), null, "Lucía García", "ES"));
+        using (wcaClient)
+        {
+            Assert.False((await ApiClient.JsonAsync(await wcaClient.GetAsync("/api/me/wca"))).GetProperty("canUnlink").GetBoolean());
+            var unlink = await wcaClient.PostAsync("/api/me/wca/unlink", new { newPassword = "a brand new unlink passphrase" });
+            Assert.Equal(HttpStatusCode.Conflict, unlink.StatusCode);
+            Assert.Equal("wca_unlink_not_allowed", (await ApiClient.JsonAsync(unlink)).GetProperty("code").GetString());
+        }
     }
 
     [Fact]
