@@ -23,6 +23,9 @@ internal sealed class Account
 
     public int? WcaUserId { get; set; }
 
+    /// <summary>Name on the linked WCA account (refreshed at each WCA sign-in), shown in "Mi cuenta" so the person sees which WCA account it is.</summary>
+    public string? WcaName { get; set; }
+
     public string? Country { get; set; }
 
     public string? AvatarUrl { get; set; }
@@ -116,6 +119,9 @@ internal sealed class ExternalLogin
     public string Provider { get; set; } = string.Empty;
 
     public string ProviderKey { get; set; } = string.Empty;
+
+    /// <summary>The account had an e-mail + password sign-in before this link (false for a WCA sign-up): only then can it be unlinked.</summary>
+    public bool HadPassword { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 }

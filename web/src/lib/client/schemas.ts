@@ -64,6 +64,14 @@ export const changePasswordSchema = z
   })
   .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'password_mismatch' });
 
+/** Unlinking the WCA: the account gets back an e-mail + password sign-in with this new password. */
+export const unlinkWcaSchema = z
+  .object({
+    newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'password_mismatch' });
+
 export const profileSchema = z.object({
   birthDate: z
     .string()
