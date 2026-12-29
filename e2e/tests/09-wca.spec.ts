@@ -89,7 +89,10 @@ test.describe('WCA account', () => {
     await confirm.getByRole('button', { name: 'Sí, es mi cuenta: vincular' }).click();
     await expect(page.getByText('Has vinculado tu cuenta de la WCA.')).toBeVisible();
     await expect(page.getByText(`Tu cuenta está vinculada a la cuenta de la WCA de ${person.name}`)).toBeVisible();
-    await expect(page.getByRole('link', { name: person.wcaId })).toHaveAttribute('href', /worldcubeassociation\.org\/persons\//);
+    await expect(page.getByRole('link', { name: person.wcaId })).toHaveAttribute(
+      'href',
+      `https://www.worldcubeassociation.org/persons/${person.wcaId}`,
+    );
     await waitForMail(account.email, 'Has vinculado tu cuenta de la WCA');
 
     // The password no longer works; the message points to the WCA button.
