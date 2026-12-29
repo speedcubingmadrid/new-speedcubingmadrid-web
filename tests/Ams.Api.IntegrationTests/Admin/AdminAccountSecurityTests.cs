@@ -279,7 +279,7 @@ public class AdminAccountSecurityTests(ApiFixture fixture)
         using var editor = await AdminAsync(AdminAuth.RoleContentEditor);
         using var anonymous = Host.NewClient();
 
-        foreach (var tail in new[] { "2fa-reset", "unlock", "sessions/close" })
+        foreach (var tail in new[] { "2fa-reset", "unlock", "sessions/close", "wca-unlink" })
         {
             var body = new { reason = "Comprobado", confirm = m.Username };
             var forbidden = await editor.PostAsync(Url(m, tail), body);
@@ -307,7 +307,7 @@ public class AdminAccountSecurityTests(ApiFixture fixture)
         var m = await NewMemberAsync(admin);
 
         clock.Advance(TimeSpan.FromMinutes(16));
-        foreach (var tail in new[] { "2fa-reset", "unlock", "sessions/close" })
+        foreach (var tail in new[] { "2fa-reset", "unlock", "sessions/close", "wca-unlink" })
         {
             var response = await admin.PostAsync(Url(m, tail), new { reason = "Comprobado", confirm = m.Username });
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

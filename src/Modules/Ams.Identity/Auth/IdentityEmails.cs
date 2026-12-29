@@ -56,6 +56,11 @@ internal static class IdentityEmails
         "wca-unlinked", to, "Has desvinculado tu cuenta de la WCA", accountId,
         new() { ["name"] = name, ["reset_link"] = resetLink, ["close_sessions_link"] = closeSessionsLink });
 
+    /// <summary>The board unlinked the WCA (panel): the account has no password, so the person chooses one at <paramref name="resetLink"/>.</summary>
+    public static TemplatedEmail WcaUnlinkedByBoard(string to, string? name, string resetLink, Guid? accountId = null) => Build(
+        "wca-unlinked-board", to, "Se ha desvinculado tu cuenta de la WCA", accountId,
+        new() { ["name"] = name, ["reset_link"] = resetLink });
+
     public static TemplatedEmail WcaLoginHint(string to, string? name, string loginLink, Guid? accountId = null) => Build(
         "wca-login-hint", to, "Tu cuenta de AMS entra con la WCA", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
 

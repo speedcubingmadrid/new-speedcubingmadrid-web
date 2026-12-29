@@ -1,6 +1,8 @@
 using Ams.Identity.Auth;
+using Ams.Identity.Contracts;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Auditing;
+using Ams.SharedKernel.Outbox;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +15,8 @@ internal sealed record AccountSecurityState(
     int RecoveryCodesRemaining,
     bool LockedOut,
     DateTimeOffset? LockedUntil,
-    int SessionsActive);
+    int SessionsActive,
+    bool WcaLinked = false);
 
 internal sealed record SecurityActionBody(string? Reason = null);
 
@@ -44,7 +47,8 @@ internal sealed class ResetTwoFactorValidator : AbstractValidator<ResetTwoFactor
 }
 
 /// <summary>
-/// Board-side account security actions (panel, person file): reset two-step verification, unlock, close all sessions. The endpoints
+/// Board-side account security actions (panel, person file): reset two-step verification, unlock, close all sessions, unlink the
+/// WCA. The endpoints
 /// are board-only, CSRF-protected and need a recent sign-in; every action needs a reason and writes an audit row (action names in
 /// <see cref="Actions"/>, data = reason and counts, never secrets).
 /// </summary>
@@ -64,6 +68,7 @@ internal sealed class AccountSecurityService(
         public const string TwoFactorReset = "identity.security.two_factor_reset";
         public const string Unlocked = "identity.security.account_unlocked";
         public const string SessionsClosed = "identity.security.sessions_closed";
+        public const string WcaUnlinked = "identity.security.wca_unlinked";
     }
 
     public async Task<AccountSecurityState?> GetAsync(Guid accountId, CancellationToken ct)
@@ -85,7 +90,8 @@ internal sealed class AccountSecurityService(
             enabled ? await twoFactor.RemainingRecoveryCodesAsync(accountId, ct) : 0,
             locked,
             locked ? credential!.LockoutEnd : null,
-            sessionsActive);
+            sessionsActive,
+            await db.ExternalLogins.AnyAsync(e => e.AccountId == accountId && e.Provider == WcaAccountService.Provider, ct));
     }
 
     public async Task<IResult> ResetTwoFactorAsync(Guid accountId, ResetTwoFactorBody body, CancellationToken ct)
@@ -160,6 +166,41 @@ internal sealed class AccountSecurityService(
         var revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
         await credentials.RotateSecurityStampAsync(target.Value.Credential);
         await audit.RecordAsync(Actions.SessionsClosed, "account", accountId.ToString(), new { reason = body.Reason!.Trim(), sessionsRevoked = revoked }, ct);
+        return TypedResults.Ok(await GetAsync(accountId, ct));
+    }
+
+    /// <summary>
+    /// Unlinks the WCA account of any account (also a WCA sign-up, which the person cannot do alone): the external login and the
+    /// WCA user id, ID and name go, every session is closed and the person is mailed a link to choose a password (a linked
+    /// account has none). For a link made to the wrong WCA account, or a person who no longer wants to enter with the WCA.
+    /// </summary>
+    public async Task<IResult> UnlinkWcaAsync(Guid accountId, SecurityActionBody body, CancellationToken ct)
+    {
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct);
+        var credential = account is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.AccountId == accountId, ct);
+        if (account is null || credential is null)
+        {
+            return AdminEndpoints.NotFound();
+        }
+
+        var login = await db.ExternalLogins.FirstOrDefaultAsync(e => e.AccountId == accountId && e.Provider == WcaAccountService.Provider, ct);
+        if (login is null)
+        {
+            return AuthEndpoints.Problem(409, WcaErrors.NotLinked, "Esta cuenta no está vinculada a la WCA.");
+        }
+
+        var hadWcaId = account.WcaId is not null;
+        db.ExternalLogins.Remove(login);
+        account.WcaUserId = null;
+        account.WcaId = null;
+        account.WcaName = null;
+        db.Set<OutboxMessage>().Add(OutboxMessage.From(new WcaUnlinked(time.GetUtcNow(), accountId)));
+        await db.SaveChangesAsync(ct);
+
+        var revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
+        await credentials.RotateSecurityStampAsync(credential);
+        mailer.Enqueue(IdentityEmails.WcaUnlinkedByBoard(credential.UserName!, account.FirstName, links.Reset, accountId));
+        await audit.RecordAsync(Actions.WcaUnlinked, "account", accountId.ToString(), new { reason = body.Reason!.Trim(), hadWcaId, sessionsRevoked = revoked }, ct);
         return TypedResults.Ok(await GetAsync(accountId, ct));
     }
 

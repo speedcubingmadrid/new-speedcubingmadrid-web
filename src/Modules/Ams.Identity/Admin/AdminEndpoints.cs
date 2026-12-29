@@ -74,6 +74,10 @@ internal static class AdminEndpoints
             .AddEndpointFilter<ValidationFilter<SecurityActionBody>>()
             .RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces<AccountSecurityState>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        people.MapPost("/{id:guid}/security/wca-unlink", UnlinkWca)
+            .AddEndpointFilter<ValidationFilter<SecurityActionBody>>()
+            .RequireAuthorization(AdminAuth.PolicyRecentAuth)
+            .Produces<AccountSecurityState>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         return endpoints;
     }
 
@@ -153,6 +157,9 @@ internal static class AdminEndpoints
 
     private static async Task<IResult> CloseSessions(Guid id, SecurityActionBody body, AccountSecurityService security, CancellationToken ct) =>
         await security.CloseSessionsAsync(id, body, ct);
+
+    private static async Task<IResult> UnlinkWca(Guid id, SecurityActionBody body, AccountSecurityService security, CancellationToken ct) =>
+        await security.UnlinkWcaAsync(id, body, ct);
 
     /// <summary>
     /// Antiforgery tokens are bound to the signed-in principal. Issues one for <paramref name="principal"/> (the admin one) even
