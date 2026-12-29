@@ -99,13 +99,16 @@ public sealed record PersonSummary(
 
 /// <summary>
 /// Addressing facts of an account. <see cref="HasOwnAccess"/>: the person can sign in themselves (has credentials), which is
-/// what "own access" means for the recipient rule of the membership e-mails. Personal data: never log it.
+/// what "own access" means for the recipient rule of the membership e-mails. <see cref="GuardianEmails"/>: login e-mails of
+/// the active guardians (guardianships, phase 1b) that have their own sign-in; empty when nobody tutors the account.
+/// Personal data: never log it.
 /// </summary>
 public sealed record AccountMailInfo(
     [property: Ams.SharedKernel.Security.Sensitive] string FirstName,
     [property: Ams.SharedKernel.Security.Sensitive] string? Email,
     bool HasOwnAccess,
-    bool EmailConfirmed);
+    bool EmailConfirmed,
+    [property: Ams.SharedKernel.Security.Sensitive] IReadOnlyList<string>? GuardianEmails = null);
 
 /// <summary>Name and e-mail of an account. Personal data: never log it.</summary>
 public sealed record AccountContact(

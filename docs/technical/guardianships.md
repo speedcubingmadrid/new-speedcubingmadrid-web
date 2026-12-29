@@ -4,7 +4,7 @@ Parents and legal guardians manage the accounts of their minor children. Functio
 
 ## Model
 
-- `identity.guardianships` (existing table): one row per `(guardian_account_id, ward_account_id)`; `status` is `active` or `ended` (`invited` is not used: invitations live in `email_tokens`), `since`, `until`, `ended_reason` (`left`, `removed`, `board`), `added_by` (`null` = a guardian, otherwise the board member). Unique while not ended. No cross-schema FKs.
+- `identity.guardianships` (existing table): one row per `(guardian_account_id, ward_account_id)`; `status` is `active` or `ended` (`invited` is not used: invitations live in `email_tokens`), `since`, `until`, `ended_reason` (`left`, `removed`, `board`, `adult`), `added_by` (`null` = a guardian, otherwise the board member). Unique while not ended. No cross-schema FKs.
 - A **child account without its own access** is an `accounts` row with **no `credentials` row**: it cannot sign in. `AccountMailInfo.HasOwnAccess` and `MeResponse.HasOwnAccess` expose it.
 - **Invitations** reuse `identity.email_tokens` (hash stored, raw token only in the mail link), 7 days, single use:
   - `guardian_invite`: `account_id` = ward, `new_email` = invited address. Accepting needs a signed-in adult; the token is the proof, so the account e-mail need not match.
@@ -42,7 +42,8 @@ sequenceDiagram
 | At most 10 active wards per guardian (`MaxWards`) | `too_many_wards` |
 | No self-guardianship and no cycles (a ward cannot tutor its guardian) | `guardianship_cycle` |
 | Already an active guardian | `already_guardian` |
-| Removing or leaving may not orphan a minor (or unknown age) without own access with a single guardian (`WouldOrphanAsync`) | `last_guardian` |
+| Removing or leaving may not orphan an account without own access (any age: an adult ward without own access still depends on its guardians) with a single guardian (`WouldOrphanAsync`) | `last_guardian` |
+| Ending one's own guardianships needs 18 or more (`EndAsAdultAsync`) | `not_adult` |
 | Own access only once; the address must not be another account's login e-mail | `has_own_access`, `email_taken` |
 | Expired, used or unknown link | `invalid_token` |
 | Caller is not an active guardian of that ward | `not_guardian` (403) |
@@ -60,26 +61,61 @@ The board (`BoardEndAsync`) may end any guardianship, even the last one; the pan
 | `DELETE /api/me/wards/{id}/guardians/{guardianId}` | Remove another guardian or leave (self) |
 | `DELETE /api/me/wards/{id}/invitations/{invitationId}` | Cancel a pending invitation |
 | `POST /api/me/wards/{id}/access` | `{email}` sends the own-access link to the child |
+| `POST /api/me/guardians/end` | Own account only, 18+: ends every guardianship over the caller's account (reason `adult`), mails the guardians, clears their acting state |
+| `GET /api/me/ward-wca`, `POST .../link` `{password}`, `GET/DELETE .../link/pending`, `POST .../link/confirm` | Only while acting (else 409 `not_acting`): a guardian links the WCA of a child without own access ([below](#wca-for-a-child)) |
 | `POST /api/me/acting-as` | `{accountId}` (a ward) or `{accountId: null}` (back); answers `MeResponse` |
 | `POST /api/me/guardian-invitations/accept` | `{token}` with the signed-in own account |
 | `GET /api/auth/guardian-invitations?token=` | Anonymous: the ward's name for the accept page |
 | `GET /api/auth/ward-access?token=` / `POST /api/auth/ward-access` | Anonymous: the address, then `{token, password}` (HIBP-checked) creates the credential and signs the child in |
 | `GET/POST /api/admin/people/{id}/guardianships`, `POST .../{guardianshipId}/end` | Board ([admin-panel](admin-panel.md)): list, add by user name, end; reason + recent sign-in |
 
-Invitations, own access and accept use the per-account auth rate limit (creating children is capped by `MaxWards`); the anonymous `/api/auth` routes the per-IP one. Audit actions: `identity.ward_created`, `guardian_invited`, `guardian_invitation_cancelled`, `guardian_added`, `guardian_ended`, `ward_access_invited`, `ward_access_created`, `acting_switched` (entity = the ward). Mails: templates `identity/guardian-invitation`, `guardian-added`, `guardian-removed`, `ward-access-invitation` ([emails](../functional/emails.md#children-and-guardians)).
+Invitations, own access and accept use the per-account auth rate limit (creating children is capped by `MaxWards`); the anonymous `/api/auth` routes the per-IP one. Audit actions: `identity.ward_created`, `guardian_invited`, `guardian_invitation_cancelled`, `guardian_added`, `guardian_ended`, `ward_access_invited`, `ward_access_created`, `acting_switched` (entity = the ward); `identity.wca_linked` with `byGuardian` for a guardian's WCA link. Mails: templates `identity/guardian-invitation`, `guardian-added`, `guardian-removed` (also `by_adult`), `ward-access-invitation`, `ward-adult` ([emails](../functional/emails.md#children-and-guardians)).
+
+## Notices to every guardian
+
+`GuardianAudience` (Identity) decides who gets the notices of an account, following the spec ("Los avisos de la cuenta de un menor llegan a todos sus tutores y, si tiene 14 años o más y acceso propio, también a él"):
+
+- **Membership mails** (`MembershipMailer.ResolveAsync`): for a minor, every active guardian with its own sign-in (`AccountMailInfo.GuardianEmails`, login e-mails) **plus** the guardian e-mail declared in the member data, de-duplicated; the minor also gets a copy from 14 on with own access (unchanged `NotificationRecipientsRule`). Adults: their own address.
+- **Identity notices about the account** (`GuardianAudience.ForAccountAsync`): "Ya tienes WCA ID" of a minor goes to its guardians as "*X* ya tiene WCA ID" (`ward_name` in the template), plus the minor from 14 on with own access.
+
+## At 18
+
+```mermaid
+flowchart LR
+  J[Daily job ward-adult-notice 09:00] -->|turned 18 in the last 7 days, active guardianship| M[Mail identity/ward-adult]
+  M --> P[The person, if it has own access]
+  M --> G[Every guardian]
+  P -->|Mi cuenta > Hijos y tutores > Terminar las tutelas| E[POST /api/me/guardians/end]
+  E --> X[Guardianships ended, reason adult; guardians mailed]
+```
+
+- Hangfire job `ward-adult-notice` (`IIdentityJobs.NotifyAdultWardsAsync`, every day at 09:00 Madrid). Birth dates are encrypted, so the wards with an active guardianship are loaded and filtered in memory (`TurnedAdultWithin`: the 18th birthday fell in the last `AdultNoticeWindowDays` = 7 days, which covers missed runs). Each mail has the deduplication key `ward-adult:{ward}:{recipient}`, so the days of the window never repeat it.
+- Text: to the person, "Terminar las tutelas" in Mi cuenta; to a guardian, either "it will end when *X* confirms" (own access) or "give *X* own access" (none).
+- Nothing ends by itself: the adult confirms (`POST /api/me/guardians/end`, `WardsResponse.CanEndGuardianships`), or the board ends them in the panel. The guardians keep acting until then.
+
+## WCA for a child
+
+A guardian acting on a child **without own access** links the child's WCA account (`WcaWardEndpoints`, `WcaAccountService.LinkWardAsync`):
+
+1. `POST /api/me/ward-wca/link {password}` checks the **guardian's** password and starts the OAuth flow in mode `LinkWard` (`__Host-ams-wca` cookie with the ward id and the guardian's security stamp).
+2. The callback requires the session to be still acting on that child, keeps the WCA account as pending (same `__Host-ams-wca-link` cookie, keyed by the ward id) and redirects to `/cuenta?tab=hijos&wca=confirm`.
+3. `POST /api/me/ward-wca/link/confirm` links it: `WcaUserId`, `WcaId`, `WcaName` and an `external_logins` row with `had_password = false` on the child; same conflict checks and board mail as the own link. No credential, password or session is touched; the guardianships do not change.
+
+The child gets no sign-in from it: a WCA sign-in for that WCA account answers `wca_no_own_access` until a guardian gives the child own access. Own access then also enables the WCA sign-in and sets `had_password = true` (the child may unlink it with its password). A child with own access links the WCA itself (409 `has_own_access`). The board's WCA unlink works on a child without credentials too (nothing to close or mail).
+
+## Hazte socio "Para un hijo"
+
+No new endpoint: the join and checkout endpoints already act on the subject (`ActingAsId ?? AccountId`). The web offers "¿Para quién es la cuota?" to a signed-in person on its own account; choosing a child (or creating it with `POST /api/me/wards`) switches the session to the child (`switchAccount(id, '/hazte-socio')`) and the wizard reloads for it. `JoinService.JoinSignedInAsync` records the consents as given by the guardian (the actor), and the Stripe customer is in the guardian's name (the guardian data of a minor), as for any minor.
 
 ## Web
 
 - `web/src/lib/client/guardians.ts`: types, Spanish error texts, `switchAccount()` (POST acting-as, clear header cache, go to `/cuenta`).
-- Mi cuenta tab **Hijos y tutores** (`GuardiansPanel.tsx`): own view (children, add child) or child view (guardians, invitations, own access). While acting, `AccountApp` hides Acceso and Mis datos and shows the "Estás gestionando la cuenta de..." banner; the header menu (`SiteNav.tsx`) shows "Cuenta de *X*" and "Volver a mi cuenta".
+- Mi cuenta tab **Hijos y tutores** (`GuardiansPanel.tsx`): own view (who tutors me, "Terminar las tutelas" from 18, children, add child) or child view (guardians, invitations, own access, the child's WCA account `WcaWardSection`).
+- Hazte socio (`JoinWizard.tsx` + `membership/JoinFor.tsx`): "¿Para quién es la cuota?", the child picker (reuses `AddChildForm`) and the "Estás haciendo socio a *X*" notice with "Hacerme socio yo". While acting, `AccountApp` hides Acceso and Mis datos and shows the "Estás gestionando la cuenta de..." banner; the header menu (`SiteNav.tsx`) shows "Cuenta de *X*" and "Volver a mi cuenta".
 - Pages `/tutela` (`AcceptGuardianship.tsx`) and `/acceso-propio` (`OwnAccessForm.tsx`): personal (no micro-cache, `no-store`) and disallowed in `robots.txt`.
 
 ## Tests
 
-- Integration: `tests/Ams.Api.IntegrationTests/GuardianshipTests.cs` (create and act, last child at sign-in, minors only, invitation accept/cancel, last guardian, removal stops acting, own access, board list/add/cycle/end).
-- Web unit: `guardians.test.ts`, `header-state.test.ts`. Panel unit: `guardianships.test.ts`.
-- E2E: `e2e/tests/10-guardians.spec.ts` (add child, act, second guardian accepts, own access).
-
-## Not yet (PR 2)
-
-"Para un hijo" in the join wizard, membership mails to every guardian, what happens at 18, a guardian linking the WCA for a child.
+- Integration: `tests/Ams.Api.IntegrationTests/GuardianshipTests.cs` (create and act, last child at sign-in, minors only, invitation accept/cancel, last guardian, removal stops acting, own access, board list/add/cycle/end, the 18th birthday notice and "Terminar las tutelas", an adult ward without own access keeps its last guardian, notices to every guardian) and `GuardianWcaTests.cs` (a guardian links a child's WCA; the child cannot sign in with it yet; the nightly WCA ID mail reaches the guardian; a child with own access links it itself).
+- Unit: `GuardianAdultWindowTests` (the 7-day window of the 18th birthday). Web unit: `guardians.test.ts`, `header-state.test.ts`, `wca.test.ts`. Panel unit: `guardianships.test.ts`.
+- E2E: `e2e/tests/10-guardians.spec.ts` (add child, act, second guardian accepts, own access, Hazte socio for a child).

@@ -119,4 +119,27 @@ test.describe('Hijos y tutores', () => {
       await childPage.context().close();
     }
   });
+
+  test('a parent joins for a child from Hazte socio', async ({ page }) => {
+    const parent = await newAdult(page, 'tut5');
+    const childName = `Socio${capitalised(alphaToken(6))}`;
+    await loginViaApi(page.context().request, parent.email);
+    await page.goto('/hazte-socio');
+
+    // "Para un hijo": create the child's account in the same form; the wizard continues in the child's account.
+    await expect(page.getByText('¿Para quién es la cuota?')).toBeVisible();
+    await page.getByLabel('Para un hijo o hija').check();
+    await page.getByLabel('Nombre', { exact: true }).fill(childName);
+    await page.getByLabel('Apellidos').fill(`Hijo-${capitalised(alphaToken(8))}`);
+    await page.getByLabel('Fecha de nacimiento').fill(birthDateForAge(12));
+    await page.getByRole('button', { name: 'Crear su cuenta y continuar' }).click();
+
+    await expect(page.getByTestId('join-acting')).toContainText(`Estás haciendo socio a ${childName}`);
+    await expect(page.getByText('¿Para quién es la cuota?')).toHaveCount(0);
+    await expect(page.getByLabel('Nombre completo del tutor o tutora')).toHaveValue(`${parent.firstName} ${parent.lastName}`);
+
+    // Back to the own account: the choice is offered again.
+    await page.getByRole('button', { name: 'Hacerme socio yo' }).click();
+    await expect(page.getByText('¿Para quién es la cuota?')).toBeVisible();
+  });
 });

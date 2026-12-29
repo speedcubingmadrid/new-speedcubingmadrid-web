@@ -1,0 +1,18 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    {{ if ward_name }}
+    <mj-text>{{ ward_name }} ha cumplido 18 años. Sigues siendo su tutor en la web de la AMS hasta que la tutela termine.</mj-text>
+    {{ if has_own_access }}
+    <mj-text>{{ ward_name }} ya entra en la web con su propio acceso. Cuando lo confirme desde su cuenta, las tutelas terminan y la cuenta queda solo para él o ella.</mj-text>
+    {{ else }}
+    <mj-text>{{ ward_name }} todavía no tiene acceso propio. Entra en su cuenta desde «Mi cuenta → Hijos y tutores» y envíale la invitación para que cree su contraseña.</mj-text>
+    {{ end }}
+    <mj-button href="{{ account_link }}">Ir a mi cuenta</mj-button>
+    {{ else }}
+    <mj-text>¡Felicidades! Ya tienes 18 años. Tus tutores todavía pueden entrar en tu cuenta de la web de la AMS.</mj-text>
+    <mj-text>Si quieres que la cuenta sea solo tuya, entra en «Mi cuenta → Hijos y tutores» y pulsa «Terminar las tutelas». Tus tutores recibirán un aviso.</mj-text>
+    <mj-button href="{{ account_link }}">Ir a mi cuenta</mj-button>
+    {{ end }}
+  </mj-column>
+</mj-section>

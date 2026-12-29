@@ -19,6 +19,7 @@ A short wizard. Steps depend on whether the visitor is signed in.
 - The **Cuenta** step also offers **Continuar con la WCA** (sign in, or sign up with the WCA and come back); signed-in people without WCA ID see an optional hint to link the WCA from Mi cuenta > Acceso (not needed to join). See [accounts](accounts.md#wca-account).
 - Anonymous visitors create their account as part of the flow and are signed in right away; they do not need to confirm their e-mail before paying (the confirmation e-mail is sent as usual).
 - **Pagar con tarjeta** sends the data to the API and redirects the browser to the Stripe payment page.
+- **For a child** (guardianships): a signed-in adult on its own account first sees "¿Para quién es la cuota?" (**Para mí** / **Para un hijo o hija**; `/hazte-socio?para=hijo` preselects the second). Choosing a child, or creating its account on the spot, moves the session into the child's account and the same wizard runs for it, under the notice "Estás haciendo socio a *X*. La cuota y la Liga son de su cuenta; pagas tú." (**Hacerme socio yo** goes back). The guardian fills the guardian data (their name is pre-filled), gives the consents and pays; the payer on Stripe is the guardian, as for any minor. See [accounts](accounts.md#children-and-guardians).
 
 ```mermaid
 flowchart TD
@@ -81,7 +82,7 @@ Visible in the header only to people who are members. Both pages are personal (n
 
 ## E-mails
 
-All are in Spanish, sent from the web (see [e-mails](emails.md) for the general rules). A minor's mails go to the **guardian's address**; from 14 on, if the young person has their own access, they get a copy. Adults get them at their own address. Each mail is sent at most once per event, even if Stripe or the daily jobs repeat it.
+All are in Spanish, sent from the web (see [e-mails](emails.md) for the general rules). A minor's mails go to **every guardian** with an account (their sign-in address) and to the guardian address given in the member data; from 14 on, if the young person has their own access, they get a copy. Adults get them at their own address. Each mail is sent at most once per event, even if Stripe or the daily jobs repeat it.
 
 | E-mail | When | Who |
 | --- | --- | --- |

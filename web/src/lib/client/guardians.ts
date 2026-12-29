@@ -22,6 +22,8 @@ export interface WardsResponse {
   wards: WardItem[];
   /** Who tutors the signed-in person's own account. */
   guardians: PersonName[];
+  /** 18 or older with guardians: "Terminar las tutelas" is offered. */
+  canEndGuardianships?: boolean;
 }
 
 export interface InvitationItem {
@@ -49,7 +51,8 @@ export const GUARDIAN_MESSAGES: Record<string, string> = {
   guardianship_cycle: 'Esa cuenta no puede ser tutora de esta.',
   already_guardian: 'Ya eres tutor de esta cuenta.',
   last_guardian:
-    'Es el único tutor de un menor sin acceso propio. Invita antes a otro tutor o dale acceso propio.',
+    'Es el único tutor de una cuenta sin acceso propio. Invita antes a otro tutor o dale acceso propio.',
+  not_adult: 'Solo puedes terminar las tutelas cuando cumplas 18 años.',
   has_own_access: 'Esta cuenta ya tiene acceso propio.',
   email_taken: 'Ese correo ya se usa para entrar en otra cuenta.',
   acting_as_ward: 'Vuelve a tu cuenta para hacer esto.',

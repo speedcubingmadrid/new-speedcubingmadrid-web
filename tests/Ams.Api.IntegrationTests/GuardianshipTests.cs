@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Ams.Api.IntegrationTests.Infrastructure;
+using Ams.Identity.Contracts;
+using Ams.Identity.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Ams.Api.IntegrationTests;
 
@@ -258,5 +262,90 @@ public class GuardianshipTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/{row.GetProperty("guardianshipId").GetGuid()}/end", new { reason = "Ya no es tutor legal" })).StatusCode);
         await Host.Mail.WaitForAsync(otherEmail, m => m.Subject == "Ya no eres tutor de la cuenta de Lucía García" && m.TextBody.Contains("La junta", StringComparison.Ordinal));
         Assert.Empty((await ApiClient.JsonAsync(await other.GetAsync("/api/me/wards"))).GetProperty("wards").EnumerateArray());
+    }
+
+    private async Task SetBirthDateAsync(Guid accountId, DateOnly birthDate)
+    {
+        await using var scope = Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        var account = await db.Accounts.FirstAsync(a => a.Id == accountId);
+        account.BirthDate = birthDate;
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<int> RunAdultNoticeAsync()
+    {
+        await using var scope = Host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IIdentityJobs>().NotifyAdultWardsAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task At_18_the_ward_and_its_guardians_are_told_and_the_ward_ends_the_guardianships()
+    {
+        var (guardianEmail, guardian) = await GuardianAsync();
+        using var _ = guardian;
+        var child = await AddChildAsync(guardian, "Marta");
+        var childEmail = AuthHost.NewEmail();
+        Assert.Equal(HttpStatusCode.NoContent, (await guardian.PostAsync($"/api/me/wards/{child}/access", new { email = childEmail })).StatusCode);
+        var token = CapturingEmailTransport.TokenFrom(await Host.Mail.WaitForAsync(childEmail, m => m.Subject == "Crea tu contraseña de AMS"));
+        using var kid = Host.NewClient();
+        await kid.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.OK, (await kid.PostAsync("/api/auth/ward-access", new { token, password = "una contraseña larga de Marta" })).StatusCode);
+        using var signedIn = Host.NewClient();
+        await signedIn.SignInAsync(childEmail, "una contraseña larga de Marta");
+
+        // A minor cannot end its guardianships.
+        Assert.False((await ApiClient.JsonAsync(await signedIn.GetAsync("/api/me/wards"))).GetProperty("canEndGuardianships").GetBoolean());
+        var early = await signedIn.PostAsync("/api/me/guardians/end");
+        Assert.Equal(HttpStatusCode.Conflict, early.StatusCode);
+        Assert.Equal("not_adult", (await ApiClient.JsonAsync(early)).GetProperty("code").GetString());
+
+        // Turned 18 two days ago: the daily job tells the person and the guardian, once.
+        await SetBirthDateAsync(child, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-18).AddDays(-2));
+        Assert.True(await RunAdultNoticeAsync() >= 1);
+        await RunAdultNoticeAsync();
+        await Host.Mail.WaitForAsync(childEmail, m => m.Subject == "Ya eres mayor de edad: tu cuenta de la AMS" && m.TextBody.Contains("Terminar las tutelas", StringComparison.Ordinal));
+        await Host.Mail.WaitForAsync(guardianEmail, m => m.Subject == "Marta ya es mayor de edad");
+        Assert.Equal(1, Host.Mail.To(guardianEmail).Count(m => m.Subject == "Marta ya es mayor de edad"));
+
+        // The adult confirms: the guardianships end, the guardian is told and can no longer act on the account.
+        Assert.True((await ApiClient.JsonAsync(await signedIn.GetAsync("/api/me/wards"))).GetProperty("canEndGuardianships").GetBoolean());
+        await ActAsync(guardian, child);
+        Assert.Equal(HttpStatusCode.NoContent, (await signedIn.PostAsync("/api/me/guardians/end")).StatusCode);
+        await Host.Mail.WaitForAsync(guardianEmail, m => m.Subject == "Ya no eres tutor de la cuenta de Marta García" && m.TextBody.Contains("mayor de edad", StringComparison.Ordinal));
+        Assert.Equal(JsonValueKind.Null, (await MeAsync(guardian)).GetProperty("actor").ValueKind);
+        Assert.Empty((await ApiClient.JsonAsync(await guardian.GetAsync("/api/me/wards"))).GetProperty("wards").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await signedIn.PostAsync("/api/me/guardians/end")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_adult_ward_without_own_access_keeps_its_last_guardian()
+    {
+        var (_, guardian) = await GuardianAsync();
+        using var _ = guardian;
+        var guardianId = (await MeAsync(guardian)).GetProperty("id").GetGuid();
+        var child = await AddChildAsync(guardian);
+        await SetBirthDateAsync(child, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-19));
+
+        var refused = await guardian.DeleteAsync($"/api/me/wards/{child}/guardians/{guardianId}");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("last_guardian", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task A_minors_notices_go_to_every_guardian_with_an_account()
+    {
+        var (firstEmail, first) = await GuardianAsync();
+        using var _ = first;
+        var child = await AddChildAsync(first);
+        var (secondEmail, second) = await GuardianAsync("Pedro");
+        using var __ = second;
+        Assert.Equal(HttpStatusCode.OK, (await second.PostAsync("/api/me/guardian-invitations/accept", new { token = await InviteAsync(first, child, secondEmail) })).StatusCode);
+
+        await using var scope = Host.Services.CreateAsyncScope();
+        var info = await scope.ServiceProvider.GetRequiredService<IIdentityApi>().GetMailInfoAsync(child);
+        Assert.NotNull(info);
+        Assert.False(info.HasOwnAccess);
+        Assert.Equal(new[] { firstEmail, secondEmail }.Order(StringComparer.Ordinal), info.GuardianEmails!.Order(StringComparer.Ordinal));
     }
 }

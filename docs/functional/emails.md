@@ -34,7 +34,7 @@ See [accounts](accounts.md#wca-account).
 | Has vinculado tu cuenta de la WCA | The account was linked to the WCA from Mi cuenta (password and two-step verification removed, other devices signed out); carries the "Cerrar todas las sesiones de mi cuenta" link | The account's address |
 | Ya tienes una cuenta en AMS | Someone signed up with the WCA using an address that already has an account: sign in and link the WCA from Mi cuenta | The existing account's address |
 | Tu cuenta de AMS entra con la WCA | "He olvidado mi contraseña" for an account that signs in with the WCA (no reset link) | The account's address |
-| Ya tienes WCA ID | The nightly check found the WCA ID of a linked account that had none | The account's address |
+| Ya tienes WCA ID / *X* ya tiene WCA ID | The nightly check found the WCA ID of a linked account that had none | The account's address; for a minor, every guardian (and the minor from 14 on with its own sign-in) |
 | WCA ID ya vinculado | A WCA ID or WCA account is already on another account (sign-up, link, nightly check), or differs from the one the board typed; only user names and the WCA ID, never e-mails | The board (`Membership:BoardEmail`) |
 
 ## Children and guardians
@@ -45,8 +45,10 @@ See [accounts.md](accounts.md#children-and-guardians).
 | --- | --- | --- |
 | Te invitan a ser tutor de una cuenta de AMS | A guardian invites another guardian from the child's account; carries the `/tutela` link (7 days) | The invited address |
 | Hay un nuevo tutor en la cuenta de *X* | Someone accepted an invitation, or the board added a guardian | The login address of every **other** active guardian |
-| Ya no eres tutor de la cuenta de *X* | A guardian was removed by another guardian or by the board (not when leaving by oneself) | The removed guardian's login address |
+| Ya no eres tutor de la cuenta de *X* | A guardian was removed by another guardian or by the board, or the person turned 18 and ended the guardianships (not when leaving by oneself) | The removed guardian's login address |
 | Crea tu contraseña de AMS | A guardian gave the child its own access; carries the `/acceso-propio` link (7 days) | The child's address (it becomes its login address) |
+| Ya eres mayor de edad: tu cuenta de la AMS | A ward turned 18 (daily, 09:00, within 7 days of the birthday): the guardians can still enter; "Terminar las tutelas" makes the account only theirs | The person's sign-in address (if it has own access) |
+| *X* ya es mayor de edad | Same | Every active guardian; asks to give own access when the person has none |
 
 ## Contact form
 

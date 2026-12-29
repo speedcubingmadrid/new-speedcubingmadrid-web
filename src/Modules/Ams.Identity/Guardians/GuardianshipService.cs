@@ -22,6 +22,7 @@ internal static class GuardianErrors
     public const string HasOwnAccess = "has_own_access";
     public const string EmailTaken = "email_taken";
     public const string NotFound = "not_found";
+    public const string NotAdult = "not_adult";
 }
 
 /// <summary>Audit action names of the guardianship flows (entity <c>account</c> = the ward).</summary>
@@ -35,6 +36,7 @@ internal static class GuardianAuditActions
     public const string WardAccessInvited = "identity.ward_access_invited";
     public const string WardAccessCreated = "identity.ward_access_created";
     public const string ActingSwitched = "identity.acting_switched";
+    public const string AdultNotified = "identity.ward_adult_notified";
 }
 
 /// <summary>Why a guardianship ended (<c>guardianships.ended_reason</c>).</summary>
@@ -43,14 +45,18 @@ internal static class GuardianEndReasons
     public const string Left = "left";
     public const string Removed = "removed";
     public const string Board = "board";
+    public const string Adult = "adult";
 }
 
 internal sealed record WardItem(Guid AccountId, string FirstName, string LastName, string Username, int? Age, bool HasOwnAccess);
 
 internal sealed record PersonName(Guid AccountId, string FirstName, string LastName);
 
-/// <summary><c>GET /api/me/wards</c>: the children the signed-in person tutors and who tutors the signed-in person.</summary>
-internal sealed record WardsResponse(IReadOnlyList<WardItem> Wards, IReadOnlyList<PersonName> Guardians);
+/// <summary>
+/// <c>GET /api/me/wards</c>: the children the signed-in person tutors and who tutors the signed-in person.
+/// <paramref name="CanEndGuardianships"/>: the person is 18 or older and still has guardians ("Terminar las tutelas").
+/// </summary>
+internal sealed record WardsResponse(IReadOnlyList<WardItem> Wards, IReadOnlyList<PersonName> Guardians, bool CanEndGuardianships = false);
 
 internal sealed record InvitationItem(Guid Id, string Email, DateTimeOffset ExpiresAt);
 
@@ -109,10 +115,82 @@ internal sealed class GuardianshipService(
             orderby a.FirstName, a.LastName
             select new { a.Id, a.FirstName, a.LastName, a.Username, a.BirthDate, Own = db.Credentials.Any(c => c.AccountId == a.Id) })
             .ToListAsync(ct);
+        var guardians = await GuardianNamesAsync(accountId, ct);
         return new WardsResponse(
             [.. wards.Select(w => new WardItem(w.Id, w.FirstName, w.LastName, w.Username, w.BirthDate is { } b ? AgeRules.Describe(b, time).Age : null, w.Own))],
-            await GuardianNamesAsync(accountId, ct));
+            guardians,
+            guardians.Count > 0 && await IsAdultAsync(accountId, ct));
     }
+
+    /// <summary>
+    /// "Terminar las tutelas": a person of 18 or more, signed in with its own access, ends every guardianship over its account
+    /// (reason <c>adult</c>). The guardians are mailed and lose any acting state on it at once.
+    /// </summary>
+    public async Task<GuardianResult> EndAsAdultAsync(Guid accountId, CancellationToken ct)
+    {
+        if (!await IsAdultAsync(accountId, ct))
+        {
+            return GuardianResult.Fail(GuardianErrors.NotAdult);
+        }
+
+        var rows = await db.Guardianships.Where(g => g.WardAccountId == accountId && g.Status == GuardianshipStatus.Active).ToListAsync(ct);
+        if (rows.Count == 0)
+        {
+            return GuardianResult.Fail(GuardianErrors.NotFound);
+        }
+
+        foreach (var row in rows)
+        {
+            await EndAsync(row, GuardianEndReasons.Adult, ct);
+            await audit.RecordAsync(GuardianAuditActions.GuardianEnded, "account", accountId.ToString(), new { guardian = row.GuardianAccountId, reason = GuardianEndReasons.Adult }, ct);
+            await MailRemovedAsync(row.GuardianAccountId, accountId, byBoard: false, ct, byAdult: true);
+        }
+
+        return GuardianResult.Ok;
+    }
+
+    /// <summary>
+    /// Daily: wards with an active guardianship that turned 18 in the last <see cref="AdultNoticeWindowDays"/> days. The person
+    /// (when it has its own access) and every guardian are told; without own access the guardians are asked to give it. The
+    /// mails carry a deduplication key per account and recipient, so the days of the window never repeat them. Returns how many
+    /// accounts were looked at.
+    /// </summary>
+    public async Task<int> NotifyAdultWardsAsync(CancellationToken ct)
+    {
+        // Birth dates are encrypted (Q-002): the wards (a small set) are loaded and filtered here.
+        var today = MadridClock.Today(time);
+        var candidates = await (
+            from a in db.Accounts.AsNoTracking()
+            where a.DeletedAt == null && a.BirthDate != null
+                && db.Guardianships.Any(g => g.WardAccountId == a.Id && g.Status == GuardianshipStatus.Active)
+            select new { a.Id, a.FirstName, a.BirthDate, Own = db.Credentials.Where(c => c.AccountId == a.Id).Select(c => c.UserName).FirstOrDefault() })
+            .ToListAsync(ct);
+        var wards = candidates.Where(a => TurnedAdultWithin(a.BirthDate!.Value, today)).ToList();
+        foreach (var ward in wards)
+        {
+            var hasOwnAccess = ward.Own is not null;
+            if (ward.Own is { } own)
+            {
+                mailer.Enqueue(IdentityEmails.WardAdult(own, ward.FirstName, null, hasOwnAccess, links.Account, ward.Id, $"ward-adult:{ward.Id}:{ward.Id}"));
+            }
+
+            foreach (var guardian in await GuardianAudience.GuardiansAsync(db, ward.Id, ct))
+            {
+                mailer.Enqueue(IdentityEmails.WardAdult(guardian.Email, guardian.FirstName, ward.FirstName, hasOwnAccess, links.Account, guardian.AccountId, $"ward-adult:{ward.Id}:{guardian.AccountId}"));
+            }
+        }
+
+        return wards.Count;
+    }
+
+    /// <summary>Days after the 18th birthday during which the daily job still sends the notice (covers missed runs).</summary>
+    public const int AdultNoticeWindowDays = 7;
+
+    /// <summary>True when the 18th birthday (29 February ages on 1 March) fell on one of the last <see cref="AdultNoticeWindowDays"/> days, today included.</summary>
+    internal static bool TurnedAdultWithin(DateOnly birthDate, DateOnly today) =>
+        today.AddDays(-AdultNoticeWindowDays) is var before && before >= birthDate
+        && AgeCalculator.AgeOn(birthDate, today) >= AgeCalculator.AdultAge
+        && AgeCalculator.AgeOn(birthDate, before) < AgeCalculator.AdultAge;
 
     public async Task<bool> IsActiveGuardianAsync(Guid guardianAccountId, Guid wardAccountId, CancellationToken ct) =>
         await db.Guardianships.AnyAsync(
@@ -343,6 +421,10 @@ internal sealed class GuardianshipService(
             return (null, GuardianErrors.EmailTaken);
         }
 
+        // A WCA account linked by a guardian now signs the child in too; with a password of its own, the child may unlink it.
+        await db.ExternalLogins.Where(e => e.AccountId == invitation.AccountId)
+            .ExecuteUpdateAsync(set => set.SetProperty(e => e.HadPassword, true), ct);
+
         await audit.RecordAsync(GuardianAuditActions.WardAccessCreated, "account", invitation.AccountId.ToString(), null, ct);
         return (credential, null);
     }
@@ -433,7 +515,10 @@ internal sealed class GuardianshipService(
         return await IsMinorAsync(guardian, ct) ? GuardianErrors.GuardianMinor : null;
     }
 
-    /// <summary>True when the ward is a minor (or of unknown age) without own access and has a single active guardian.</summary>
+    /// <summary>
+    /// True when the ward has no own access and a single active guardian: nobody could reach the account any more. Applies at
+    /// any age (an adult ward without own access still depends on its guardians until it gets one).
+    /// </summary>
     private async Task<bool> WouldOrphanAsync(Guid wardAccountId, CancellationToken ct)
     {
         var active = await db.Guardianships.CountAsync(g => g.WardAccountId == wardAccountId && g.Status == GuardianshipStatus.Active, ct);
@@ -442,9 +527,7 @@ internal sealed class GuardianshipService(
             return false;
         }
 
-        var birth = await db.Accounts.AsNoTracking().Where(a => a.Id == wardAccountId).Select(a => a.BirthDate).FirstOrDefaultAsync(ct);
-        var minor = birth is not { } b || AgeRules.Describe(b, time).IsMinor;
-        return minor && !await db.Credentials.AnyAsync(c => c.AccountId == wardAccountId, ct);
+        return !await db.Credentials.AnyAsync(c => c.AccountId == wardAccountId, ct);
     }
 
     private async Task EndAsync(Guardianship row, string reason, CancellationToken ct)
@@ -472,6 +555,13 @@ internal sealed class GuardianshipService(
     {
         var birth = await db.Accounts.AsNoTracking().Where(a => a.Id == accountId).Select(a => a.BirthDate).FirstOrDefaultAsync(ct);
         return birth is { } b && AgeRules.Describe(b, time).IsMinor;
+    }
+
+    /// <summary>18 or older by the stored birth date (unknown birth date: not adult).</summary>
+    private async Task<bool> IsAdultAsync(Guid accountId, CancellationToken ct)
+    {
+        var birth = await db.Accounts.AsNoTracking().Where(a => a.Id == accountId).Select(a => a.BirthDate).FirstOrDefaultAsync(ct);
+        return birth is { } b && !AgeRules.Describe(b, time).IsMinor;
     }
 
     private async Task<IReadOnlyList<PersonName>> GuardianNamesAsync(Guid wardAccountId, CancellationToken ct) =>
@@ -503,7 +593,7 @@ internal sealed class GuardianshipService(
         }
     }
 
-    private async Task MailRemovedAsync(Guid guardianAccountId, Guid wardAccountId, bool byBoard, CancellationToken ct)
+    private async Task MailRemovedAsync(Guid guardianAccountId, Guid wardAccountId, bool byBoard, CancellationToken ct, bool byAdult = false)
     {
         var target = await (
             from a in db.Accounts.AsNoTracking()
@@ -513,7 +603,7 @@ internal sealed class GuardianshipService(
             .FirstOrDefaultAsync(ct);
         if (target?.UserName is { } to)
         {
-            mailer.Enqueue(IdentityEmails.GuardianRemoved(to, target.FirstName, await NameAsync(wardAccountId, ct), byBoard, guardianAccountId));
+            mailer.Enqueue(IdentityEmails.GuardianRemoved(to, target.FirstName, await NameAsync(wardAccountId, ct), byBoard, guardianAccountId, byAdult));
         }
     }
 }

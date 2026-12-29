@@ -196,7 +196,8 @@ internal sealed class RegistrationService(
             account.FirstName,
             account.ContactEmail ?? credential?.UserName,
             credential is not null,
-            credential?.EmailConfirmed == true);
+            credential?.EmailConfirmed == true,
+            await Guardians.GuardianAudience.GuardianEmailsAsync(db, accountId, cancellationToken));
     }
 
     public async Task<string?> CreateEmailConfirmationLinkAsync(Guid accountId, CancellationToken cancellationToken = default)

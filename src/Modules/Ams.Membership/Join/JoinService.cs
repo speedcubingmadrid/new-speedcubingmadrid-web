@@ -32,7 +32,8 @@ internal sealed partial class JoinService(
     TimeProvider time,
     ILogger<JoinService> logger)
 {
-    private sealed record ProfileWrites(DateOnly? BirthDate, string? Nif, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents);
+    /// <param name="GivenBy">Who gives the consents: the account itself, or the guardian acting on a child's account.</param>
+    private sealed record ProfileWrites(DateOnly? BirthDate, string? Nif, GuardianData? Guardian, IReadOnlyList<ConsentAnswer> Consents, Guid? GivenBy = null);
 
     /// <summary>Anonymous shape: creates the account and signs it in (cookie), stores the profile, opens the Checkout.</summary>
     public async Task<JoinResult> JoinAnonymousAsync(RegisterAccountRequest account, JoinBody body, CancellationToken cancellationToken)
@@ -61,8 +62,12 @@ internal sealed partial class JoinService(
         }
     }
 
-    /// <summary>Signed-in shape: fills the missing birth date / NIF / guardian, records the consents, opens the Checkout.</summary>
-    public async Task<JoinResult> JoinSignedInAsync(Guid accountId, JoinBody body, CancellationToken cancellationToken)
+    /// <summary>
+    /// Signed-in shape: fills the missing birth date / NIF / guardian, records the consents, opens the Checkout.
+    /// <paramref name="actorAccountId"/> is the signed-in person: a guardian acting on a child's account ("Para un hijo")
+    /// gives the consents and pays; the membership is the child's.
+    /// </summary>
+    public async Task<JoinResult> JoinSignedInAsync(Guid accountId, JoinBody body, CancellationToken cancellationToken, Guid? actorAccountId = null)
     {
         if ((await reader.ReadAsync(accountId, cancellationToken)).IsMember)
         {
@@ -100,7 +105,7 @@ internal sealed partial class JoinService(
             return new JoinResult(JoinOutcome.Invalid, Errors: errors);
         }
 
-        return await StoreThenCheckoutAsync(accountId, new ProfileWrites(newBirthDate, newNif, newGuardian, consents), cancellationToken);
+        return await StoreThenCheckoutAsync(accountId, new ProfileWrites(newBirthDate, newNif, newGuardian, consents, actorAccountId), cancellationToken);
     }
 
     private async Task<JoinResult> StoreThenCheckoutAsync(Guid accountId, ProfileWrites writes, CancellationToken cancellationToken)
@@ -153,7 +158,7 @@ internal sealed partial class JoinService(
             }
         }
 
-        var consents = await membership.SetConsentsAsync(accountId, accountId, writes.Consents, cancellationToken);
+        var consents = await membership.SetConsentsAsync(accountId, writes.GivenBy ?? accountId, writes.Consents, cancellationToken);
         if (!consents.Succeeded)
         {
             LogStepFailed(accountId, "consents", string.Join(',', consents.Errors?.Keys ?? []));

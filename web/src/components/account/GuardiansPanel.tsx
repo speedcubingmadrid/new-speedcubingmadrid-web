@@ -19,6 +19,7 @@ import { ApiRequestError, http } from '../../lib/client/http';
 import { addChildSchema, emailOnlySchema } from '../../lib/client/schemas';
 import type { Me } from '../../lib/client/types';
 import { handleUnauthorized, useResource } from './hooks';
+import { WcaWardSection } from './WcaPanel';
 
 /** Error text of a guardianship call: the known codes in Spanish, otherwise the generic description. */
 function errorText(error: unknown): string {
@@ -30,7 +31,21 @@ function errorText(error: unknown): string {
 type ChildValues = z.infer<typeof addChildSchema>;
 type EmailValues = z.infer<typeof emailOnlySchema>;
 
-function AddChildForm({ onAdded }: { onAdded: () => void }) {
+interface AddChildProps {
+  /** Called with the new child's account id. */
+  onAdded: (accountId: string) => void | Promise<void>;
+  title?: string;
+  intro?: string;
+  submitLabel?: string;
+}
+
+/** "Añadir hijo": creates the child account (POST /api/me/wards). Also used by Hazte socio > Para un hijo. */
+export function AddChildForm({
+  onAdded,
+  title = 'Añadir hijo',
+  intro = 'Crea la cuenta de tu hijo o hija menor de 18 años. No tendrá forma de entrar por sí misma: la gestionarás desde tu cuenta, y más adelante podrás darle acceso propio.',
+  submitLabel = 'Añadir hijo',
+}: AddChildProps) {
   const {
     register,
     handleSubmit,
@@ -46,9 +61,9 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
   const onSubmit = handleSubmit(async (values) => {
     setBanner(null);
     try {
-      await http.post('/api/me/wards', values);
+      const created = await http.post<{ accountId: string }>('/api/me/wards', values);
       reset();
-      onAdded();
+      await onAdded(created.accountId);
     } catch (error) {
       if (handleUnauthorized(error)) return;
       if (error instanceof ApiRequestError && error.code) {
@@ -67,11 +82,8 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
       noValidate
       aria-labelledby="add-child-title"
     >
-      <h3 id="add-child-title">Añadir hijo</h3>
-      <p>
-        Crea la cuenta de tu hijo o hija menor de 18 años. No tendrá forma de entrar por sí misma:
-        la gestionarás desde tu cuenta, y más adelante podrás darle acceso propio.
-      </p>
+      <h3 id="add-child-title">{title}</h3>
+      <p>{intro}</p>
       {banner && <Alert kind="error">{banner}</Alert>}
       <Field
         id="child-first"
@@ -93,9 +105,58 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
         error={errors.birthDate?.message}
       />
       <SubmitButton busy={isSubmitting} busyLabel="Creando…">
-        Añadir hijo
+        {submitLabel}
       </SubmitButton>
     </form>
+  );
+}
+
+/** From 18 on: "Terminar las tutelas" (POST /api/me/guardians/end), with a confirmation step. */
+function EndGuardianships({ onDone }: { onDone: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const end = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await http.post('/api/me/guardians/end');
+      onDone();
+    } catch (e) {
+      if (!handleUnauthorized(e)) setError(errorText(e));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="alert" data-testid="end-guardianships">
+      <p>
+        Ya eres mayor de edad. Si quieres que tu cuenta sea solo tuya, termina las tutelas: tus
+        tutores dejarán de poder entrar en ella y recibirán un aviso.
+      </p>
+      {error && <Alert kind="error">{error}</Alert>}
+      {confirming ? (
+        <p>
+          ¿Seguro? No se puede deshacer desde la web.{' '}
+          <button type="button" className="btn-button" disabled={busy} onClick={() => void end()}>
+            {busy ? 'Terminando…' : 'Sí, terminar las tutelas'}
+          </button>{' '}
+          <button
+            type="button"
+            className="btn-button btn-button--secondary"
+            disabled={busy}
+            onClick={() => setConfirming(false)}
+          >
+            Cancelar
+          </button>
+        </p>
+      ) : (
+        <button type="button" className="btn-button" onClick={() => setConfirming(true)}>
+          Terminar las tutelas
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -127,6 +188,9 @@ function OwnView() {
             Estas personas pueden entrar en tu cuenta para gestionarla:{' '}
             {guardians.map(fullName).join(', ')}.
           </p>
+          {wards.data.canEndGuardianships && (
+            <EndGuardianships onDone={() => void wards.reload()} />
+          )}
         </>
       )}
       <h3>Tus hijos</h3>
@@ -352,6 +416,7 @@ function ChildView({ me }: { me: Me }) {
           />
         </>
       )}
+      <WcaWardSection wardName={me.firstName} />
     </>
   );
 }

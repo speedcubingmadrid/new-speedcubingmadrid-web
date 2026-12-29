@@ -64,6 +64,7 @@ internal static class AuthEndpoints
         me.MapDelete("/sessions", RevokeOtherSessions).RequireOwnAccount();
         me.MapDelete("/sessions/{id:guid}", RevokeSession).RequireOwnAccount();
         WcaEndpoints.Map(endpoints);
+        WcaWardEndpoints.Map(endpoints);
         Guardians.GuardianEndpoints.Map(endpoints);
         WcaSimulatorEndpoints.Map(endpoints);
         return endpoints;

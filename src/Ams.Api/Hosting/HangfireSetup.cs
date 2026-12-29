@@ -74,6 +74,8 @@ internal static class HangfireSetup
             CompetitionsJobs.SyncJobId, HeavyQueue, api => api.SyncAsync(CancellationToken.None), CompetitionsJobs.SyncCron, options);
         jobs.AddOrUpdate<IIdentityJobs>(
             IdentityJobs.WcaIdCheckJobId, DefaultQueue, api => api.CheckWcaIdsAsync(CancellationToken.None), IdentityJobs.WcaIdCheckCron, options);
+        jobs.AddOrUpdate<IIdentityJobs>(
+            IdentityJobs.WardAdultJobId, DefaultQueue, api => api.NotifyAdultWardsAsync(CancellationToken.None), IdentityJobs.WardAdultCron, options);
         jobs.AddOrUpdate<IMembershipJobs>(
             MembershipJobs.ExpireJobId, DefaultQueue, api => api.ExpirePeriodsAsync(CancellationToken.None), MembershipJobs.ExpireCron, options);
         jobs.AddOrUpdate<IMembershipJobs>(

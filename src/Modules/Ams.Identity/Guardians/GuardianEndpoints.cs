@@ -2,6 +2,7 @@ using Ams.Identity.Auth;
 using Ams.Identity.Domain;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Auditing;
+using Ams.SharedKernel.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -72,6 +73,8 @@ internal static class GuardianEndpoints
         me.MapPost("/wards/{id:guid}/access", InviteOwnAccess).AddEndpointFilter<ValidationFilter<EmailBody>>()
             .RequireRateLimiting(AuthConstants.PolicyAuthAccount)
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
+        me.MapPost("/guardians/end", EndAsAdult).RequireOwnAccount()
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         me.MapPost("/acting-as", SetActingAs).Produces<MeResponse>().ProducesProblem(StatusCodes.Status403Forbidden);
         me.MapPost("/guardian-invitations/accept", AcceptInvitation).AddEndpointFilter<ValidationFilter<TokenBody>>()
             .RequireRateLimiting(AuthConstants.PolicyAuthAccount)
@@ -103,11 +106,16 @@ internal static class GuardianEndpoints
         GuardianErrors.InvitationOpen => AuthEndpoints.Problem(409, result.Error, "Ya hay una invitación pendiente para ese correo."),
         GuardianErrors.Cycle => AuthEndpoints.Problem(409, result.Error, "Esa cuenta no puede ser tutora de esta."),
         GuardianErrors.AlreadyGuardian => AuthEndpoints.Problem(409, result.Error, "Ya eres tutor de esta cuenta."),
-        GuardianErrors.LastGuardian => AuthEndpoints.Problem(409, result.Error, "Es el único tutor de un menor sin acceso propio: no se puede quitar."),
+        GuardianErrors.LastGuardian => AuthEndpoints.Problem(409, result.Error, "Es el único tutor de una cuenta sin acceso propio: no se puede quitar."),
         GuardianErrors.HasOwnAccess => AuthEndpoints.Problem(409, result.Error, "Esta cuenta ya tiene acceso propio."),
         GuardianErrors.EmailTaken => AuthEndpoints.Problem(409, result.Error, "Ese correo ya se usa para entrar en otra cuenta."),
+        GuardianErrors.NotAdult => AuthEndpoints.Problem(409, result.Error, "Solo puedes terminar las tutelas cuando cumplas 18 años."),
         _ => AuthEndpoints.Problem(400, result.Error ?? "error", "No se ha podido completar."),
     };
+
+    /// <summary><c>POST /api/me/guardians/end</c>: an adult ends every guardianship over its own account (spec "Al cumplir 18 años").</summary>
+    private static async Task<IResult> EndAsAdult(HttpContext http, GuardianshipService guardians, CancellationToken ct) =>
+        Caller.TryGet(http.User, out var caller) ? NoContentOr(await guardians.EndAsAdultAsync(caller.AccountId, ct)) : TypedResults.Unauthorized();
 
     private static async Task<IResult> ListWards(HttpContext http, GuardianshipService guardians, CancellationToken ct) =>
         Caller.TryGet(http.User, out var caller) ? TypedResults.Ok(await guardians.ListAsync(caller.AccountId, ct)) : TypedResults.Unauthorized();

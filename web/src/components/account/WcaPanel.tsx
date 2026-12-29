@@ -20,7 +20,7 @@ import {
   type WcaPendingLink,
   type WcaStatus,
 } from '../../lib/client/wca';
-import { handleUnauthorized, type Resource } from './hooks';
+import { handleUnauthorized, useResource, type Resource } from './hooks';
 
 /**
  * Fixed notice for accounts without WCA ID that are not linked: "Vincular mi cuenta de la WCA" opens the Acceso tab;
@@ -68,16 +68,20 @@ export function WcaNotice({ status, onLink }: { status: Resource<WcaStatus>; onL
   );
 }
 
-/** Back from the WCA with an account to link: show whose it is and ask before linking (the browser may hold another WCA session). */
-function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
+/**
+ * Back from the WCA with an account to link: show whose it is and ask before linking (the browser may hold another WCA
+ * session). `ward` = a guardian linking the WCA of the child it acts on (`/api/me/ward-wca`).
+ */
+function WcaLinkConfirm({ onDone, ward }: { onDone: (linked: boolean) => void; ward?: string }) {
+  const base = ward ? '/api/me/ward-wca' : '/api/me/wca';
   const [pending, setPending] = useState<WcaPendingLink | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'busy' | 'rejected' | 'gone'>('loading');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // The query has done its job: a reload must not ask again.
-    window.history.replaceState(null, '', '/cuenta?tab=acceso');
-    http.get<WcaPendingLink>('/api/me/wca/link/pending').then(
+    window.history.replaceState(null, '', ward ? '/cuenta?tab=hijos' : '/cuenta?tab=acceso');
+    http.get<WcaPendingLink>(`${base}/link/pending`).then(
       (p) => {
         setPending(p);
         setState('ready');
@@ -88,14 +92,14 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
         setError(wcaErrorMessage(e));
       },
     );
-  }, []);
+  }, [base, ward]);
 
   const confirm = async () => {
     setState('busy');
     setError(null);
     try {
-      await http.post('/api/me/wca/link/confirm');
-      http.resetCsrf(); // the session was re-issued with a new security stamp
+      await http.post(`${base}/link/confirm`);
+      http.resetCsrf(); // own link: the session was re-issued with a new security stamp
       onDone(true);
     } catch (e) {
       if (handleUnauthorized(e)) return;
@@ -107,7 +111,7 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
   const reject = async () => {
     setState('busy');
     try {
-      await http.del('/api/me/wca/link/pending');
+      await http.del(`${base}/link/pending`);
     } catch {
       /* the cookie expires by itself in a few minutes */
     }
@@ -124,7 +128,7 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
         <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">
           worldcubeassociation.org
         </a>
-        , cierra esa sesión y vuelve a vincular la tuya.
+        , cierra esa sesión y vuelve a vincular {ward ? 'la suya' : 'la tuya'}.
       </Alert>
     );
   }
@@ -132,8 +136,10 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
   return (
     <div className="alert" role="region" aria-label="Confirmar la cuenta de la WCA">
       <p>
-        <strong>¿Es esta tu cuenta de la WCA?</strong> La WCA nos ha devuelto la cuenta de{' '}
-        <strong>{pending!.name}</strong>{' '}
+        <strong>
+          {ward ? `¿Es esta la cuenta de la WCA de ${ward}?` : '¿Es esta tu cuenta de la WCA?'}
+        </strong>{' '}
+        La WCA nos ha devuelto la cuenta de <strong>{pending!.name}</strong>{' '}
         {pending!.wcaId ? (
           <>
             (WCA ID <strong>{pending!.wcaId}</strong>)
@@ -141,7 +147,7 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
         ) : (
           '(todavía sin WCA ID)'
         )}
-        . Vincúlala solo si es la tuya.
+        . Vincúlala solo si es {ward ? 'la suya' : 'la tuya'}.
       </p>
       <p className="form-actions">
         <button
@@ -150,7 +156,7 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
           disabled={state === 'busy'}
           onClick={() => void confirm()}
         >
-          Sí, es mi cuenta: vincular
+          {ward ? 'Sí, es su cuenta: vincular' : 'Sí, es mi cuenta: vincular'}
         </button>
         <button
           type="button"
@@ -158,7 +164,7 @@ function WcaLinkConfirm({ onDone }: { onDone: (linked: boolean) => void }) {
           disabled={state === 'busy'}
           onClick={() => void reject()}
         >
-          No es mi cuenta
+          {ward ? 'No es su cuenta' : 'No es mi cuenta'}
         </button>
       </p>
     </div>
@@ -383,5 +389,125 @@ export function WcaJoinHint() {
       cuenta de la WCA cuando quieras desde <a href="/cuenta?tab=acceso">Mi cuenta → Acceso</a>. No
       es necesario para hacerte socio.
     </Alert>
+  );
+}
+
+/** `GET /api/me/ward-wca`: WCA state of the child a guardian acts on. */
+interface WcaWardStatus {
+  enabled: boolean;
+  linked: boolean;
+  wcaId: string | null;
+  wcaName: string | null;
+  /** Not linked and the child has no own access: the guardian may link it. */
+  canLink: boolean;
+}
+
+/**
+ * Hijos y tutores, acting on a child: its WCA account. The guardian links it on the child's behalf (signing in to the WCA
+ * with the child's WCA account) while the child has no own access; nothing about sign-in changes.
+ */
+export function WcaWardSection({ wardName }: { wardName: string }) {
+  const status = useResource<WcaWardStatus>('/api/me/ward-wca');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : wcaErrorFromSearch(window.location.search),
+  );
+  const [confirming, setConfirming] = useState(
+    () => typeof window !== 'undefined' && isWcaLinkConfirm(window.location.search),
+  );
+  const [linkedNow, setLinkedNow] = useState(false);
+  const data = status.data;
+  if (!data || (!data.enabled && !data.linked)) return null;
+
+  const link = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { redirectUrl } = await http.post<{ redirectUrl: string }>('/api/me/ward-wca/link', {
+        password,
+      });
+      if (!isWcaAuthorizeUrl(redirectUrl, window.location.origin)) throw new ApiRequestError(500);
+      window.location.assign(redirectUrl);
+    } catch (e) {
+      setBusy(false);
+      if (handleUnauthorized(e)) return;
+      setError(wcaErrorMessage(e));
+    }
+  };
+
+  return (
+    <section className="account-section" aria-labelledby="ward-wca-title" data-testid="ward-wca">
+      <h3 id="ward-wca-title">Cuenta de la WCA</h3>
+      {linkedNow && <Alert kind="success">Has vinculado su cuenta de la WCA.</Alert>}
+      {confirming && !data.linked && (
+        <WcaLinkConfirm
+          ward={wardName}
+          onDone={(linked) => {
+            setConfirming(false);
+            setLinkedNow(linked);
+            void status.reload();
+          }}
+        />
+      )}
+      {error && <Alert kind="error">{error}</Alert>}
+      {data.linked ? (
+        <p>
+          Su cuenta está vinculada a la cuenta de la WCA
+          {data.wcaName && (
+            <>
+              {' '}
+              de <strong>{data.wcaName}</strong>
+            </>
+          )}
+          .{' '}
+          {data.wcaId ? (
+            <>
+              Su WCA ID es{' '}
+              <a href={wcaProfileUrl(data.wcaId)} target="_blank" rel="noopener noreferrer">
+                <strong>{data.wcaId}</strong>
+              </a>
+              .
+            </>
+          ) : (
+            'Todavía no tiene WCA ID: lo añadiremos solos cuando la WCA publique los resultados de su primera competición.'
+          )}{' '}
+          Si no es su cuenta, <a href="/contacto">escríbenos</a>.
+        </p>
+      ) : data.canLink ? (
+        <>
+          <p>
+            Si {wardName} ya tiene cuenta en la WCA, vincúlala para que tengamos su WCA ID. Entrarás
+            en la WCA con la cuenta de {wardName} (no con la tuya) y te enseñaremos qué cuenta nos
+            ha llegado antes de vincularla. Las tutelas no cambian.
+          </p>
+          <form
+            method="post"
+            className="form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void link();
+            }}
+          >
+            <div className="field">
+              <label htmlFor="ward-wca-password">Tu contraseña</label>
+              <input
+                id="ward-wca-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={busy || password === ''}>
+              {busy ? 'Abriendo la WCA…' : 'Ir a la WCA para vincular'}
+            </button>
+          </form>
+        </>
+      ) : (
+        <p>{wardName} tiene acceso propio: puede vincular su cuenta de la WCA desde su cuenta.</p>
+      )}
+    </section>
   );
 }
