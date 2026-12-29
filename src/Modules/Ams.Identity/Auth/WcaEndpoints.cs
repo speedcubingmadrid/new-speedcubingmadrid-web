@@ -2,6 +2,7 @@ using Ams.Competitions.Contracts;
 using Ams.Identity.Domain;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Configuration;
+using Ams.SharedKernel.Security;
 using Ams.Wca;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -75,6 +76,7 @@ internal static partial class WcaEndpoints
 
         var me = endpoints.MapGroup("/api/me/wca")
             .RequireAuthorization()
+            .RequireOwnAccount()
             .AddEndpointFilter(NoStoreFilter);
         me.MapGet("", GetStatusAsync);
         me.MapPost("/link", LinkAsync).RequireRateLimiting(AuthConstants.PolicyAuthAccount);

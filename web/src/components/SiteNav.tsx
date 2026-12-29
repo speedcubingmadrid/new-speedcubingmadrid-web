@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { resolveHeaderState, visibilityFor, type HeaderInfo } from '../lib/client/header-state';
 import { http } from '../lib/client/http';
 import { navId } from '../lib/client/nav-id';
+import { switchAccount } from '../lib/client/guardians';
 import { signOut } from '../lib/client/sign-out';
 import {
   dropdownKey,
@@ -14,11 +15,22 @@ import {
 /** "Mi cuenta" in the user area: the tabs of /cuenta and "Cerrar sesión" (to switch accounts). */
 const ACCOUNT_LABEL = 'Mi cuenta';
 
-function accountMenu(onSignOut: () => void): MenuLeaf[] {
+/**
+ * Items of the account menu. While a guardian acts on a child's account the label says whose account it is, the own
+ * sign-in items are hidden and "Volver a mi cuenta" appears; "Hijos y tutores" shows for guardians.
+ */
+function accountMenu(
+  onSignOut: () => void,
+  onBack: () => void,
+  info: HeaderInfo | null,
+): MenuLeaf[] {
+  const acting = Boolean(info?.actingName);
   return [
     { label: 'Datos', href: '/cuenta?tab=datos' },
-    { label: 'Acceso y seguridad', href: '/cuenta?tab=acceso' },
+    ...(acting ? [] : [{ label: 'Acceso y seguridad', href: '/cuenta?tab=acceso' }]),
     { label: 'Socio', href: '/cuenta?tab=socio' },
+    ...(acting || info?.hasWards ? [{ label: 'Hijos y tutores', href: '/cuenta?tab=hijos' }] : []),
+    ...(acting ? [{ label: 'Volver a mi cuenta', href: '/cuenta', onSelect: onBack }] : []),
     // href is the no-JS fallback (the sign-in page); with JS the click signs out first.
     { label: 'Cerrar sesión', href: '/acceder', onSelect: onSignOut },
   ];
@@ -202,6 +214,10 @@ export default function SiteNav({ currentPath }: Props) {
     });
   }, []);
 
+  const onBackToOwnAccount = useCallback(() => {
+    void switchAccount(null).catch(() => window.location.assign('/cuenta'));
+  }, []);
+
   const setOpen = useCallback(
     (id: string) => (open: boolean) => setOpenId((cur) => (open ? id : cur === id ? null : cur)),
     [],
@@ -266,9 +282,9 @@ export default function SiteNav({ currentPath }: Props) {
               <Dropdown
                 id="nav-mi-cuenta"
                 className="userbar__item"
-                label={ACCOUNT_LABEL}
+                label={info?.actingName ? `Cuenta de ${info.actingName}` : ACCOUNT_LABEL}
                 parent={{ label: ACCOUNT_LABEL, href: '/cuenta' }}
-                items={accountMenu(onSignOut)}
+                items={accountMenu(onSignOut, onBackToOwnAccount, info)}
                 open={openId === ACCOUNT_LABEL}
                 onOpenChange={setOpen(ACCOUNT_LABEL)}
                 currentPath={currentPath}

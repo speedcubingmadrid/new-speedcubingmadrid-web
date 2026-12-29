@@ -12,6 +12,10 @@ export interface Me {
   wcaId: string | null;
   createdAt: string;
   twoFactorEnabled?: boolean;
+  /** False for a child account without its own sign-in (managed by its guardians). */
+  hasOwnAccess?: boolean;
+  /** While a guardian acts on a child's account: the guardian (the account shown is the child's). */
+  actor?: { accountId: string; firstName: string; lastName: string } | null;
 }
 
 export interface TwoFactorRequired {

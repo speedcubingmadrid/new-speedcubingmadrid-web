@@ -124,3 +124,10 @@ export const exportSchema = z
     }
   });
 export type ExportForm = z.infer<typeof exportSchema>;
+
+/** "Añadir tutor" in the person file: the guardian's user name and the reason. */
+export const addGuardianSchema = z.object({
+  guardianUsername: z.string().trim().min(1, required).max(60, "Máximo 60 caracteres"),
+  reason: reasonSchema,
+});
+export type AddGuardianForm = z.infer<typeof addGuardianSchema>;

@@ -1,0 +1,11 @@
+Hola,
+
+{{ inviter_name }} te invita a ser tutor de la cuenta de {{ ward_name }} en la web de la Asociación Madrileña de Speedcubing.
+
+Como tutor podrás entrar en esa cuenta desde la tuya para ver y cambiar sus datos, su cuota y sus consentimientos. Lo que hagas en ella quedará registrado a tu nombre.
+
+Para aceptar, abre este enlace (caduca en 7 días). Te pedirá entrar con tu cuenta de AMS; si no tienes, podrás crearla:
+
+{{ accept_link }}
+
+Si no conoces a {{ inviter_name }} o no esperabas esta invitación, ignora este correo: no pasará nada.

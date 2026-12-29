@@ -61,6 +61,26 @@ internal static class IdentityEmails
         "wca-unlinked-board", to, "Se ha desvinculado tu cuenta de la WCA", accountId,
         new() { ["name"] = name, ["reset_link"] = resetLink });
 
+    /// <summary>To the invited e-mail: <paramref name="inviterName"/> asks them to become a guardian of <paramref name="wardName"/>.</summary>
+    public static TemplatedEmail GuardianInvitation(string to, string inviterName, string wardName, string acceptLink) => Build(
+        "guardian-invitation", to, "Te invitan a ser tutor de una cuenta de AMS", null,
+        new() { ["inviter_name"] = inviterName, ["ward_name"] = wardName, ["accept_link"] = acceptLink });
+
+    /// <summary>To the guardians already there: <paramref name="guardianName"/> is now also a guardian of <paramref name="wardName"/>.</summary>
+    public static TemplatedEmail GuardianAdded(string to, string? name, string guardianName, string wardName, string accountLink, Guid? accountId = null) => Build(
+        "guardian-added", to, "Hay un nuevo tutor en la cuenta de " + wardName, accountId,
+        new() { ["name"] = name, ["guardian_name"] = guardianName, ["ward_name"] = wardName, ["account_link"] = accountLink });
+
+    /// <summary>To a guardian removed by another guardian or by the board.</summary>
+    public static TemplatedEmail GuardianRemoved(string to, string? name, string wardName, bool byBoard, Guid? accountId = null) => Build(
+        "guardian-removed", to, "Ya no eres tutor de la cuenta de " + wardName, accountId,
+        new() { ["name"] = name, ["ward_name"] = wardName, ["by_board"] = byBoard ? "1" : null });
+
+    /// <summary>To the child's own e-mail: create a password to enter the web with its own account.</summary>
+    public static TemplatedEmail WardAccessInvitation(string to, string? wardName, string guardianName, string link, Guid? accountId = null) => Build(
+        "ward-access-invitation", to, "Crea tu contraseña de AMS", accountId,
+        new() { ["name"] = wardName, ["guardian_name"] = guardianName, ["link"] = link });
+
     public static TemplatedEmail WcaLoginHint(string to, string? name, string loginLink, Guid? accountId = null) => Build(
         "wca-login-hint", to, "Tu cuenta de AMS entra con la WCA", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
 

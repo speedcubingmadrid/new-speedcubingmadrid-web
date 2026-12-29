@@ -94,10 +94,15 @@ export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me)
         <dt>Nombre de usuario</dt>
         <dd>{me.username}</dd>
         <dt>Correo de acceso</dt>
-        <dd>
-          {me.loginEmail} {me.emailConfirmed ? '(confirmado)' : '(sin confirmar: revisa tu correo)'}
-          {!me.emailConfirmed && <ResendConfirmation />}
-        </dd>
+        {me.hasOwnAccess === false ? (
+          <dd>Sin acceso propio: la cuenta la gestionan sus tutores.</dd>
+        ) : (
+          <dd>
+            {me.loginEmail}{' '}
+            {me.emailConfirmed ? '(confirmado)' : '(sin confirmar: revisa tu correo)'}
+            {!me.emailConfirmed && !me.actor && <ResendConfirmation />}
+          </dd>
+        )}
         {me.birthDate && (
           <>
             <dt>Fecha de nacimiento</dt>
@@ -106,8 +111,9 @@ export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me)
         )}
       </dl>
       <p>
-        El nombre de usuario no se puede cambiar. El correo de acceso se cambia en la pestaña
-        Acceso.
+        {me.actor
+          ? 'El nombre de usuario no se puede cambiar. El acceso propio se gestiona en Hijos y tutores.'
+          : 'El nombre de usuario no se puede cambiar. El correo de acceso se cambia en la pestaña Acceso.'}
       </p>
       <form method="post" className="form" onSubmit={onSubmit} noValidate>
         {banner && <Alert kind="error">{banner}</Alert>}

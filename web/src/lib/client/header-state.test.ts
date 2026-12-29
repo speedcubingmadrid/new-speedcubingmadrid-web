@@ -8,6 +8,7 @@ import {
   visibilityFor,
   writeCachedState,
   type HeaderInfo,
+  type SessionAnswer,
   type StorageLike,
 } from './header-state';
 import { ApiRequestError } from './http';
@@ -78,8 +79,8 @@ const info = (state: HeaderInfo['state'], showAdminPanel = false): HeaderInfo =>
 });
 
 describe('sessionStorage cache', () => {
-  it('is versioned (v2)', () => {
-    expect(HEADER_CACHE_KEY).toBe('ams.header.v2');
+  it('is versioned (v3)', () => {
+    expect(HEADER_CACHE_KEY).toBe('ams.header.v3');
   });
   it('ignores a v1 entry', () => {
     const storage = memoryStorage();
@@ -122,7 +123,7 @@ describe('sessionStorage cache', () => {
 
 describe('resolveHeaderState', () => {
   const now = () => 1000;
-  const me = (body: { showAdminPanel?: boolean } = {}) =>
+  const me = (body: Omit<SessionAnswer, 'signedIn'> = {}) =>
     vi.fn().mockResolvedValue({ signedIn: true, ...body });
 
   it('maps the session + membership and caches both together', async () => {
@@ -134,6 +135,21 @@ describe('resolveHeaderState', () => {
     expect(await resolveHeaderState(deps)).toEqual(info('member', true));
     expect(fetchSession).toHaveBeenCalledTimes(1); // second call served from the cache
     expect(fetchMembership).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the child account a guardian acts on and whether there are wards, cached too', async () => {
+    const storage = memoryStorage();
+    const fetchSession = me({ actingName: 'Lucía', hasWards: true });
+    const deps = {
+      fetchSession,
+      fetchMembership: vi.fn().mockResolvedValue({ isMember: false }),
+      storage,
+      now,
+    };
+    const expected = { ...info('user', false), actingName: 'Lucía', hasWards: true };
+    expect(await resolveHeaderState(deps)).toEqual(expected);
+    expect(await resolveHeaderState(deps)).toEqual(expected);
+    expect(fetchSession).toHaveBeenCalledTimes(1);
   });
 
   it('showAdminPanel absent (older API) means false', async () => {

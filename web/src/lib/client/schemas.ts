@@ -72,6 +72,25 @@ export const unlinkWcaSchema = z
   })
   .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'password_mismatch' });
 
+/** Mi cuenta > Hijos y tutores > "Añadir hijo": the child's name and birth date (under 18, checked by the server). */
+export const addChildSchema = z.object({
+  firstName: name,
+  lastName: name,
+  birthDate: z
+    .string()
+    .trim()
+    .min(1, 'birth_date_required')
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'birth_date_invalid'),
+});
+
+/** Invite another guardian, or send a child the link to create its own password. */
+export const emailOnlySchema = z.object({ email });
+
+/** `/acceso-propio`: the child chooses its password. */
+export const ownAccessSchema = z
+  .object({ password: newPassword, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'password_mismatch' });
+
 export const profileSchema = z.object({
   birthDate: z
     .string()

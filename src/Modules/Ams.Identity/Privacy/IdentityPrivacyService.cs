@@ -132,7 +132,9 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
                 && a.CreatedAt < inactiveSince
                 && (a.ReactivatedAt == null || a.ReactivatedAt < inactiveSince)
                 && !db.AccountRoles.Any(r => r.AccountId == a.Id)
-                && !db.Sessions.Any(s => s.AccountId == a.Id && s.LastSeenAt >= inactiveSince))
+                && !db.Sessions.Any(s => s.AccountId == a.Id && s.LastSeenAt >= inactiveSince)
+                // A child account is used by its guardians (it may have no sign-in of its own): never inactive while tutored.
+                && !db.Guardianships.Any(g => g.WardAccountId == a.Id && g.Status == GuardianshipStatus.Active))
             .OrderBy(a => a.CreatedAt)
             .Select(a => a.Id)
             .Take(limit)

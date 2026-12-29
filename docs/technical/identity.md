@@ -1,6 +1,6 @@
 # Identity
 
-> Sign-in, sign-up and link with the WCA: [wca-account](wca-account.md).
+> Sign-in, sign-up and link with the WCA: [wca-account](wca-account.md). Parents and guardians acting on child accounts: [guardianships](guardianships.md).
 
 > Covers validation rules and username generation (M2.2), the data model and credential mapping (M2.1), passwords (M2.3), cookie sessions (M2.4), the auth endpoints (M2.5) and ALTCHA (M2.6). Profile data and consents (M2.7) come later. The M5 additions (optional TOTP 2FA, the "close all sessions" link, recent-auth on role changes) are in [Two-step verification](#two-step-verification-m5-totp) and [Close all sessions](#close-all-sessions-link-m5). Related: [data model](data-model.md#identity-schema), [configuration](configuration.md), [accounts (functional)](../functional/accounts.md).
 
@@ -101,14 +101,14 @@ Code: `src/Modules/Ams.Identity/Auth/` (`AuthSetup`, `SessionService`, `SignInSe
 | --- | --- |
 | Scheme / cookie | scheme `ams`, cookie `__Host-ams` (`Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`) |
 | Lifetime | 12 h sliding, browser-session cookie; with "remember me" a persistent cookie of 30 days (also sliding) |
-| Claims | `sub` account id, `cid` credential id, `sid` session id, `sst` security stamp |
+| Claims | `sub` account id, `cid` credential id, `sid` session id, `sst` security stamp; `acting_as` (added per request, never in the cookie) while a guardian acts on a child account ([guardianships](guardianships.md)) |
 | Server state | one `identity.sessions` row per sign-in (new session id every time; the cookie only carries the id) |
 | Validation | `OnValidatePrincipal` rejects the cookie when the session is revoked or the credential security stamp changed. A positive answer is cached 30 s per session; revoking evicts the entry, so revocation is immediate on this instance |
 | `last_seen_at` | updated by the validation at most every 5 minutes (only on the DB path, not on cache hits) |
 | API behaviour | challenge and access-denied answer **401/403**, never a redirect |
-| `ICurrentUser` | `HttpCurrentUser` reads the account id from `sub` |
+| `ICurrentUser` | `HttpCurrentUser` reads the account id from `sub` and `ActingAsId` from `acting_as` |
 
-`ISessionService` (internal): `CreateAsync`, `ListAsync`, `RevokeAsync`, `RevokeAllExceptAsync(account, current?)`, `IsActiveAsync`. Revoke-all runs on password change (all except the current session), password reset and e-mail change (all). Changing the password also rotates the security stamp; the current cookie is re-issued with the new stamp so the user stays signed in. Sessions idle for more than 31 days are not listed.
+`ISessionService` (internal): `CreateAsync`, `ListAsync`, `RevokeAsync`, `RevokeAllExceptAsync(account, current?)`, `CheckAsync` (active + stamp + acting state; returns `SessionCheck(ActingAsAccountId)` or null), `SetActingAsync`, `ClearActingAsync`. Revoke-all runs on password change (all except the current session), password reset and e-mail change (all). Changing the password also rotates the security stamp; the current cookie is re-issued with the new stamp so the user stays signed in. Sessions idle for more than 31 days are not listed.
 
 The client IP stored in `sessions.ip_hash` is the SHA-256 of the address as resolved by the forwarded-headers middleware (pseudonymised, not anonymous: IPv4 space is small).
 

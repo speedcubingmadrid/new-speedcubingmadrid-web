@@ -10,6 +10,7 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
  * so a test can wait (deliberately, not a fixed sleep) until the last minute has enough budget left.
  */
 const WINDOW_MS = 60_000;
+export const AUTH_WINDOW_MS = WINDOW_MS;
 const LIMIT = 20;
 const SAFETY = 2;
 const hits: number[] = [];
@@ -29,6 +30,12 @@ function prune(): void {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Waits one whole window: afterwards the server has forgotten every earlier request of this IP. */
+export async function awaitFreshAuthWindow(): Promise<void> {
+  await wait(WINDOW_MS + 1_000);
+  hits.length = 0;
+}
 
 /** Waits until `needed` more `auth-ip` requests fit in the current minute. */
 export async function awaitAuthBudget(needed: number): Promise<void> {

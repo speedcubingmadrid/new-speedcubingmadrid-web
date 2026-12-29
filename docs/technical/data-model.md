@@ -126,6 +126,8 @@ erDiagram
         varchar ip_hash
         varchar user_agent
         varchar device_id
+        uuid acting_as_account_id "child account the guardian acts on"
+        varchar device_id
         timestamptz revoked_at
     }
     external_logins {
@@ -139,7 +141,7 @@ erDiagram
         uuid id PK
         uuid guardian_account_id FK
         uuid ward_account_id FK
-        varchar status "invited, active, ended"
+        varchar status "active, ended (invited unused)"
         timestamptz since
         timestamptz until
         uuid added_by
@@ -148,7 +150,7 @@ erDiagram
     email_tokens {
         uuid id PK
         uuid account_id FK
-        varchar purpose "confirm_email, reset_password, change_email"
+        varchar purpose "confirm_email, reset_password, change_email, guardian_invite, ward_access, ..."
         varchar token_hash UK "SHA-256 hex"
         varchar new_email
         timestamptz expires_at
@@ -179,7 +181,7 @@ Constraints worth knowing:
 - `external_logins`: unique `(provider, provider_key)` and `(account_id, provider)`. `guardianships`: unique `(guardian, ward)` while `status <> 'ended'`. `known_devices`: unique `(account_id, device_id)`. `email_tokens`: unique `token_hash`.
 - `sessions`, `external_logins`, `email_tokens`, `known_devices`, `recovery_codes` cascade on account delete; `guardianships` and `credentials` do not (restrict).
 - `recovery_codes` (M5, 2FA): `account_id`, `code_hash` (SHA-256 of the normalised recovery code; unique per account), `created_at`, `used_at`. `credentials` also gained `totp_last_step` (bigint, last accepted TOTP step). See [identity.md](identity.md#two-step-verification-m5-totp).
-- Encrypted columns (`accounts.birth_date`, `credentials.totp_secret`) hold Data Protection cipher text; purposes `Ams.Identity.accounts.birth_date` and `Ams.Identity.credentials.totp_secret`. `guardianships` is created empty (phase 1). `external_logins` holds `(wca, <WCA user id>)` rows of accounts that sign in with the WCA ([wca-account](wca-account.md)); `credentials.password_hash` is null for them.
+- Encrypted columns (`accounts.birth_date`, `credentials.totp_secret`) hold Data Protection cipher text; purposes `Ams.Identity.accounts.birth_date` and `Ams.Identity.credentials.totp_secret`. `guardianships` is used since phase 1b ([guardianships](guardianships.md)); invitations to it are `email_tokens` rows (`guardian_invite`, `ward_access`). `sessions.acting_as_account_id` (migration `AddGuardianshipActingAs`, `ON DELETE SET NULL`) holds the child account a guardian is acting on. `external_logins` holds `(wca, <WCA user id>)` rows of accounts that sign in with the WCA ([wca-account](wca-account.md)); `credentials.password_hash` is null for them.
 - `account_roles`: unique `(account_id, role)`, checks on `role` (`board`, `content_editor`) and `source` (`manual`, `admin_login`), cascade on account delete (migration `AddAccountRoles`). Web roles only drive the "Admin" button of the public site; admin authorisation is the separate admin session ([admin-auth.md](admin-auth.md#web-roles-vs-admin-session)).
 - There are no ASP.NET Identity role, claim, user-login or user-token tables: staff authorisation comes from the admin session (Google groups with M2.9).
 

@@ -27,6 +27,10 @@ export interface HeaderInfo {
   state: HeaderState;
   /** `GET /api/auth/session` `showAdminPanel` (absent = false). */
   showAdminPanel: boolean;
+  /** First name of the child account a guardian is acting on (absent = the own account). */
+  actingName?: string | null;
+  /** The signed-in person tutors at least one account. */
+  hasWards?: boolean;
 }
 
 export function visibilityFor(state: HeaderKnowledge, showAdminPanel = false): HeaderVisibility {
@@ -41,8 +45,8 @@ export function visibilityFor(state: HeaderKnowledge, showAdminPanel = false): H
   };
 }
 
-/** Versioned: bump when the cached shape changes (v2 added the admin-panel flag). */
-export const HEADER_CACHE_KEY = 'ams.header.v2';
+/** Versioned: bump when the cached shape changes (v2 added the admin-panel flag, v3 the acting state and wards). */
+export const HEADER_CACHE_KEY = 'ams.header.v3';
 /** Short on purpose: a membership change (payment, cancellation) shows up in the menu within minutes. */
 export const HEADER_CACHE_TTL_MS = 3 * 60 * 1000;
 
@@ -74,13 +78,24 @@ export function readCachedState(
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { state, panel, at } = parsed as { state?: unknown; panel?: unknown; at?: unknown };
+    const { state, panel, acting, wards, at } = parsed as {
+      state?: unknown;
+      panel?: unknown;
+      acting?: unknown;
+      wards?: unknown;
+      at?: unknown;
+    };
     if (!isState(state) || typeof at !== 'number') return null;
     if (now - at >= HEADER_CACHE_TTL_MS || at > now) {
       storage.removeItem(HEADER_CACHE_KEY);
       return null;
     }
-    return { state, showAdminPanel: panel === true };
+    return {
+      state,
+      showAdminPanel: panel === true,
+      ...(typeof acting === 'string' ? { actingName: acting } : {}),
+      ...(wards === true ? { hasWards: true } : {}),
+    };
   } catch {
     return null;
   }
@@ -94,7 +109,13 @@ export function writeCachedState(
   try {
     storage?.setItem(
       HEADER_CACHE_KEY,
-      JSON.stringify({ state: info.state, panel: info.showAdminPanel, at: now }),
+      JSON.stringify({
+        state: info.state,
+        panel: info.showAdminPanel,
+        acting: info.actingName ?? null,
+        wards: info.hasWards === true,
+        at: now,
+      }),
     );
   } catch {
     /* storage full or blocked: the header just asks again next time */
@@ -110,9 +131,17 @@ export function clearCachedState(storage: StorageLike | null = browserStorage())
   }
 }
 
+/** `GET /api/auth/session` answer. */
+export interface SessionAnswer {
+  signedIn?: boolean;
+  showAdminPanel?: boolean;
+  actingName?: string | null;
+  hasWards?: boolean;
+}
+
 export interface HeaderDeps {
   /** `GET /api/auth/session`: always 200, `signedIn: false` for visitors (a 401 is still read as signed out). */
-  fetchSession: () => Promise<{ signedIn?: boolean; showAdminPanel?: boolean }>;
+  fetchSession: () => Promise<SessionAnswer>;
   /** `GET /api/me/membership`, only called once the visitor is known to be signed in. */
   fetchMembership: () => Promise<{ isMember: boolean }>;
   storage?: StorageLike | null;
@@ -135,7 +164,7 @@ export async function resolveHeaderState(deps: HeaderDeps): Promise<HeaderInfo |
   const now = deps.now ?? Date.now;
   const cached = readCachedState(storage, now());
   if (cached) return cached;
-  let session: { signedIn?: boolean; showAdminPanel?: boolean };
+  let session: SessionAnswer;
   try {
     session = await deps.fetchSession();
   } catch (error) {
@@ -147,9 +176,17 @@ export async function resolveHeaderState(deps: HeaderDeps): Promise<HeaderInfo |
     return ANONYMOUS;
   }
   const showAdminPanel = session.showAdminPanel === true;
+  const extra: Pick<HeaderInfo, 'actingName' | 'hasWards'> = {
+    ...(session.actingName ? { actingName: session.actingName } : {}),
+    ...(session.hasWards === true ? { hasWards: true } : {}),
+  };
   try {
     const membership = await deps.fetchMembership();
-    const info: HeaderInfo = { state: membership.isMember ? 'member' : 'user', showAdminPanel };
+    const info: HeaderInfo = {
+      state: membership.isMember ? 'member' : 'user',
+      showAdminPanel,
+      ...extra,
+    };
     writeCachedState(info, storage, now());
     return info;
   } catch (error) {
@@ -157,6 +194,6 @@ export async function resolveHeaderState(deps: HeaderDeps): Promise<HeaderInfo |
       writeCachedState(ANONYMOUS, storage, now());
       return ANONYMOUS;
     }
-    return { state: 'user', showAdminPanel };
+    return { state: 'user', showAdminPanel, ...extra };
   }
 }

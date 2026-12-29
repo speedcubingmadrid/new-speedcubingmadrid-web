@@ -106,6 +106,9 @@ internal sealed class Session
 
     public string? DeviceId { get; set; }
 
+    /// <summary>The ward this session acts on (a guardian switched to a child's account), or null for the own account.</summary>
+    public Guid? ActingAsAccountId { get; set; }
+
     public DateTimeOffset? RevokedAt { get; set; }
 }
 
@@ -133,7 +136,10 @@ internal enum GuardianshipStatus
     Ended,
 }
 
-/// <summary>Guardian to ward link (phase 1). Empty for now.</summary>
+/// <summary>
+/// Guardian to ward link (phase 1b): both sides are real accounts. Invitations of a second guardian are e-mail tokens
+/// (<see cref="EmailTokenPurpose.GuardianInvite"/>), so <see cref="GuardianshipStatus.Invited"/> is not used.
+/// </summary>
 internal sealed class Guardianship
 {
     public Guid Id { get; set; }
@@ -164,6 +170,12 @@ internal enum EmailTokenPurpose
 
     /// <summary>Link of the "account deactivated" e-mail (7 days): reactivates an account deactivated for inactivity.</summary>
     ReactivateAccount,
+
+    /// <summary>Invitation to become a guardian of <c>AccountId</c> (the ward), sent to <c>NewEmail</c> (7 days).</summary>
+    GuardianInvite,
+
+    /// <summary>Invitation to the ward <c>AccountId</c> to create its own sign-in with <c>NewEmail</c> and a password (7 days).</summary>
+    WardAccess,
 }
 
 /// <summary>A one-time 2FA recovery code (<c>identity.recovery_codes</c>). Only the SHA-256 of the normalised code is stored.</summary>

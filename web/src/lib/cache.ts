@@ -70,6 +70,8 @@ const PERSONAL_PREFIXES = [
   '/recuperar',
   '/confirmar-correo',
   '/reactivar-cuenta',
+  '/tutela',
+  '/acceso-propio',
   '/cuenta',
   '/hazte-socio',
   '/area-socios',

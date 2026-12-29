@@ -1,0 +1,9 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+{{ guardian_name }} ha aceptado la invitación y ahora también es tutor de la cuenta de {{ ward_name }}. Puede entrar en ella desde su propia cuenta.
+
+Puedes ver quién tutela la cuenta en Mi cuenta → Hijos y tutores:
+
+{{ account_link }}
+
+Si no esperabas este cambio, puedes quitarle la tutela desde ahí o escribirnos.

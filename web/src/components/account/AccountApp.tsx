@@ -6,20 +6,26 @@ import type { Me } from '../../lib/client/types';
 import AccessPanel from './AccessPanel';
 import ConsentsPanel from './ConsentsPanel';
 import DataPanel from './DataPanel';
+import GuardiansPanel from './GuardiansPanel';
 import { useResource } from './hooks';
 import MembershipPanel from './MembershipPanel';
 import MyDataPanel from './MyDataPanel';
 import ProfileAlert from './ProfileAlert';
 import { WcaNotice } from './WcaPanel';
 import type { WcaStatus } from '../../lib/client/wca';
+import { fullName, switchAccount } from '../../lib/client/guardians';
 
 const TABS = [
   { id: 'datos', label: 'Datos' },
   { id: 'acceso', label: 'Acceso' },
   { id: 'socio', label: 'Socio' },
   { id: 'consentimientos', label: 'Consentimientos' },
+  { id: 'hijos', label: 'Hijos y tutores' },
   { id: 'mis-datos', label: 'Mis datos' },
 ] as const;
+
+/** Tabs about the own sign-in and the own data request: hidden while a guardian acts on a child's account. */
+const OWN_ONLY: readonly TabId[] = ['acceso', 'mis-datos'];
 
 /**
  * Account area. Authentication is checked client-side: `GET /api/me` answering 401 redirects to
@@ -43,11 +49,15 @@ export default function AccountApp() {
     history.replaceState(null, '', `#${id}`);
   };
 
+  const acting = Boolean(me.data?.actor);
+  const tabs = TABS.filter((t) => !acting || !OWN_ONLY.includes(t.id));
+  const current: TabId = tabs.some((t) => t.id === tab) ? tab : 'datos';
+
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (delta === 0) return;
     event.preventDefault();
-    const next = TABS[(index + delta + TABS.length) % TABS.length]!;
+    const next = tabs[(index + delta + tabs.length) % tabs.length]!;
     select(next.id);
     refs.current[next.id]?.focus();
   };
@@ -58,13 +68,29 @@ export default function AccountApp() {
 
   return (
     <div>
-      <p>
-        Hola, <strong>{user.firstName}</strong>.
-      </p>
-      <ProfileAlert me={user} refreshKey={TABS.findIndex((t) => t.id === tab)} />
-      <WcaNotice status={wca} onLink={() => select('acceso')} />
+      {user.actor ? (
+        <div className="alert acting-banner" role="status">
+          <p>
+            Estás gestionando la cuenta de <strong>{fullName(user)}</strong>. Lo que cambies aquí se
+            guarda en su cuenta.
+          </p>
+          <button
+            type="button"
+            className="btn-button"
+            onClick={() => void switchAccount(null).catch(() => window.location.reload())}
+          >
+            Volver a mi cuenta
+          </button>
+        </div>
+      ) : (
+        <p>
+          Hola, <strong>{user.firstName}</strong>.
+        </p>
+      )}
+      <ProfileAlert me={user} refreshKey={tabs.findIndex((t) => t.id === current)} />
+      {!acting && <WcaNotice status={wca} onLink={() => select('acceso')} />}
       <div className="tabs" role="tablist" aria-label="Secciones de la cuenta">
-        {TABS.map((t, i) => (
+        {tabs.map((t, i) => (
           <button
             key={t.id}
             ref={(el) => {
@@ -73,9 +99,9 @@ export default function AccountApp() {
             type="button"
             role="tab"
             id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
+            aria-selected={current === t.id}
             aria-controls={`panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
+            tabIndex={current === t.id ? 0 : -1}
             onClick={() => select(t.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
           >
@@ -83,12 +109,13 @@ export default function AccountApp() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
-        {tab === 'datos' && <DataPanel me={user} onChange={me.setData} />}
-        {tab === 'acceso' && <AccessPanel />}
-        {tab === 'socio' && <MembershipPanel />}
-        {tab === 'consentimientos' && <ConsentsPanel />}
-        {tab === 'mis-datos' && <MyDataPanel />}
+      <div role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`} tabIndex={0}>
+        {current === 'datos' && <DataPanel me={user} onChange={me.setData} />}
+        {current === 'acceso' && <AccessPanel />}
+        {current === 'socio' && <MembershipPanel />}
+        {current === 'consentimientos' && <ConsentsPanel />}
+        {current === 'hijos' && <GuardiansPanel me={user} />}
+        {current === 'mis-datos' && <MyDataPanel />}
       </div>
     </div>
   );

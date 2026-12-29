@@ -78,6 +78,17 @@ internal static class AdminEndpoints
             .AddEndpointFilter<ValidationFilter<SecurityActionBody>>()
             .RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces<AccountSecurityState>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
+        // Guardianships (phase 1b): read freely; adding or ending one needs a reason and a recent sign-in.
+        people.MapGet("/{id:guid}/guardianships", ListGuardianships).Produces<Guardians.BoardGuardianshipsResponse>().ProducesProblem(StatusCodes.Status404NotFound);
+        people.MapPost("/{id:guid}/guardianships", AddGuardianship)
+            .AddEndpointFilter<ValidationFilter<AddGuardianshipBody>>()
+            .RequireAuthorization(AdminAuth.PolicyRecentAuth)
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+        people.MapPost("/{id:guid}/guardianships/{guardianshipId:guid}/end", EndGuardianship)
+            .AddEndpointFilter<ValidationFilter<SecurityActionBody>>()
+            .RequireAuthorization(AdminAuth.PolicyRecentAuth)
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -160,6 +171,25 @@ internal static class AdminEndpoints
 
     private static async Task<IResult> UnlinkWca(Guid id, SecurityActionBody body, AccountSecurityService security, CancellationToken ct) =>
         await security.UnlinkWcaAsync(id, body, ct);
+
+    private static async Task<IResult> ListGuardianships(Guid id, Guardians.GuardianshipService guardians, CancellationToken ct) =>
+        await guardians.BoardListAsync(id, ct) is { } list ? TypedResults.Ok(list) : NotFound();
+
+    private static async Task<IResult> AddGuardianship(Guid id, AddGuardianshipBody body, Guardians.GuardianshipService guardians, CancellationToken ct) =>
+        BoardResult(await guardians.BoardAddAsync(id, body.GuardianUsername!, body.Reason!.Trim(), ct));
+
+    private static async Task<IResult> EndGuardianship(Guid id, Guid guardianshipId, SecurityActionBody body, Guardians.GuardianshipService guardians, CancellationToken ct) =>
+        BoardResult(await guardians.BoardEndAsync(id, guardianshipId, body.Reason!.Trim(), ct));
+
+    private static IResult BoardResult(Guardians.GuardianResult result) => result.Error switch
+    {
+        null => TypedResults.NoContent(),
+        Guardians.GuardianErrors.NotFound => NotFound(),
+        Guardians.GuardianErrors.Cycle => AuthEndpoints.Problem(409, result.Error, "Esa persona no puede ser tutora de esta cuenta (es la misma o la tutela)."),
+        Guardians.GuardianErrors.AlreadyGuardian => AuthEndpoints.Problem(409, result.Error, "Ya es tutora de esta cuenta."),
+        Guardians.GuardianErrors.GuardianMinor => AuthEndpoints.Problem(409, result.Error, "Un menor de edad no puede ser tutor."),
+        _ => AuthEndpoints.Problem(409, result.Error, "No se ha podido completar."),
+    };
 
     /// <summary>
     /// Antiforgery tokens are bound to the signed-in principal. Issues one for <paramref name="principal"/> (the admin one) even

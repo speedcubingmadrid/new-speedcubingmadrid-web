@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>{{ guardian_name }} ha aceptado la invitación y ahora también es tutor de la cuenta de {{ ward_name }}. Puede entrar en ella desde su propia cuenta.</mj-text>
+    <mj-text>Puedes ver quién tutela la cuenta en Mi cuenta → Hijos y tutores.</mj-text>
+    <mj-button href="{{ account_link }}">Ir a Mi cuenta</mj-button>
+    <mj-text>Si no esperabas este cambio, puedes quitarle la tutela desde ahí o escribirnos.</mj-text>
+  </mj-column>
+</mj-section>
