@@ -91,7 +91,9 @@ Why: the WCA cannot be made to ask for its password again. Its OAuth server (Doo
 
 `POST /api/me/wca/unlink {newPassword}` (rate limit `auth-account`; password rules as for a change of password) → `WcaAccountService.UnlinkAsync`: only when the external login has `had_password` (otherwise 409 `wca_unlink_not_allowed`; a WCA sign-up has no e-mail/password to fall back to; not linked → 409 `wca_not_linked`). It removes the external login, clears `wca_user_id`, **`wca_id`** (decided: it may belong to the wrong WCA account) and `wca_name`, writes `WcaUnlinked`, sets the new password (new security stamp), revokes the other sessions, re-issues the current cookie, audits `identity.wca_unlinked` and mails `wca-unlinked` (close-sessions and reset links). 2FA is not restored (it was removed at link time; the person can enable it again).
 
-Rows linked before migration `AddWcaNameAndUnlink` have `had_password = false` (cannot be unlinked) and no `wca_name` until the next WCA sign-in; only staging test data is affected.
+Rows linked before migration `AddWcaNameAndUnlink` got `had_password = false`. Migration `BackfillWcaHadPassword` repairs them: linking clears the password hash, so it compares timestamps instead (a WCA sign-up writes the credential and the external login with the same instant; a link is added to an older credential). They have no `wca_name` until the next WCA sign-in.
+
+**By the board** (panel, person file > Seguridad de la cuenta > "Desvincular la WCA"; `POST /api/admin/people/{id}/security/wca-unlink {reason}`, board only, recent sign-in): works for any WCA account, including a WCA sign-up. Same data changes and `WcaUnlinked` event as above, but no password is set: every session is revoked, the stamp rotated, the audit is `identity.security.wca_unlinked` `{reason, hadWcaId, sessionsRevoked}` and the mail `wca-unlinked-board` sends the person to `/recuperar` to choose a password. Details in [Identity](identity.md#board-side-account-security-actions-m5).
 
 ## Accounts without password
 
@@ -115,6 +117,7 @@ Hangfire job `wca-id-check` (`IIdentityJobs.CheckWcaIdsAsync`, 01:30 Madrid, def
 | --- | --- | --- |
 | `wca-linked` | Has vinculado tu cuenta de la WCA | The account |
 | `wca-unlinked` | Has desvinculado tu cuenta de la WCA | The account (after unlinking) |
+| `wca-unlinked-board` | Se ha desvinculado tu cuenta de la WCA | The account (after the board unlinked it) |
 | `wca-email-registered` | Ya tienes una cuenta en AMS | Owner of an e-mail used in a WCA sign-up |
 | `wca-login-hint` | Tu cuenta de AMS entra con la WCA | "Forgot password" of a WCA account |
 | `wca-id-assigned` | Ya tienes WCA ID | The account (nightly job) |
@@ -131,5 +134,5 @@ Hangfire job `wca-id-check` (`IIdentityJobs.CheckWcaIdsAsync`, 01:30 Madrid, def
 ## Tests
 
 - `tests/Ams.Wca.Tests/WcaOAuthTests.cs`: authorize URL, token exchange + `/me`, refused code (no secret in the message), PKCE, WCA ID normalisation, fake one-time codes, user lookup.
-- `tests/Ams.Api.IntegrationTests/WcaAccountTests.cs` (host with the simulator): forged/missing state, cancel, sign-up + sign-in, taken e-mail, taken WCA ID + board mail, link with confirmation (nothing linked before `link/confirm`, password removed, other sessions out, forgot-password hint, second link refused) and unlink (new password checked, WCA ID removed, password login works, the WCA account is free again), "No es mi cuenta" and a WCA sign-up that cannot be unlinked, link after sign-out, notice and not-yet, config endpoint, expired sign-up, nightly check, simulator redirect guard.
+- `tests/Ams.Api.IntegrationTests/WcaAccountTests.cs` (host with the simulator): forged/missing state, cancel, sign-up + sign-in, taken e-mail, taken WCA ID + board mail, link with confirmation (nothing linked before `link/confirm`, password removed, other sessions out, forgot-password hint, second link refused) and unlink (new password checked, WCA ID removed, password login works, the WCA account is free again), "No es mi cuenta" and a WCA sign-up that cannot be unlinked, board unlink of a WCA sign-up (signed out, WCA data gone, mail, real reset link, WCA account free again), link after sign-out, notice and not-yet, config endpoint, expired sign-up, nightly check, simulator redirect guard.
 - e2e `e2e/tests/09-wca.spec.ts`: sign-up with the WCA through the UI, link from Mi cuenta, WCA ID in the login field.

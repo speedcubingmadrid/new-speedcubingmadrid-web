@@ -395,6 +395,45 @@ public class WcaAccountTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_board_unlinks_a_wca_sign_up_and_the_person_chooses_a_password()
+    {
+        var person = new WcaPerson(NewUserId(), NewWcaId(), "Lucía García", "ES");
+        var (email, member) = await WcaAccountAsync(person);
+        using var _ = member;
+        using var admin = Host.NewClient();
+        await Admin.AdminTestAuth.SignInAsync(admin);
+        var id = (await ApiClient.JsonAsync(await admin.GetAsync("/api/admin/people?q=" + Uri.EscapeDataString(email))))
+            .GetProperty("items")[0].GetProperty("accountId").GetGuid();
+        var url = $"/api/admin/people/{id}/security/wca-unlink";
+        Assert.True((await ApiClient.JsonAsync(await admin.GetAsync($"/api/admin/people/{id}/security"))).GetProperty("wcaLinked").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(url, new { })).StatusCode);
+        var unlink = await admin.PostAsync(url, new { reason = "Vinculada a otra cuenta de la WCA" });
+        Assert.Equal(HttpStatusCode.OK, unlink.StatusCode);
+        Assert.False((await ApiClient.JsonAsync(unlink)).GetProperty("wcaLinked").GetBoolean());
+
+        // Signed out everywhere, the WCA data is gone from the file and the person is told how to choose a password.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/me")).StatusCode);
+        var file = await ApiClient.JsonAsync(await admin.GetAsync($"/api/admin/people/{id}"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, file.GetProperty("wcaId").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, file.GetProperty("wcaUserId").ValueKind);
+        var mail = await Host.Mail.WaitForAsync(email, m => m.Subject == "Se ha desvinculado tu cuenta de la WCA");
+        Assert.Contains("/recuperar", mail.TextBody, StringComparison.Ordinal);
+
+        // "Forgot password" now sends a real reset link, and the WCA person is a stranger again.
+        using var anonymous = Host.NewClient();
+        await anonymous.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.Accepted, (await anonymous.PostAsync("/api/auth/forgot-password", new { email })).StatusCode);
+        await Host.Mail.WaitForAsync(email, m => m.TextBody.Contains("/recuperar?token=", StringComparison.Ordinal));
+        using var wca = Host.NewClient();
+        Assert.Equal("/registro?wca=1", Location(await SignInWithWcaAsync(wca, person)));
+
+        var again = await admin.PostAsync(url, new { reason = "Otra vez" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("wca_not_linked", (await ApiClient.JsonAsync(again)).GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task A_link_started_by_another_session_is_refused()
     {
         var email = await Host.RegisteredEmailAsync();

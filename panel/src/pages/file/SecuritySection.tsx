@@ -5,6 +5,7 @@ import {
   useAccountSecurity,
   useCloseSessions,
   useResetTwoFactor,
+  useUnlinkWca,
   useUnlockAccount,
 } from "../../api/security";
 import type { PersonFile } from "../../api/types";
@@ -14,12 +15,13 @@ import { errorMessage } from "../../lib/errors";
 import {
   canCloseSessions,
   canResetTwoFactor,
+  canUnlinkWca,
   canUnlock,
   lockLabel,
   twoFactorLabel,
 } from "../../lib/security";
 
-type Action = "reset" | "unlock" | "close" | null;
+type Action = "reset" | "unlock" | "close" | "wca" | null;
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -33,7 +35,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /**
- * "Seguridad de la cuenta": state of the second factor, lockout and sessions, and the three board actions for a member who
+ * "Seguridad de la cuenta": state of the second factor, lockout, sessions and WCA link, and the board actions for a member who
  * cannot sign in. Each needs a reason (audited) and a recent sign-in; the global modal handles `reauth_required`.
  */
 export function SecuritySection({ person }: { person: PersonFile }) {
@@ -42,6 +44,7 @@ export function SecuritySection({ person }: { person: PersonFile }) {
   const reset = useResetTwoFactor(id);
   const unlock = useUnlockAccount(id);
   const close = useCloseSessions(id);
+  const unlinkWca = useUnlinkWca(id);
   const [action, setAction] = useState<Action>(null);
 
   const done = (message: string) => {
@@ -52,6 +55,7 @@ export function SecuritySection({ person }: { person: PersonFile }) {
     reset.reset();
     unlock.reset();
     close.reset();
+    unlinkWca.reset();
     setAction(null);
   };
 
@@ -88,8 +92,25 @@ export function SecuritySection({ person }: { person: PersonFile }) {
           <Button variant="light" disabled={!canCloseSessions(state)} onClick={() => setAction("close")}>
             Cerrar todas las sesiones
           </Button>
+          <Button variant="light" disabled={!canUnlinkWca(state)} onClick={() => setAction("wca")}>
+            Desvincular la WCA
+          </Button>
         </Group>
       </Stack>
+
+      <ReasonDialog
+        key={`wca-${action === "wca"}`}
+        opened={action === "wca"}
+        title="Desvincular la cuenta de la WCA"
+        warning="Hazlo solo a petición de la persona o si la cuenta está vinculada a una cuenta de la WCA que no es la suya."
+        description="Se quitan el vínculo con la WCA y el WCA ID de la ficha, se cierran todas sus sesiones y se le envía un correo para que elija una contraseña. Después podrá volver a vincular su cuenta de la WCA."
+        submitLabel="Desvincular"
+        danger
+        loading={unlinkWca.isPending}
+        error={unlinkWca.isError ? errorMessage(unlinkWca.error) : null}
+        onSubmit={(reason) => unlinkWca.mutate({ reason }, { onSuccess: () => done("WCA desvinculada.") })}
+        onClose={dismiss}
+      />
 
       <ReasonDialog
         key={`reset-${action === "reset"}`}

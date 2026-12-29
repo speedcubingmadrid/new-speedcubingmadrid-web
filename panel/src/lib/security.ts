@@ -52,3 +52,10 @@ export function lockLabel(
 export function usernameMatches(typed: string, username: string): boolean {
   return username.length > 0 && typed.trim() === username;
 }
+
+/** Unlinking is offered only while the account signs in with the WCA. */
+export function canUnlinkWca(
+  state: Pick<AccountSecurityState, "wcaLinked">,
+): boolean {
+  return state.wcaLinked;
+}
