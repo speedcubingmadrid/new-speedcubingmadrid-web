@@ -1,0 +1,5 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+{{ if by_board }}La junta de la AMS ha quitado tu tutela de la cuenta de {{ ward_name }}.{{ else }}Otro tutor ha quitado tu tutela de la cuenta de {{ ward_name }}.{{ end }} Ya no puedes entrar en ella desde tu cuenta. Tu propia cuenta no cambia.
+
+Si crees que es un error, responde a este correo o escríbenos desde el formulario de contacto.

@@ -35,28 +35,41 @@ internal sealed record MeResponse(
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Roles,
     bool ShowAdminPanel,
-    bool TwoFactorEnabled)
+    bool TwoFactorEnabled,
+    bool HasOwnAccess = true,
+    ActorResponse? Actor = null)
 {
-    public static MeResponse From(Account account, ApplicationCredential credential, IReadOnlyList<string> roles) => new(
+    /// <summary>
+    /// <paramref name="account"/> is the managed account (the ward while acting); <paramref name="credential"/> its own sign-in
+    /// (null for a child without own access); <paramref name="roles"/> and <paramref name="actor"/> belong to the signed-in person.
+    /// </summary>
+    public static MeResponse From(Account account, ApplicationCredential? credential, IReadOnlyList<string> roles, ActorResponse? actor = null) => new(
         account.Id,
         account.Username,
         account.FirstName,
         account.LastName,
-        credential.UserName ?? string.Empty,
-        credential.EmailConfirmed,
+        credential?.UserName ?? string.Empty,
+        credential?.EmailConfirmed == true,
         account.ContactEmail,
         account.BirthDate,
         account.WcaId,
         account.CreatedAt,
         roles,
         roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard), // user decision D-054: only the board sees the button
-        credential.TwoFactorEnabled);
+        credential?.TwoFactorEnabled == true,
+        credential is not null,
+        actor);
 }
+
+/// <summary>Who is acting while a guardian manages a ward's account (<c>GET /api/me</c>): the signed-in person.</summary>
+internal sealed record ActorResponse(Guid AccountId, string FirstName, string LastName);
 
 internal sealed record LoginResponse(MeResponse Me, string ReturnUrl);
 
 /// <summary>Answer of <c>GET /api/auth/session</c> (always 200): whether a member session is active and whether to show the admin button.</summary>
-internal sealed record SessionStateResponse(bool SignedIn, bool ShowAdminPanel)
+/// <param name="ActingName">First name of the child account the session acts on (null on the own account).</param>
+/// <param name="HasWards">The signed-in person tutors at least one account (the header offers "Hijos y tutores").</param>
+internal sealed record SessionStateResponse(bool SignedIn, bool ShowAdminPanel, string? ActingName = null, bool HasWards = false)
 {
     public static readonly SessionStateResponse Anonymous = new(false, false);
 }

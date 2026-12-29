@@ -19,9 +19,21 @@ internal interface ISessionService
     /// <summary>Revokes every active session except <paramref name="exceptSessionId"/> (null = all). Returns how many.</summary>
     Task<int> RevokeAllExceptAsync(Guid accountId, Guid? exceptSessionId, CancellationToken cancellationToken = default);
 
-    /// <summary>Used by the cookie validation: true when the session is active and the security stamp still matches.</summary>
-    Task<bool> IsActiveAsync(Guid sessionId, string? securityStamp, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Used by the cookie validation: null when the session is revoked or the security stamp changed; otherwise the ward the
+    /// session acts on (only while the guardianship is still active).
+    /// </summary>
+    Task<SessionCheck?> CheckAsync(Guid sessionId, string? securityStamp, CancellationToken cancellationToken = default);
+
+    /// <summary>Makes the session act on <paramref name="wardAccountId"/> (null = the own account). The caller checks the guardianship.</summary>
+    Task SetActingAsync(Guid sessionId, Guid? wardAccountId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every session of <paramref name="guardianAccountId"/> acting on <paramref name="wardAccountId"/> goes back to the own account.</summary>
+    Task ClearActingAsync(Guid guardianAccountId, Guid wardAccountId, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Result of a valid session check: the ward it acts on, if any.</summary>
+internal sealed record SessionCheck(Guid? ActingAsAccountId);
 
 internal sealed class SessionService(IdentityDbContext db, IMemoryCache cache, TimeProvider time) : ISessionService
 {
@@ -33,13 +45,25 @@ internal sealed class SessionService(IdentityDbContext db, IMemoryCache cache, T
     /// <summary>Sessions idle for longer than this are not listed (their cookie expired anyway).</summary>
     private static readonly TimeSpan ListWindow = TimeSpan.FromDays(31);
 
-    private sealed record Validated(string? Stamp);
+    private sealed record Validated(string? Stamp, Guid? ActingAs);
 
     private static string CacheKey(Guid sessionId) => "ams:session:" + sessionId.ToString("N");
 
     public async Task<Session> CreateAsync(ApplicationCredential credential, string? ipHash, string? userAgent, string? deviceId, CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();
+
+        // "Al entrar se abre la última que usó": the last ward this guardian acted on, if the guardianship is still active.
+        var lastActing = await db.Accounts.AsNoTracking()
+            .Where(a => a.Id == credential.AccountId && a.LastActingAccountId != null)
+            .Select(a => a.LastActingAccountId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (lastActing is { } ward && !await db.Guardianships.AnyAsync(
+                g => g.GuardianAccountId == credential.AccountId && g.WardAccountId == ward && g.Status == GuardianshipStatus.Active, cancellationToken))
+        {
+            lastActing = null;
+        }
+
         var session = new Session
         {
             Id = Guid.CreateVersion7(),
@@ -50,6 +74,7 @@ internal sealed class SessionService(IdentityDbContext db, IMemoryCache cache, T
             IpHash = ipHash,
             UserAgent = userAgent is { Length: > 400 } ? userAgent[..400] : userAgent,
             DeviceId = deviceId,
+            ActingAsAccountId = lastActing,
         };
         db.Sessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);
@@ -89,48 +114,101 @@ internal sealed class SessionService(IdentityDbContext db, IMemoryCache cache, T
         return rows;
     }
 
-    public async Task<bool> IsActiveAsync(Guid sessionId, string? securityStamp, CancellationToken cancellationToken = default)
+    public async Task<SessionCheck?> CheckAsync(Guid sessionId, string? securityStamp, CancellationToken cancellationToken = default)
     {
         if (cache.TryGetValue(CacheKey(sessionId), out Validated? cached) && cached!.Stamp == securityStamp)
         {
-            return true;
+            return new SessionCheck(cached.ActingAs);
         }
 
         var row = await db.Sessions.AsNoTracking()
             .Where(s => s.Id == sessionId && s.RevokedAt == null)
-            .Join(db.Credentials, s => s.CredentialId, c => c.Id, (s, c) => new { s.LastSeenAt, c.SecurityStamp })
+            .Join(db.Credentials, s => s.CredentialId, c => c.Id, (s, c) => new
+            {
+                s.AccountId,
+                s.LastSeenAt,
+                s.ActingAsAccountId,
+                c.SecurityStamp,
+                // Re-checked on every validation: a guardianship that ended stops the acting state at once.
+                ActingAllowed = s.ActingAsAccountId != null && db.Guardianships.Any(g =>
+                    g.GuardianAccountId == s.AccountId && g.WardAccountId == s.ActingAsAccountId && g.Status == GuardianshipStatus.Active),
+            })
             .FirstOrDefaultAsync(cancellationToken);
         if (row is null || row.SecurityStamp != securityStamp)
         {
             cache.Remove(CacheKey(sessionId));
-            return false;
+            return null;
         }
 
         var now = time.GetUtcNow();
+        if (row.ActingAsAccountId is not null && !row.ActingAllowed)
+        {
+            await db.Sessions.Where(s => s.Id == sessionId)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.ActingAsAccountId, (Guid?)null), cancellationToken);
+        }
+
         if (now - row.LastSeenAt >= LastSeenInterval)
         {
             await db.Sessions.Where(s => s.Id == sessionId)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.LastSeenAt, now), cancellationToken);
         }
 
-        cache.Set(CacheKey(sessionId), new Validated(row.SecurityStamp), ValidationCacheTtl);
-        return true;
+        var acting = row.ActingAllowed ? row.ActingAsAccountId : null;
+        cache.Set(CacheKey(sessionId), new Validated(row.SecurityStamp, acting), ValidationCacheTtl);
+        return new SessionCheck(acting);
+    }
+
+    public async Task SetActingAsync(Guid sessionId, Guid? wardAccountId, CancellationToken cancellationToken = default)
+    {
+        await db.Sessions.Where(s => s.Id == sessionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ActingAsAccountId, wardAccountId), cancellationToken);
+        cache.Remove(CacheKey(sessionId));
+    }
+
+    public async Task ClearActingAsync(Guid guardianAccountId, Guid wardAccountId, CancellationToken cancellationToken = default)
+    {
+        var query = db.Sessions.Where(s => s.AccountId == guardianAccountId && s.ActingAsAccountId == wardAccountId);
+        var ids = await query.Select(s => s.Id).ToListAsync(cancellationToken);
+        await query.ExecuteUpdateAsync(set => set.SetProperty(s => s.ActingAsAccountId, (Guid?)null), cancellationToken);
+        foreach (var id in ids)
+        {
+            cache.Remove(CacheKey(id));
+        }
     }
 }
 
-/// <summary><c>OnValidatePrincipal</c>: rejects cookies of revoked sessions or with an outdated security stamp.</summary>
+/// <summary>
+/// <c>OnValidatePrincipal</c>: rejects cookies of revoked sessions or with an outdated security stamp, and adds the
+/// <c>acting_as</c> claim when the session acts on a ward (the cookie itself never carries it: <c>sub</c> is always the
+/// own account and the acting state lives on the server).
+/// </summary>
 internal static class SessionCookieValidator
 {
     public static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
         var principal = context.Principal;
-        var ok = Guid.TryParse(principal?.FindFirst(AuthConstants.ClaimSession)?.Value, out var sessionId)
-            && await context.HttpContext.RequestServices.GetRequiredService<ISessionService>()
-                .IsActiveAsync(sessionId, principal?.FindFirst(AuthConstants.ClaimStamp)?.Value, context.HttpContext.RequestAborted);
-        if (!ok)
+        var check = Guid.TryParse(principal?.FindFirst(AuthConstants.ClaimSession)?.Value, out var sessionId)
+            ? await context.HttpContext.RequestServices.GetRequiredService<ISessionService>()
+                .CheckAsync(sessionId, principal?.FindFirst(AuthConstants.ClaimStamp)?.Value, context.HttpContext.RequestAborted)
+            : null;
+        if (check is null)
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(AuthConstants.Scheme);
+            return;
+        }
+
+        if (principal!.Identity is System.Security.Claims.ClaimsIdentity identity)
+        {
+            foreach (var claim in identity.FindAll(AuthConstants.ClaimActingAs).ToList())
+            {
+                identity.RemoveClaim(claim);
+            }
+
+            if (check.ActingAsAccountId is { } ward)
+            {
+                identity.AddClaim(new System.Security.Claims.Claim(AuthConstants.ClaimActingAs, ward.ToString()));
+            }
         }
     }
 }

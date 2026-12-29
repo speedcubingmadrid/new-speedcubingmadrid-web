@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import OwnAccessForm from '../components/auth/OwnAccessForm.tsx';
+
+const token = Astro.url.searchParams.get('token') ?? '';
+const text = { title: 'Crea tu contraseña' };
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <OwnAccessForm client:load token={token} />
+    </div>
+  </section>
+</Base>

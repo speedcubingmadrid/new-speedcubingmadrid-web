@@ -45,6 +45,10 @@ internal static class AuthSetup
         services.AddSingleton<IValidator<ChangeEmailBody>, ChangeEmailValidator>();
         services.AddSingleton<IValidator<ChangePasswordBody>, ChangePasswordValidator>();
         services.AddSingleton<IValidator<WcaUnlinkBody>, WcaUnlinkValidator>();
+        services.AddScoped<Guardians.GuardianshipService>();
+        services.AddSingleton<IValidator<Guardians.CreateWardBody>, Guardians.CreateWardValidator>();
+        services.AddSingleton<IValidator<Guardians.EmailBody>, Guardians.EmailBodyValidator>();
+        services.AddSingleton<IValidator<Guardians.OwnAccessBody>, Guardians.OwnAccessValidator>();
         services.AddSingleton<IValidator<TwoFactorLoginBody>, TwoFactorLoginValidator>();
         services.AddSingleton<IValidator<TwoFactorPasswordBody>, TwoFactorPasswordValidator>();
         services.AddSingleton<IValidator<TwoFactorConfirmBody>, TwoFactorConfirmValidator>();

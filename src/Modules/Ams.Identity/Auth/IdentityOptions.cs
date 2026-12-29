@@ -28,6 +28,9 @@ internal static class AuthConstants
     public const string ClaimSession = "sid";
     public const string ClaimStamp = "sst";
 
+    /// <summary>Added per request by the session validator while a guardian acts on a ward (never stored in the cookie).</summary>
+    public const string ClaimActingAs = "acting_as";
+
     public const string PolicyAuthIp = "auth-ip";
     public const string PolicyAuthAccount = "auth-account";
     public const string PolicyForgot = "forgot";

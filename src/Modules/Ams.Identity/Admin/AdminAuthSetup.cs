@@ -78,6 +78,7 @@ internal static class AdminAuthSetup
         services.AddScoped<AccountRoleService>();
         services.AddScoped<AccountSecurityService>();
         services.AddSingleton<FluentValidation.IValidator<SecurityActionBody>, SecurityActionValidator>();
+        services.AddSingleton<FluentValidation.IValidator<AddGuardianshipBody>, AddGuardianshipValidator>();
         services.AddSingleton<FluentValidation.IValidator<ResetTwoFactorBody>, ResetTwoFactorValidator>();
         services.AddSingleton<FluentValidation.IValidator<UpdatePersonBody>, UpdatePersonValidator>();
         services.AddSingleton<FluentValidation.IValidator<RevealPersonBody>, RevealPersonValidator>();

@@ -37,6 +37,17 @@ See [accounts](accounts.md#wca-account).
 | Ya tienes WCA ID | The nightly check found the WCA ID of a linked account that had none | The account's address |
 | WCA ID ya vinculado | A WCA ID or WCA account is already on another account (sign-up, link, nightly check), or differs from the one the board typed; only user names and the WCA ID, never e-mails | The board (`Membership:BoardEmail`) |
 
+## Children and guardians
+
+See [accounts.md](accounts.md#children-and-guardians).
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Te invitan a ser tutor de una cuenta de AMS | A guardian invites another guardian from the child's account; carries the `/tutela` link (7 days) | The invited address |
+| Hay un nuevo tutor en la cuenta de *X* | Someone accepted an invitation, or the board added a guardian | The login address of every **other** active guardian |
+| Ya no eres tutor de la cuenta de *X* | A guardian was removed by another guardian or by the board (not when leaving by oneself) | The removed guardian's login address |
+| Crea tu contraseña de AMS | A guardian gave the child its own access; carries the `/acceso-propio` link (7 days) | The child's address (it becomes its login address) |
+
 ## Contact form
 
 | E-mail | When | Recipient |

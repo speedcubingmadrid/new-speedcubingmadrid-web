@@ -1,0 +1,10 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola,</mj-text>
+    <mj-text>{{ inviter_name }} te invita a ser tutor de la cuenta de {{ ward_name }} en la web de la Asociación Madrileña de Speedcubing.</mj-text>
+    <mj-text>Como tutor podrás entrar en esa cuenta desde la tuya para ver y cambiar sus datos, su cuota y sus consentimientos. Lo que hagas en ella quedará registrado a tu nombre.</mj-text>
+    <mj-text>Para aceptar, abre este enlace (caduca en 7 días). Te pedirá entrar con tu cuenta de AMS; si no tienes, podrás crearla.</mj-text>
+    <mj-button href="{{ accept_link }}">Aceptar la invitación</mj-button>
+    <mj-text>Si no conoces a {{ inviter_name }} o no esperabas esta invitación, ignora este correo: no pasará nada.</mj-text>
+  </mj-column>
+</mj-section>

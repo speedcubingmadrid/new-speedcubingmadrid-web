@@ -22,6 +22,19 @@ internal sealed record SecurityActionBody(string? Reason = null);
 
 internal sealed record ResetTwoFactorBody(string? Reason = null, string? Confirm = null);
 
+/// <summary>Panel: make the account with <paramref name="GuardianUsername"/> a guardian of this one.</summary>
+internal sealed record AddGuardianshipBody(string? GuardianUsername = null, string? Reason = null);
+
+internal sealed class AddGuardianshipValidator : AbstractValidator<AddGuardianshipBody>
+{
+    public AddGuardianshipValidator()
+    {
+        RuleFor(x => x.GuardianUsername).Must(u => !string.IsNullOrWhiteSpace(u) && u.Trim().Length <= 30)
+            .WithErrorCode("username_required").WithMessage("username_required");
+        RuleFor(x => x.Reason).Must(SecurityActionRules.ReasonValid).WithErrorCode("reason_required").WithMessage("reason_required");
+    }
+}
+
 internal static class SecurityActionRules
 {
     public const int ReasonMin = 3;
