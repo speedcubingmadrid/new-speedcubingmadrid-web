@@ -174,7 +174,7 @@ erDiagram
 
 Constraints worth knowing:
 
-- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`); `accounts.wca_user_id` unique partial index `ix_accounts_wca_user_id` (migration `AddWcaAccountLink`, which also adds `wca_not_yet_at`); `accounts.wca_name` and `external_logins.had_password` come from `AddWcaNameAndUnlink`.
+- `accounts.username` unique (`ix_accounts_username`) plus check `^[a-z0-9._]{3,30}$`; `accounts.wca_id` unique **partial** index (`WHERE wca_id IS NOT NULL`); `accounts.wca_user_id` unique partial index `ix_accounts_wca_user_id` (migration `AddWcaAccountLink`, which also adds `wca_not_yet_at`); `accounts.wca_name` and `external_logins.had_password` come from `AddWcaNameAndUnlink`; `BackfillWcaHadPassword` sets `had_password` for links made before it (data only).
 - `credentials`: unique `login_email`, unique `normalized_login_email`, unique `account_id`; check `login_email = lower(login_email)`; FK to `accounts` with `RESTRICT`.
 - `external_logins`: unique `(provider, provider_key)` and `(account_id, provider)`. `guardianships`: unique `(guardian, ward)` while `status <> 'ended'`. `known_devices`: unique `(account_id, device_id)`. `email_tokens`: unique `token_hash`.
 - `sessions`, `external_logins`, `email_tokens`, `known_devices`, `recovery_codes` cascade on account delete; `guardianships` and `credentials` do not (restrict).

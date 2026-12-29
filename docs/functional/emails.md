@@ -30,6 +30,7 @@ See [accounts](accounts.md#wca-account).
 | E-mail | When | Recipient |
 | --- | --- | --- |
 | Has desvinculado tu cuenta de la WCA | The WCA was unlinked from Mi cuenta with a new password (WCA ID removed, other devices signed out); carries the "Cerrar todas las sesiones de mi cuenta" and change-password links | The account's address |
+| Se ha desvinculado tu cuenta de la WCA | The board unlinked the WCA from the panel (WCA ID removed, every device signed out); carries the link to choose a password | The account's address |
 | Has vinculado tu cuenta de la WCA | The account was linked to the WCA from Mi cuenta (password and two-step verification removed, other devices signed out); carries the "Cerrar todas las sesiones de mi cuenta" link | The account's address |
 | Ya tienes una cuenta en AMS | Someone signed up with the WCA using an address that already has an account: sign in and link the WCA from Mi cuenta | The existing account's address |
 | Tu cuenta de AMS entra con la WCA | "He olvidado mi contraseña" for an account that signs in with the WCA (no reset link) | The account's address |

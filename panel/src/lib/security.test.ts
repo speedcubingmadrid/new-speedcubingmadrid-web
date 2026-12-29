@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canCloseSessions,
   canResetTwoFactor,
+  canUnlinkWca,
   canUnlock,
   lockLabel,
   twoFactorLabel,
@@ -25,6 +26,10 @@ describe("security actions availability", () => {
   it("enables unlock only for a locked account", () => {
     expect(canUnlock(base)).toBe(false);
     expect(canUnlock({ ...base, lockedOut: true })).toBe(true);
+  });
+  it("offers the WCA unlink only for a linked account", () => {
+    expect(canUnlinkWca({ wcaLinked: false })).toBe(false);
+    expect(canUnlinkWca({ wcaLinked: true })).toBe(true);
   });
   it("enables closing sessions only when there are open ones", () => {
     expect(canCloseSessions(base)).toBe(false);

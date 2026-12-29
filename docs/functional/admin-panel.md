@@ -51,11 +51,12 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 ## Web roles (board)
 
-In the person file, **"Seguridad de la cuenta"** shows whether the person has two-step verification (and how many recovery codes are left), whether the account is locked by failed attempts (and until when) and how many sessions are open, with three buttons. Each asks for a reason (3-200 characters, kept in the audit log) and, if the board member signed in a while ago, to confirm their identity again:
+In the person file, **"Seguridad de la cuenta"** shows whether the person has two-step verification (and how many recovery codes are left), whether the account is locked by failed attempts (and until when) and how many sessions are open, with four buttons. Each asks for a reason (3-200 characters, kept in the audit log) and, if the board member signed in a while ago, to confirm their identity again:
 
 - **Restablecer verificación en dos pasos**, for a person who lost the phone and the recovery codes. **Before using it, check who the person is by another channel** (video call, a phone number already on file, in person). The dialog says so and asks to type the user name of the account. It removes the authenticator and all recovery codes, closes all the sessions of the person and e-mails them ("La junta ha desactivado la verificación en dos pasos de tu cuenta a petición tuya"); they can then sign in with the password only and turn it on again. You cannot use it on your own account.
 - **Desbloquear cuenta**, enabled only while the account is locked (5 wrong passwords or codes lock it for 15 minutes).
 - **Cerrar todas las sesiones**, signs the person out of every device (password and two-step verification stay as they are).
+- **Desvincular la WCA**, enabled only while the account signs in with the WCA. For a person who linked the wrong WCA account, or whose account was created with the WCA and who wants to enter with e-mail and password (they cannot do it alone). It removes the WCA link and the WCA ID from the file, signs the person out of every device and e-mails them ("Se ha desvinculado tu cuenta de la WCA") with a link to choose a password. They can link their WCA account again later. Use it only at the person's request or when the link is clearly wrong.
 
 Only the board sees these buttons; content editors cannot use them.
 
