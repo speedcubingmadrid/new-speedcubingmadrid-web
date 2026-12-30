@@ -90,7 +90,10 @@ function HasChildrenField({ me, onChange }: { me: Me; onChange: (me: Me) => void
       <input
         id="acc-has-children"
         type="checkbox"
-        aria-describedby="acc-has-children-hint"
+        aria-describedby={
+          error ? 'acc-has-children-hint acc-has-children-error' : 'acc-has-children-hint'
+        }
+        aria-invalid={error ? true : undefined}
         checked={checked}
         disabled={busy}
         onChange={(e) => void toggle(e.target.checked)}
@@ -100,7 +103,11 @@ function HasChildrenField({ me, onChange }: { me: Me; onChange: (me: Me) => void
         Activa la pestaña «Hijos y tutores», donde puedes crear sus cuentas, gestionarlas y hacerles
         socios.
       </p>
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && (
+        <p className="field__error" id="acc-has-children-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
