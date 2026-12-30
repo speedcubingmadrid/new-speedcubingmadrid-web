@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ams.League.Tests" />
+    <InternalsVisibleTo Include="Ams.Api.IntegrationTests" />
+  </ItemGroup>
+</Project>

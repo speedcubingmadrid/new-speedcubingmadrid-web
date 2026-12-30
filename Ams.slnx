@@ -14,6 +14,7 @@
     <Project Path="src/Modules/Ams.Competitions/Ams.Competitions.csproj" />
     <Project Path="src/Modules/Ams.Content/Ams.Content.csproj" />
     <Project Path="src/Modules/Ams.Identity/Ams.Identity.csproj" />
+    <Project Path="src/Modules/Ams.League/Ams.League.csproj" />
     <Project Path="src/Modules/Ams.Membership/Ams.Membership.csproj" />
     <Project Path="src/Modules/Ams.Messaging/Ams.Messaging.csproj" />
   </Folder>
@@ -22,6 +23,7 @@
     <Project Path="tests/Ams.ArchitectureTests/Ams.ArchitectureTests.csproj" />
     <Project Path="tests/Ams.Identity.Tests/Ams.Identity.Tests.csproj" />
     <Project Path="tests/Ams.Messaging.Tests/Ams.Messaging.Tests.csproj" />
+    <Project Path="tests/Ams.League.Tests/Ams.League.Tests.csproj" />
     <Project Path="tests/Ams.Membership.Tests/Ams.Membership.Tests.csproj" />
     <Project Path="tests/Ams.SharedKernel.Tests/Ams.SharedKernel.Tests.csproj" />
     <Project Path="tests/Ams.Stripe.Tests/Ams.Stripe.Tests.csproj" />
