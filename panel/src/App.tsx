@@ -14,6 +14,7 @@ import { PeoplePage } from './pages/PeoplePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { LegalRecordsPage } from './pages/LegalRecordsPage';
 import { SystemPage } from './pages/SystemPage';
+import { VatReportPage } from './pages/VatReportPage';
 
 /** Login screen: Google (Workspace account of the association) and, in local development only, the dev form. */
 function LoginGate({ expired }: { expired: boolean }) {
@@ -99,6 +100,7 @@ export function App() {
             <Route path="ficha/:id" element={<FilePage />} />
             <Route path="documentos-socios" element={<DocumentsPage />} />
             <Route path="exportar" element={<ExportPage />} />
+            <Route path="informe-iva" element={<VatReportPage />} />
             <Route path="privacidad" element={<PrivacyPage />} />
             <Route path="registros-legales" element={<LegalRecordsPage />} />
             <Route path="sistema" element={<SystemPage />} />

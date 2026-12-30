@@ -83,6 +83,7 @@ Hangfire worker counts are fixed in code: `default` queue 5, `heavy` queue 1.
 | --- | --- | --- |
 | `Alerts:BoardEmail` / `Alerts__BoardEmail` | empty | Recipient of operational alerts. Empty = alerts are only logged. |
 | `Membership:BoardEmail` / `Membership__BoardEmail` | empty | Recipient of the board's daily membership summary (reminders job, 04:30). Empty = the summary is skipped and a warning is logged. |
+| `Reports:VatRatePercent` / `Reports__VatRatePercent` | `0` | VAT rate (percent) the VAT report applies to payments without a Stripe tax rate. 0 = VAT-exempt fee (board, 2026-12-12); change only with treasury/the accountant. |
 | `Alerts:ServerErrors:Threshold` | `5` | 5xx responses inside the window that trigger an alert. |
 | `Alerts:ServerErrors:Window` | `00:01:00` | Sliding window. |
 | `Alerts:ServerErrors:Throttle` | `00:30:00` | Minimum time between two 5xx alerts. |

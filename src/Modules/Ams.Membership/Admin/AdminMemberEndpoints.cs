@@ -37,6 +37,7 @@ internal static class AdminMemberEndpoints
         services.AddScoped<MemberFileService>();
         services.AddScoped<MemberCommands>();
         services.AddScoped<MemberExportService>();
+        services.AddScoped<VatReportService>();
         return services;
     }
 
@@ -68,6 +69,13 @@ internal static class AdminMemberEndpoints
         members.MapPost("/{id:guid}/reveal", Reveal).RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces<RevealResponse>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
         members.MapPost("/export", Export).RequireAuthorization(AdminAuth.PolicyRecentAuth)
+            .Produces(StatusCodes.Status200OK, null, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        // Phase 1 VAT report: JSON for the panel, file export (with the payer NIF only with a reason) under recent_auth.
+        var reports = admin.MapGroup("/reports");
+        reports.MapGet("/vat", VatReport).Produces<VatReportResponse>().ProducesProblem(StatusCodes.Status400BadRequest);
+        reports.MapPost("/vat/export", VatExport).RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces(StatusCodes.Status200OK, null, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv")
             .ProducesProblem(StatusCodes.Status400BadRequest);
         return endpoints;
@@ -159,5 +167,27 @@ internal static class AdminMemberEndpoints
             stream => MemberExportService.WriteAsync(plan, stream, ct),
             plan.ContentType,
             plan.FileName);
+    }
+
+    private static async Task<IResult> VatReport(int year, int? quarter, VatReportService reports, CancellationToken ct)
+    {
+        if (VatReportService.Validate(year, quarter) is { } error)
+        {
+            return JoinEndpoints.Problem(400, error, "Periodo no válido.");
+        }
+
+        return TypedResults.Ok(await reports.BuildAsync(year, quarter, ct));
+    }
+
+    private static async Task<IResult> VatExport(VatExportBody body, ClaimsPrincipal user, VatReportService reports, CancellationToken ct)
+    {
+        var result = await reports.PrepareExportAsync(body, ActorOf(user), ct);
+        if (result.Error is { } e)
+        {
+            return JoinEndpoints.Problem(e.Status, e.Code, e.Title);
+        }
+
+        var plan = result.Value!;
+        return Results.Stream(stream => VatReportService.WriteAsync(plan, stream, ct), plan.ContentType, plan.FileName);
     }
 }

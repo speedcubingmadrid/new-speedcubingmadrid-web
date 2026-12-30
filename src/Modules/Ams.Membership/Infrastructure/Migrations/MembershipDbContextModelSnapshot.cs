@@ -411,6 +411,10 @@ namespace Ams.Membership.Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("refunded_amount");
 
+                    b.Property<DateTimeOffset?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(20)

@@ -51,6 +51,7 @@ internal static class PaymentBuilder
             // Stripe Tax off: total taxes are 0 and the rate stays null (not "0 %"). Gross includes the tax (tax-inclusive price).
             TaxRate = tax > 0m && gross > tax ? Math.Round(tax / (gross - tax) * 100m, 2) : null,
             RefundedAmount = refunded,
+            RefundedAt = refunded > 0m ? now : null,
             PayerName = payer is { Length: > PayerNameMax } ? payer[..PayerNameMax] : payer,
             PayerNif = PayerNif(invoice),
             PaidAt = invoice.PaidAt ?? charge?.Created ?? now,

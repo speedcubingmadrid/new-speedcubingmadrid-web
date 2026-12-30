@@ -2938,6 +2938,220 @@
         ],
         "type": "object"
       },
+      "VatExportBody": {
+        "properties": {
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includeNif": {
+            "default": false,
+            "type": "boolean"
+          },
+          "quarter": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "default": 0,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "VatReportResponse": {
+        "properties": {
+          "configuredVatRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "quarter": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/VatReportRow"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/VatReportTotals"
+            },
+            "type": "array"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "quarter",
+          "configuredVatRate",
+          "rows",
+          "totals"
+        ],
+        "type": "object"
+      },
+      "VatReportRow": {
+        "properties": {
+          "base": {
+            "format": "double",
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "gross": {
+            "format": "double",
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "net": {
+            "format": "double",
+            "type": "number"
+          },
+          "payerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receipt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "refundedTotal": {
+            "format": "double",
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "stripeFee": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "vat": {
+            "format": "double",
+            "type": "number"
+          },
+          "vatRate": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "paymentId",
+          "type",
+          "date",
+          "kind",
+          "source",
+          "method",
+          "receipt",
+          "payerName",
+          "memberName",
+          "gross",
+          "base",
+          "vatRate",
+          "vat",
+          "stripeFee",
+          "net",
+          "refundedTotal",
+          "currency"
+        ],
+        "type": "object"
+      },
+      "VatReportTotals": {
+        "properties": {
+          "base": {
+            "format": "double",
+            "type": "number"
+          },
+          "charges": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gross": {
+            "format": "double",
+            "type": "number"
+          },
+          "net": {
+            "format": "double",
+            "type": "number"
+          },
+          "period": {
+            "type": "string"
+          },
+          "refunds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stripeFee": {
+            "format": "double",
+            "type": "number"
+          },
+          "vat": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "period",
+          "charges",
+          "refunds",
+          "gross",
+          "base",
+          "vat",
+          "stripeFee",
+          "net"
+        ],
+        "type": "object"
+      },
       "WardItem": {
         "properties": {
           "accountId": {
@@ -6183,6 +6397,126 @@
         },
         "tags": [
           "AdminEndpoints"
+        ]
+      }
+    },
+    "/api/admin/reports/vat": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quarter",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "AdminMemberEndpoints"
+        ]
+      }
+    },
+    "/api/admin/reports/vat/export": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VatExportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "AdminMemberEndpoints"
         ]
       }
     },

@@ -340,6 +340,11 @@ internal sealed partial class StripeWebhookProcessor(
         var charge = await stripe.GetChargeAsync(chargeId, ct) ?? throw new InvalidOperationException("Charge not found at Stripe.");
 
         var (refunded, status) = BillingPlanner.ApplyRefund(payment.AmountGross, charge.AmountRefunded / 100m, payment.Status);
+        if (refunded > payment.RefundedAmount)
+        {
+            payment.RefundedAt = now;
+        }
+
         payment.RefundedAmount = refunded;
         payment.Status = status;
         payment.UpdatedAt = now;

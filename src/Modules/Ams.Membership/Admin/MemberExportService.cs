@@ -300,7 +300,7 @@ internal sealed class MemberExportService(MemberDirectory directory, MembershipD
     internal static string Sanitize(string value) =>
         value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
 
-    private static string Csv(string value)
+    internal static string Csv(string value)
     {
         var safe = Sanitize(value);
         return safe.AsSpan().IndexOfAny(";\"\r\n") >= 0 ? "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : safe;

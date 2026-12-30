@@ -142,6 +142,9 @@ internal sealed class Payment
 
     public decimal RefundedAmount { get; set; }
 
+    /// <summary>When Stripe last reported a refund of this payment (null: never refunded, or refunded before this column existed). The VAT report counts the refund in the period of this date.</summary>
+    public DateTimeOffset? RefundedAt { get; set; }
+
     public string? PayerName { get; set; }
 
     /// <summary>Payer tax id (encrypted, purpose <c>Ams.Membership.payments.payer_nif</c>).</summary>

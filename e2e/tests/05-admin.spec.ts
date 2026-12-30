@@ -143,6 +143,20 @@ test.describe('Admin panel (board)', () => {
     expect(text).toContain(adminEmail);
   });
 
+  test('VAT report shows the totals and downloads a CSV', async ({ page }) => {
+    await adminLogin(page, { email: adminEmail, name: 'Admin E2E' });
+    await page.getByRole('link', { name: 'Informe de IVA' }).click();
+    await expect(page.getByRole('heading', { name: 'Informe de IVA', level: 2 })).toBeVisible();
+    await page.getByLabel('Periodo').selectOption('');
+    await expect(page.getByTestId('vat-totals').getByRole('cell', { name: 'Total', exact: true })).toBeVisible();
+    await page.getByLabel('Formato').selectOption('csv');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Descargar' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^informe-iva-\d{4}\.csv$/);
+    await expect(page.getByText('Informe descargado.')).toBeVisible();
+  });
+
   test('"Salir" returns to the gate', async ({ page }) => {
     await adminLogin(page, { email: adminEmail, name: 'Admin E2E' });
     await page.getByRole('button', { name: 'Salir' }).click();
@@ -166,7 +180,7 @@ test.describe('Admin roles', () => {
     await page.goto('/admin/personas');
     await expect(page.getByRole('heading', { name: 'Inicio', level: 2 })).toBeVisible();
     const request = page.context().request;
-    for (const path of ['/api/admin/members', '/api/admin/people', '/api/admin/dashboard', '/api/admin/pendings']) {
+    for (const path of ['/api/admin/members', '/api/admin/people', '/api/admin/dashboard', '/api/admin/pendings', '/api/admin/reports/vat?year=2027']) {
       expect((await request.get(path)).status(), path).toBe(403);
     }
     expect((await request.get('/api/admin/me')).status()).toBe(200);

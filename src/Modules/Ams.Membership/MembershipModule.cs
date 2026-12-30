@@ -31,6 +31,7 @@ public static class MembershipModule
         services.AddScoped<IMembershipJobs, Billing.MembershipJobsRunner>();
         Join.JoinEndpoints.AddMembershipJoin(services, configuration);
         Admin.AdminMemberEndpoints.AddMembershipAdmin(services);
+        services.Configure<Admin.ReportOptions>(configuration.GetSection(Admin.ReportOptions.SectionName));
         PublicList.PublicMembersEndpoint.AddPublicMembers(services);
         SelfService.SelfServiceEndpoints.AddSelfService(services);
         Documents.MemberDocumentEndpoints.AddMemberDocuments(services, configuration);

@@ -329,6 +329,7 @@ erDiagram
         numeric tax_rate "percent, null if none"
         numeric tax_amount
         numeric refunded_amount "0 to amount_gross"
+        timestamptz refunded_at "last refund, nullable"
         varchar payer_name
         varchar payer_nif "ENCRYPTED"
         timestamptz paid_at

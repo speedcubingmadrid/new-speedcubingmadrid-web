@@ -3023,6 +3023,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    year: number;
+                    quarter?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VatReportResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/vat/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VatExportBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/system": {
         parameters: {
             query?: never;
@@ -7008,6 +7137,74 @@ export interface components {
         };
         UpdateRolesResponse: {
             roles: string[];
+        };
+        VatExportBody: {
+            format?: null | string;
+            /** @default false */
+            includeNif: boolean;
+            /** Format: int32 */
+            quarter?: null | number;
+            reason?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            year: number;
+        };
+        VatReportResponse: {
+            /** Format: double */
+            configuredVatRate: number;
+            /** Format: int32 */
+            quarter: null | number;
+            rows: components["schemas"]["VatReportRow"][];
+            totals: components["schemas"]["VatReportTotals"][];
+            /** Format: int32 */
+            year: number;
+        };
+        VatReportRow: {
+            /** Format: double */
+            base: number;
+            currency: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            gross: number;
+            kind: string;
+            memberName: null | string;
+            method: null | string;
+            /** Format: double */
+            net: number;
+            payerName: null | string;
+            /** Format: uuid */
+            paymentId: string;
+            receipt: null | string;
+            /** Format: double */
+            refundedTotal: number;
+            source: string;
+            /** Format: double */
+            stripeFee: number;
+            type: string;
+            /** Format: double */
+            vat: number;
+            /** Format: double */
+            vatRate: number;
+        };
+        VatReportTotals: {
+            /** Format: double */
+            base: number;
+            /** Format: int32 */
+            charges: number;
+            /** Format: double */
+            gross: number;
+            /** Format: double */
+            net: number;
+            period: string;
+            /** Format: int32 */
+            refunds: number;
+            /** Format: double */
+            stripeFee: number;
+            /** Format: double */
+            vat: number;
         };
         WardItem: {
             /** Format: uuid */
