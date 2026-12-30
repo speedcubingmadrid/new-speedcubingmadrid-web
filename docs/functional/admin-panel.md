@@ -26,7 +26,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 - **Withdrawal (14 days)**: see [below](#withdrawal-14-days).
 - **Resend welcome mail**: at most once per hour per person.
 - **Invitation to renew**: 30 days before a manual membership ends the member gets a mail; paying online then starts charging exactly when the paid year ends.
-- **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited.
+- **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited. When the server has a Drive folder set up, **Guardar en Drive** creates the same export as a Google Sheet in the board's export folder and shows a link to open it (same rules for sensitive columns; always the Excel layout).
 
 ### Withdrawal (14 days)
 
@@ -43,6 +43,10 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 - **Carpetas de Google Drive** (board, top of "Documentos de socios"): links to Drive folders or files that only members see, such as the folders with the assembly minutes and the annual accounts (decision 2026-12-14). Each link has a title, a category (Actas, Cuentas, Otros) and a `https://drive.google.com/...` or `https://docs.google.com/...` address; other addresses are refused. Links can be edited or removed (removing one never touches Drive). In Drive the folder must be shared as "anyone with the link"; the web only hides the address from non-members. Additions, edits and removals are audited without the address.
 - **Documentos de socios** (board): documents that only members can read, such as accounts and assembly minutes. The board uploads a file (PDF, Word, Excel, OpenDocument, PNG or JPG, up to 20 MB) with a title, a category (Actas, Cuentas, Otros) and the date of the document; the list shows newest first. Each document can be edited (title, category, date) or deleted after a confirmation; to change the file, delete it and upload the new one. Members see them in "Área socios > Documentos de socios" on the public site; people who are only registered, and visitors, never do. Uploads, edits and deletions are audited.
+
+## Informe de IVA
+
+- **Informe de IVA** (board): pick a year and a quarter (or the whole year; by default the quarter that has just ended). The screen shows the totals (per quarter for a whole year: number of charges and refunds, amount, taxable base, VAT, Stripe fee and net) and every movement of the period: each payment on the day it was paid and each refund, in negative, on the day it was made. Failed payments are left out. The VAT rate is the one Stripe calculated, or else the configured one, which is 0 % because the board treats the fee as VAT-exempt. **Descargar** gives an Excel or CSV file with the same data and who generated it; ticking "Incluir el NIF del pagador" adds the payer's NIF and asks a reason, which is recorded. **Guardar en Drive** (when set up) creates it as a Google Sheet in the board's export folder instead. It asks to confirm your sign-in like the member export. Payments of erased accounts no longer appear (their legal copy is in Registros legales).
 
 ## Confirming identity, signing out, system and history
 

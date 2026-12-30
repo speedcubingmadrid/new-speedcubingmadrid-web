@@ -29,6 +29,7 @@ Money columns are `numeric(12,2)` in euros. Stripe reports **minor units** (cent
 | `tax_amount` | sum of invoice `total_taxes[].amount` | 0 when Stripe Tax is off (the current setup). |
 | `tax_rate` | derived: `round(tax / (gross - tax) * 100, 2)` | Null when `tax_amount` is 0 (Stripe Tax off): "unknown / not applicable", not "0 %". Assumes a tax-inclusive price. |
 | `refunded_amount` | charge.`amount_refunded` | Cumulative, capped at `amount_gross` (check constraint). Updated by `charge.refunded`. |
+| `refunded_at` | - | When `charge.refunded` last raised `refunded_amount` (or the processing time when the charge was already refunded on `invoice.paid`). Null when never refunded. The migration filled it with `updated_at` for older refunds. The VAT report counts a refund in the period of this date. |
 | `payer_name` | charge.`billing_details.name`, else invoice.`customer_name` | Personal data. Cut at 200 chars. For a minor's membership paid by a guardian it is the guardian's name. |
 | `payer_nif` | invoice.`customer_tax_ids[]`, type `es_cif` first, then `eu_vat` | **Encrypted** (purpose `Ams.Membership.payments.payer_nif`). Trimmed and upper-cased. Null unless the customer has a tax id at Stripe (Checkout does not ask for it today, see open questions). |
 | `paid_at` | invoice.`status_transitions.paid_at`, else charge.`created`, else processing time | UTC `timestamptz`; the Madrid calendar date is what a ledger shows. |
@@ -60,7 +61,8 @@ Recorded by the board (`MemberCommands`, manual membership): `source = manual`, 
 ## What the treasurer can export today
 
 - The member file in the admin panel lists each member's payments (date, amounts, receipt, status).
-- The member export (xlsx/CSV) is about members, not payments. A **payments ledger export** (one row per payment with every column above, payer NIF behind the sensitive-column flag and a reason, audited like the member export) is **not built**; it is the natural next step once the advisor confirms the columns.
+- The member export (xlsx/CSV) is about members, not payments.
+- The **VAT report** (phase 1, panel "Informe de IVA") lists every payment and refund of a year or quarter with base, VAT, Stripe fee and net, totals per quarter, and downloads as xlsx/CSV (payer NIF only with a reason). See [membership-admin.md](membership-admin.md#vat-report).
 
 ## Open questions for the advisor
 
@@ -68,5 +70,5 @@ Recorded by the board (`MemberCommands`, manual membership): `source = manual`, 
 2. **Receipt or invoice?** Stripe-generated receipts/invoices are not Spanish *facturas*. Do membership fees need a legal receipt, an invoice, or neither?
 3. **Payer NIF.** Stripe Checkout does not ask for a tax id (`tax_id_collection` off), so `payer_nif` stays empty. Is the NIF needed per payment (e.g. donation certificates, annual reporting) or only per member (already on the member file)? If per payment, enable tax id collection or copy it from the member.
 4. **VAT.** Confirm the fee is outside VAT; then `tax_rate` stays null. Otherwise Stripe Tax or a fixed rate has to be configured.
-5. **Refund accounting.** Confirm the treatment of the unrefunded Stripe fee on a refund (expense of the association) and whether each refund must be dated (only the cumulative amount is stored, not each refund's date).
+5. **Refund accounting.** Confirm the treatment of the unrefunded Stripe fee on a refund (expense of the association) and whether each refund must be dated (only the cumulative amount and the date of the last refund are stored: two partial refunds in different quarters both count in the quarter of the last one).
 6. **Retention.** How long must payment rows (name, NIF) be kept, and is anonymising afterwards required? (Interacts with the data-erasure flow.)

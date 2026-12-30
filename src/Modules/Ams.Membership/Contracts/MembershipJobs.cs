@@ -12,6 +12,11 @@ public static class MembershipJobs
 
     /// <summary>Every day at 04:30 (Europe/Madrid): renewal notices, abandoned checkouts, 18th-birthday notice, board summary.</summary>
     public const string RemindersCron = "30 4 * * *";
+
+    public const string MembersGroupJobId = "members-group-sync";
+
+    /// <summary>Every hour at :20 (Europe/Madrid). Does nothing unless <c>Google:SyncGroups</c> is on.</summary>
+    public const string MembersGroupCron = "20 * * * *";
 }
 
 /// <summary>Entry points of the recurring jobs of Membership (resolved by Hangfire from the DI container).</summary>
@@ -31,4 +36,11 @@ public interface IMembershipJobs
     /// </summary>
     /// <returns>How many e-mails were queued in this run.</returns>
     Task<int> SendRemindersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reconciles the members' Google Group with the current members (adds the missing addresses, removes the ones the web
+    /// added that are no longer wanted, never touches addresses added by hand) and logs a <c>group_sync_runs</c> row.
+    /// </summary>
+    /// <returns>How many addresses were added or removed (0 when <c>Google:SyncGroups</c> is off).</returns>
+    Task<int> SyncMembersGroupAsync(CancellationToken cancellationToken = default);
 }

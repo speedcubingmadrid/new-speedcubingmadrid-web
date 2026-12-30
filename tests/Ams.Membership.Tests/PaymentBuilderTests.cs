@@ -57,6 +57,8 @@ public sealed class PaymentBuilderTests
         Assert.Equal((4m, BillingValues.PaymentPartiallyRefunded), (partial.RefundedAmount, partial.Status));
         Assert.Equal((10m, BillingValues.PaymentRefunded), (full.RefundedAmount, full.Status));
         Assert.Equal((0.25m, 9.75m), (full.StripeFee, full.AmountNet)); // Stripe does not return its fee on refunds
+        Assert.Equal((Now, Now), (partial.RefundedAt, full.RefundedAt));
+        Assert.Null(PaymentBuilder.Build(Guid.NewGuid(), Invoice(), Charge(), Balance(), Now).RefundedAt);
     }
 
     [Fact]

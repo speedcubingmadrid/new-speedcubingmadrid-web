@@ -7,7 +7,7 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 | Schema | Owner module | Tables today |
 | --- | --- | --- |
 | `identity` | Identity | `accounts`, `credentials`, `sessions`, `external_logins`, `guardianships`, `email_tokens`, `known_devices`, `account_roles`, `recovery_codes`, `wca_conflicts`, `duplicate_dismissals`, `outbox_messages`, `__ef_migrations_history` (see below) |
-| `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `outbox_messages`, `__ef_migrations_history` (see below) |
+| `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `group_sync_addresses`, `group_sync_runs`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `content` | Content | `outbox_messages`, `__ef_migrations_history` |
 | `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `competitions` | Competitions | `competitions`, `outbox_messages`, `__ef_migrations_history` (see below) |
@@ -329,6 +329,7 @@ erDiagram
         numeric tax_rate "percent, null if none"
         numeric tax_amount
         numeric refunded_amount "0 to amount_gross"
+        timestamptz refunded_at "last refund, nullable"
         varchar payer_name
         varchar payer_nif "ENCRYPTED"
         timestamptz paid_at

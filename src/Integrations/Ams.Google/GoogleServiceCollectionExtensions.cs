@@ -24,9 +24,12 @@ public static class GoogleServiceCollectionExtensions
             .Bind(configuration.GetSection(GoogleOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.HostedDomain) && !o.HostedDomain.Contains('@', StringComparison.Ordinal), "Google:HostedDomain must be a domain name.")
             .Validate(o => o.BoardGroup.Contains('@', StringComparison.Ordinal) && o.ContentEditorGroup.Contains('@', StringComparison.Ordinal), "Google:BoardGroup and Google:ContentEditorGroup must be e-mail addresses.")
+            .Validate(o => o.MembersGroupProduction.Contains('@', StringComparison.Ordinal) && o.MembersGroupStaging.Contains('@', StringComparison.Ordinal), "Google:MembersGroupProduction and Google:MembersGroupStaging must be e-mail addresses.")
+            .Validate(o => !string.Equals(o.MembersGroupStaging.Trim(), GoogleOptions.ProductionMembersGroup, StringComparison.OrdinalIgnoreCase), "Google:MembersGroupStaging cannot be the production members' group.")
             .Validate(o => o.AdminSubject.Contains('@', StringComparison.Ordinal), "Google:AdminSubject must be an e-mail address.")
             .Validate(o => Uri.TryCreate(o.DirectoryBaseUrl, UriKind.Absolute, out _), "Google:DirectoryBaseUrl must be an absolute URL.")
             .Validate(o => Uri.TryCreate(o.GmailBaseUrl, UriKind.Absolute, out _), "Google:GmailBaseUrl must be an absolute URL.")
+            .Validate(o => Uri.TryCreate(o.DriveBaseUrl, UriKind.Absolute, out _), "Google:DriveBaseUrl must be an absolute URL.")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
@@ -34,6 +37,9 @@ public static class GoogleServiceCollectionExtensions
         services.TryAddSingleton<IGoogleAccessTokenSource, ServiceAccountTokenSource>();
         services.TryAddSingleton<IGoogleDirectory, GoogleDirectory>();
         services.TryAddSingleton<IGmailClient, GmailClient>();
+        services.TryAddSingleton<IGoogleGroupMembers, GoogleGroupMembers>();
+        services.AddHttpClient(GoogleDrive.DriveHttpClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
+        services.TryAddSingleton<IGoogleDrive, GoogleDrive>();
         return services;
     }
 }

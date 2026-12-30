@@ -240,6 +240,7 @@ public sealed class WebhookTests(ApiFixture fixture)
         await Host.SendAsync("charge.refunded", "charge", done.ChargeId);
         var payment = Assert.Single(await PaymentsAsync(account));
         Assert.Equal((4m, BillingValues.PaymentPartiallyRefunded), (payment.RefundedAmount, payment.Status));
+        Assert.NotNull(payment.RefundedAt);
 
         Host.Fake.Refund(done.ChargeId, 600);
         await Host.SendAsync("charge.refunded", "charge", done.ChargeId);
