@@ -23,6 +23,7 @@ How the system is built and operated. Files are added as the work lands.
 | [identity.md](identity.md) | Validation, usernames, data model, passwords/HIBP, cookie sessions, CSRF, auth endpoints, tokens, rate limits, ALTCHA | partial (profile/consents M2.7, mail M2.10) | M2 |
 | [admin-auth.md](admin-auth.md) | Admin cookie scheme, policies, dev login, CSRF, Hangfire access, admin people API | dev login only (Google OIDC = M2.9) | M4 |
 | [wca-account.md](wca-account.md) | Sign in / sign up / link with the WCA: OAuth flow, state cookie, password removal, notice, nightly WCA ID check, simulator | done | P1 |
+| [guardianships.md](guardianships.md) | Parents and guardians managing child accounts: acting as a ward (server-side session state), invitations, own access, rules, endpoints, board actions | PR 1 done (PR 2: join wizard, mails to all guardians, 18th birthday) | P1 |
 | [wca-integration.md](wca-integration.md) | WCA API client, resilience, Madrid detection, competitions sync job, table and endpoint | done | M1 |
 | [web-frontend.md](web-frontend.md) | Astro structure, scripts, env vars, micro-cache + purge, layout | done (grows) | M1 |
 | [content-blocks.md](content-blocks.md) | Block catalogue and the JSON Schema contract for the phase-3 editor | done | M1 |

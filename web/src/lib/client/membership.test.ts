@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabFromLocation } from './account-tabs';
+import { showsGuardiansTab, tabFromLocation, wantsMyData } from './account-tabs';
 import {
   STATE_LABELS,
   formatDay,
@@ -75,6 +75,20 @@ describe('tabFromLocation', () => {
     expect(tabFromLocation('', '?tab=socio')).toBe('socio');
     expect(tabFromLocation('', '?tab=nope')).toBe('datos');
     expect(tabFromLocation('', '')).toBe('datos');
+    // The old "Mis datos" tab is now part of "Datos".
+    expect(tabFromLocation('#mis-datos')).toBe('datos');
+    expect(wantsMyData('', '?tab=mis-datos')).toBe(true);
+    expect(wantsMyData('#datos')).toBe(false);
+  });
+});
+
+describe('showsGuardiansTab', () => {
+  it('needs "Tengo hijos", a guardian or acting on a child', () => {
+    expect(showsGuardiansTab({})).toBe(false);
+    expect(showsGuardiansTab({ hasChildren: false, hasGuardians: false })).toBe(false);
+    expect(showsGuardiansTab({ hasChildren: true })).toBe(true);
+    expect(showsGuardiansTab({ hasGuardians: true })).toBe(true);
+    expect(showsGuardiansTab({ actor: { accountId: 'x' } })).toBe(true);
   });
 });
 

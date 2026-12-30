@@ -2,6 +2,7 @@ using Ams.Competitions.Contracts;
 using Ams.Identity.Domain;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Configuration;
+using Ams.SharedKernel.Security;
 using Ams.Wca;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -75,6 +76,7 @@ internal static partial class WcaEndpoints
 
         var me = endpoints.MapGroup("/api/me/wca")
             .RequireAuthorization()
+            .RequireOwnAccount()
             .AddEndpointFilter(NoStoreFilter);
         me.MapGet("", GetStatusAsync);
         me.MapPost("/link", LinkAsync).RequireRateLimiting(AuthConstants.PolicyAuthAccount);
@@ -87,7 +89,7 @@ internal static partial class WcaEndpoints
         me.MapPut("/not-yet", NotYetAsync);
     }
 
-    private static ValueTask<object?> NoStoreFilter(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    internal static ValueTask<object?> NoStoreFilter(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         context.HttpContext.Response.Headers.CacheControl = "no-store";
         return next(context);
@@ -209,6 +211,18 @@ internal static partial class WcaEndpoints
             return TypedResults.Redirect(WithQuery(AccountPage, "wca=confirm"));
         }
 
+        if (flow.Mode == WcaFlowMode.LinkWard)
+        {
+            // The guardian must still be acting on the same child (the acting state is re-checked on every request).
+            if (!Caller.TryGet(http.User, out var caller) || caller.ActingAs is not { } ward || ward != flow.AccountId || flow.Stamp is null)
+            {
+                return TypedResults.Redirect(ErrorUrl(WcaFlowMode.LinkWard, WcaErrors.SessionChanged));
+            }
+
+            cookies.SavePendingLink(http, new WcaPendingLink(ward, flow.Stamp, person.UserId, person.WcaId, person.Name, person.CountryIso2, default));
+            return TypedResults.Redirect(WithQuery(WcaWardEndpoints.WardPage, "wca=confirm"));
+        }
+
         var outcome = await accounts.LoginAsync(person, ct);
         switch (outcome.Result)
         {
@@ -302,7 +316,7 @@ internal static partial class WcaEndpoints
         };
     }
 
-    private static IResult LinkExpired() =>
+    internal static IResult LinkExpired() =>
         AuthEndpoints.Problem(404, WcaErrors.LinkExpired, "Han pasado más de 10 minutos. Vuelve a vincular tu cuenta de la WCA.");
 
     /// <summary><c>GET /api/me/wca</c>: WCA status of the account and whether "Mi cuenta" shows the WCA notice.</summary>
@@ -359,10 +373,12 @@ internal static partial class WcaEndpoints
 
     internal static string RedirectUri(IOptions<AppOptions> app) => app.Value.PublicBaseUrl.TrimEnd('/') + CallbackPath;
 
-    private static string ErrorUrl(WcaFlowMode mode, string error) =>
-        WithQuery(mode == WcaFlowMode.Link ? AccountPage : LoginPage, "wca_error=" + Uri.EscapeDataString(error));
+    internal static string ErrorUrl(WcaFlowMode mode, string error) =>
+        WithQuery(
+            mode switch { WcaFlowMode.Link => AccountPage, WcaFlowMode.LinkWard => WcaWardEndpoints.WardPage, _ => LoginPage },
+            "wca_error=" + Uri.EscapeDataString(error));
 
-    private static string WithQuery(string url, string query) => url + (url.Contains('?', StringComparison.Ordinal) ? "&" : "?") + query;
+    internal static string WithQuery(string url, string query) => url + (url.Contains('?', StringComparison.Ordinal) ? "&" : "?") + query;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "WCA callback refused: missing, expired or mismatched state")]
     private static partial void LogStateRejected(ILogger logger);

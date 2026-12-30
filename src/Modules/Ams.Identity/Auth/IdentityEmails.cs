@@ -61,11 +61,43 @@ internal static class IdentityEmails
         "wca-unlinked-board", to, "Se ha desvinculado tu cuenta de la WCA", accountId,
         new() { ["name"] = name, ["reset_link"] = resetLink });
 
+    /// <summary>To the invited e-mail: <paramref name="inviterName"/> asks them to become a guardian of <paramref name="wardName"/>.</summary>
+    public static TemplatedEmail GuardianInvitation(string to, string inviterName, string wardName, string acceptLink) => Build(
+        "guardian-invitation", to, "Te invitan a ser tutor de una cuenta de AMS", null,
+        new() { ["inviter_name"] = inviterName, ["ward_name"] = wardName, ["accept_link"] = acceptLink });
+
+    /// <summary>To the guardians already there: <paramref name="guardianName"/> is now also a guardian of <paramref name="wardName"/>.</summary>
+    public static TemplatedEmail GuardianAdded(string to, string? name, string guardianName, string wardName, string accountLink, Guid? accountId = null) => Build(
+        "guardian-added", to, "Hay un nuevo tutor en la cuenta de " + wardName, accountId,
+        new() { ["name"] = name, ["guardian_name"] = guardianName, ["ward_name"] = wardName, ["account_link"] = accountLink });
+
+    /// <summary>To a guardian removed by another guardian, by the board, or by the ward itself at 18 (<paramref name="byAdult"/>).</summary>
+    public static TemplatedEmail GuardianRemoved(string to, string? name, string wardName, bool byBoard, Guid? accountId = null, bool byAdult = false) => Build(
+        "guardian-removed", to, "Ya no eres tutor de la cuenta de " + wardName, accountId,
+        new() { ["name"] = name, ["ward_name"] = wardName, ["by_board"] = byBoard ? "1" : null, ["by_adult"] = byAdult ? "1" : null });
+
+    /// <summary>
+    /// The 18th birthday of a ward. <paramref name="wardName"/> null: to the person itself; otherwise to one of its guardians.
+    /// One mail per account and recipient (<paramref name="dedupKey"/>).
+    /// </summary>
+    public static TemplatedEmail WardAdult(string to, string? name, string? wardName, bool hasOwnAccess, string accountLink, Guid accountId, string dedupKey) =>
+        Build(
+            "ward-adult", to, wardName is null ? "Ya eres mayor de edad: tu cuenta de la AMS" : wardName + " ya es mayor de edad", accountId,
+            new() { ["name"] = name, ["ward_name"] = wardName, ["has_own_access"] = hasOwnAccess ? "1" : null, ["account_link"] = accountLink })
+        with { DeduplicationKey = dedupKey };
+
+    /// <summary>To the child's own e-mail: create a password to enter the web with its own account.</summary>
+    public static TemplatedEmail WardAccessInvitation(string to, string? wardName, string guardianName, string link, Guid? accountId = null) => Build(
+        "ward-access-invitation", to, "Crea tu contraseña de AMS", accountId,
+        new() { ["name"] = wardName, ["guardian_name"] = guardianName, ["link"] = link });
+
     public static TemplatedEmail WcaLoginHint(string to, string? name, string loginLink, Guid? accountId = null) => Build(
         "wca-login-hint", to, "Tu cuenta de AMS entra con la WCA", accountId, new() { ["name"] = name, ["login_link"] = loginLink });
 
-    public static TemplatedEmail WcaIdAssigned(string to, string? name, string wcaId, string accountLink, Guid? accountId = null) => Build(
-        "wca-id-assigned", to, "Ya tienes WCA ID", accountId, new() { ["name"] = name, ["wca_id"] = wcaId, ["account_link"] = accountLink });
+    /// <summary>The WCA assigned a WCA ID. <paramref name="wardName"/> set: the mail goes to a guardian of that account.</summary>
+    public static TemplatedEmail WcaIdAssigned(string to, string? name, string wcaId, string accountLink, Guid? accountId = null, string? wardName = null) => Build(
+        "wca-id-assigned", to, wardName is null ? "Ya tienes WCA ID" : wardName + " ya tiene WCA ID", accountId,
+        new() { ["name"] = name, ["wca_id"] = wcaId, ["account_link"] = accountLink, ["ward_name"] = wardName });
 
     /// <summary>To the board: a WCA ID or WCA account is already on another account. Usernames only.</summary>
     public static TemplatedEmail WcaConflictBoard(string to, string kind, string? wcaId, string wcaUserId, string? attemptedUsername, string? ownerUsername, string panelLink) => Build(

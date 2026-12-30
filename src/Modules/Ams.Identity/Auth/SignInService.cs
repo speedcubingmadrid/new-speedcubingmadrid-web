@@ -34,6 +34,12 @@ internal sealed class AuthLinks(IOptions<AppOptions> app)
     public string Account => Base + "/cuenta";
 
     public string CloseSessions(string token) => Base + "/cerrar-sesiones?token=" + Uri.EscapeDataString(token);
+
+    /// <summary>Page where an invited person accepts being a guardian of a child (signed in with their own account).</summary>
+    public string GuardianInvitation(string token) => Base + "/tutela?token=" + Uri.EscapeDataString(token);
+
+    /// <summary>Page where a child creates its own password (own access).</summary>
+    public string WardAccess(string token) => Base + "/acceso-propio?token=" + Uri.EscapeDataString(token);
 }
 
 /// <summary>

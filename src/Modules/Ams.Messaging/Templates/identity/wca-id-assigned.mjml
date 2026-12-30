@@ -1,7 +1,7 @@
 <mj-section>
   <mj-column>
     <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
-    <mj-text>¡Ya tienes WCA ID! La WCA te ha asignado el {{ wca_id }} y lo hemos añadido a tu cuenta de la web de la AMS.</mj-text>
-    <mj-button href="{{ account_link }}">Ver mi cuenta</mj-button>
+    <mj-text>{{ if ward_name }}¡{{ ward_name }} ya tiene WCA ID! La WCA le ha asignado el {{ wca_id }} y lo hemos añadido a su cuenta de la web de la AMS.{{ else }}¡Ya tienes WCA ID! La WCA te ha asignado el {{ wca_id }} y lo hemos añadido a tu cuenta de la web de la AMS.{{ end }}</mj-text>
+    <mj-button href="{{ account_link }}">{{ if ward_name }}Ver su cuenta{{ else }}Ver mi cuenta{{ end }}</mj-button>
   </mj-column>
 </mj-section>

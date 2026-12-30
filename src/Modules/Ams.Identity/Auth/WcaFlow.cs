@@ -10,6 +10,9 @@ internal enum WcaFlowMode
 {
     Login,
     Link,
+
+    /// <summary>A guardian links the WCA account of a child it acts on (the child has no own access).</summary>
+    LinkWard,
 }
 
 /// <summary>

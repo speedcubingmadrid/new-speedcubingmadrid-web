@@ -31,6 +31,8 @@ describe('wca', () => {
   it('maps callback errors to Spanish messages, unknown codes to the generic one', () => {
     expect(wcaErrorFromSearch('?wca_error=cancelled')).toMatch(/cancelado/);
     expect(wcaErrorFromSearch('?wca_error=whatever')).toMatch(/No hemos podido/);
+    // A child whose guardian linked the WCA has no sign-in of its own yet.
+    expect(wcaErrorFromSearch('?wca_error=wca_no_own_access')).toMatch(/acceso propio/);
     expect(wcaErrorFromSearch('?returnUrl=%2F')).toBeNull();
   });
 

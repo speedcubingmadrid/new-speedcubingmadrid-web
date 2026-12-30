@@ -1,0 +1,9 @@
+{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
+
+{{ guardian_name }}, que gestiona tu cuenta en la web de la Asociación Madrileña de Speedcubing, te invita a crear tu propia contraseña para entrar tú mismo.
+
+Abre este enlace (caduca en 7 días) y elige una contraseña. Entrarás con este correo:
+
+{{ link }}
+
+Tus tutores podrán seguir gestionando tu cuenta mientras dure la tutela. Si no esperabas este correo, ignóralo.

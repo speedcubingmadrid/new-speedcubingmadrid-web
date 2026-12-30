@@ -1,0 +1,9 @@
+<mj-section>
+  <mj-column>
+    <mj-text>{{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}</mj-text>
+    <mj-text>{{ guardian_name }}, que gestiona tu cuenta en la web de la Asociación Madrileña de Speedcubing, te invita a crear tu propia contraseña para entrar tú mismo.</mj-text>
+    <mj-text>Abre este enlace (caduca en 7 días) y elige una contraseña. Entrarás con este correo.</mj-text>
+    <mj-button href="{{ link }}">Crear mi contraseña</mj-button>
+    <mj-text>Tus tutores podrán seguir gestionando tu cuenta mientras dure la tutela. Si no esperabas este correo, ignóralo.</mj-text>
+  </mj-column>
+</mj-section>

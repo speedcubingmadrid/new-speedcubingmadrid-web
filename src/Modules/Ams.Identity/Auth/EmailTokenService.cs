@@ -42,6 +42,36 @@ internal sealed class EmailTokenService(IdentityDbContext db, TimeProvider time)
     public Task<string> IssueCloseSessionsAsync(Guid accountId, CancellationToken cancellationToken = default) =>
         AddAsync(accountId, EmailTokenPurpose.CloseSessions, null, CloseSessionsLifetime, cancellationToken);
 
+    /// <summary>Guardian and own-access invitations: 7 days (they wait in someone else's inbox).</summary>
+    public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// An invitation about the ward <paramref name="wardAccountId"/> sent to <paramref name="email"/>. Voids older unused ones of
+    /// the same purpose for that ward and e-mail (a second invitation replaces the first).
+    /// </summary>
+    public async Task<string> IssueInvitationAsync(Guid wardAccountId, EmailTokenPurpose purpose, string email, CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        await db.EmailTokens
+            .Where(t => t.AccountId == wardAccountId && t.Purpose == purpose && t.NewEmail == email && t.UsedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.UsedAt, now), cancellationToken);
+        return await AddAsync(wardAccountId, purpose, email, InvitationLifetime, cancellationToken);
+    }
+
+    /// <summary>The token if it is valid right now, without using it (the caller checks more rules, then calls <see cref="ConsumeAsync"/>).</summary>
+    public async Task<EmailToken?> PeekAsync(string? token, EmailTokenPurpose purpose, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 200)
+        {
+            return null;
+        }
+
+        var hash = TokenHasher.Hash(token);
+        var now = time.GetUtcNow();
+        return await db.EmailTokens.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.TokenHash == hash && t.Purpose == purpose && t.UsedAt == null && t.ExpiresAt > now, cancellationToken);
+    }
+
     private async Task<string> AddAsync(Guid accountId, EmailTokenPurpose purpose, string? newEmail, TimeSpan lifetime, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();

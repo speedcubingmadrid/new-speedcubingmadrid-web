@@ -67,6 +67,10 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("first_name");
 
+                    b.Property<bool>("HasChildren")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_children");
+
                     b.Property<Guid?>("LastActingAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_acting_account_id");
@@ -501,6 +505,10 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<Guid?>("ActingAsAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acting_as_account_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -537,6 +545,9 @@ namespace Ams.Identity.Infrastructure.Migrations
 
                     b.HasIndex("AccountId")
                         .HasDatabaseName("ix_sessions_account_id");
+
+                    b.HasIndex("ActingAsAccountId")
+                        .HasDatabaseName("ix_sessions_acting_as_account_id");
 
                     b.HasIndex("CredentialId")
                         .HasDatabaseName("ix_sessions_credential_id");
@@ -677,6 +688,12 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sessions_accounts_account_id");
+
+                    b.HasOne("Ams.Identity.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("ActingAsAccountId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_sessions_accounts_acting_as_account_id");
 
                     b.HasOne("Ams.Identity.Infrastructure.ApplicationCredential", null)
                         .WithMany()

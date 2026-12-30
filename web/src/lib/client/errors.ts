@@ -71,7 +71,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   guardian_email_required: 'Escribe el correo del tutor o tutora.',
   guardian_email_invalid: 'El correo del tutor o tutora no es válido.',
   guardian_phone_invalid: 'El teléfono del tutor o tutora no es válido.',
-  guardian_data_required: 'Antes hay que rellenar los datos del tutor o tutora (en "Mis datos").',
+  guardian_data_required:
+    'Antes hay que rellenar los datos del tutor o tutora (en la pestaña Datos).',
   not_a_minor: 'Los datos del tutor o tutora solo se piden a menores de edad.',
   still_minor: 'Esta opción estará disponible cuando cumplas 18 años.',
   no_guardian_data: 'No hay datos del tutor o tutora guardados.',

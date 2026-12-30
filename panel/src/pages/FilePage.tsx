@@ -9,6 +9,7 @@ import { MembershipSection } from "./file/MembershipSection";
 import { PersonSection } from "./file/PersonSection";
 import { RolesSection } from "./file/RolesSection";
 import { SecuritySection } from "./file/SecuritySection";
+import { GuardianshipsSection } from "./file/GuardianshipsSection";
 
 /** Person file: identity part (Identity module), membership part (Membership module) and the "Historial" tab (Audit module). */
 export function FilePage() {
@@ -43,6 +44,7 @@ export function FilePage() {
               person={person.data}
             />
             <SecuritySection person={person.data} />
+            <GuardianshipsSection person={person.data} />
             {member.isPending ? (
               <Loading />
             ) : member.isError ? (

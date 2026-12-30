@@ -45,6 +45,10 @@ internal static class AuthSetup
         services.AddSingleton<IValidator<ChangeEmailBody>, ChangeEmailValidator>();
         services.AddSingleton<IValidator<ChangePasswordBody>, ChangePasswordValidator>();
         services.AddSingleton<IValidator<WcaUnlinkBody>, WcaUnlinkValidator>();
+        services.AddScoped<Guardians.GuardianshipService>();
+        services.AddSingleton<IValidator<Guardians.CreateWardBody>, Guardians.CreateWardValidator>();
+        services.AddSingleton<IValidator<Guardians.EmailBody>, Guardians.EmailBodyValidator>();
+        services.AddSingleton<IValidator<Guardians.OwnAccessBody>, Guardians.OwnAccessValidator>();
         services.AddSingleton<IValidator<TwoFactorLoginBody>, TwoFactorLoginValidator>();
         services.AddSingleton<IValidator<TwoFactorPasswordBody>, TwoFactorPasswordValidator>();
         services.AddSingleton<IValidator<TwoFactorConfirmBody>, TwoFactorConfirmValidator>();
@@ -59,7 +63,8 @@ internal static class AuthSetup
             .ValidateOnStart();
         services.AddSingleton<WcaCookies>();
         services.AddScoped<WcaAccountService>();
-        services.AddScoped<Contracts.IIdentityJobs, WcaIdCheckJob>();
+        services.AddScoped<WcaIdCheckJob>();
+        services.AddScoped<Contracts.IIdentityJobs, IdentityJobsRunner>();
         services.AddSingleton<IValidator<Contracts.WcaRegisterRequest>, WcaRegisterValidator>();
 
         services.AddAuthentication(AuthConstants.Scheme)

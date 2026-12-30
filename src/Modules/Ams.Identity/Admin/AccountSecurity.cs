@@ -22,6 +22,19 @@ internal sealed record SecurityActionBody(string? Reason = null);
 
 internal sealed record ResetTwoFactorBody(string? Reason = null, string? Confirm = null);
 
+/// <summary>Panel: make the account with <paramref name="GuardianUsername"/> a guardian of this one.</summary>
+internal sealed record AddGuardianshipBody(string? GuardianUsername = null, string? Reason = null);
+
+internal sealed class AddGuardianshipValidator : AbstractValidator<AddGuardianshipBody>
+{
+    public AddGuardianshipValidator()
+    {
+        RuleFor(x => x.GuardianUsername).Must(u => !string.IsNullOrWhiteSpace(u) && u.Trim().Length <= 30)
+            .WithErrorCode("username_required").WithMessage("username_required");
+        RuleFor(x => x.Reason).Must(SecurityActionRules.ReasonValid).WithErrorCode("reason_required").WithMessage("reason_required");
+    }
+}
+
 internal static class SecurityActionRules
 {
     public const int ReasonMin = 3;
@@ -178,7 +191,7 @@ internal sealed class AccountSecurityService(
     {
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct);
         var credential = account is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.AccountId == accountId, ct);
-        if (account is null || credential is null)
+        if (account is null)
         {
             return AdminEndpoints.NotFound();
         }
@@ -197,9 +210,14 @@ internal sealed class AccountSecurityService(
         db.Set<OutboxMessage>().Add(OutboxMessage.From(new WcaUnlinked(time.GetUtcNow(), accountId)));
         await db.SaveChangesAsync(ct);
 
-        var revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
-        await credentials.RotateSecurityStampAsync(credential);
-        mailer.Enqueue(IdentityEmails.WcaUnlinkedByBoard(credential.UserName!, account.FirstName, links.Reset, accountId));
+        // A child linked by its guardian has no sign-in of its own (no credential): nothing to close or mail.
+        var revoked = 0;
+        if (credential is not null)
+        {
+            revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
+            await credentials.RotateSecurityStampAsync(credential);
+            mailer.Enqueue(IdentityEmails.WcaUnlinkedByBoard(credential.UserName!, account.FirstName, links.Reset, accountId));
+        }
         await audit.RecordAsync(Actions.WcaUnlinked, "account", accountId.ToString(), new { reason = body.Reason!.Trim(), hadWcaId, sessionsRevoked = revoked }, ct);
         return TypedResults.Ok(await GetAsync(accountId, ct));
     }

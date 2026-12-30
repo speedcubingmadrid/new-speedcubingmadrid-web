@@ -58,9 +58,9 @@ internal static class PrivacyEndpoints
     public static IEndpointRouteBuilder Map(IEndpointRouteBuilder endpoints)
     {
         var me = endpoints.MapGroup("/api/me").RequireAuthorization().AddEndpointFilter(JoinEndpoints.NoStoreFilter);
-        me.MapGet("/export", Export).RequireRateLimiting(ExportRateLimitPolicy);
-        me.MapPost("/deletion-request", CreateDeletionRequest);
-        me.MapGet("/deletion-request", GetMyDeletionRequest);
+        me.MapGet("/export", Export).RequireRateLimiting(ExportRateLimitPolicy).RequireOwnAccount();
+        me.MapPost("/deletion-request", CreateDeletionRequest).RequireOwnAccount();
+        me.MapGet("/deletion-request", GetMyDeletionRequest).RequireOwnAccount();
 
         var admin = endpoints.MapGroup("/api/admin")
             .RequireAuthorization(AdminAuth.PolicyBoard)

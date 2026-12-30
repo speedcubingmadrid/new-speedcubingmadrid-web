@@ -108,7 +108,7 @@ internal static class JoinEndpoints
         JoinResult result;
         if (user.AccountId is { } real)
         {
-            result = await join.JoinSignedInAsync(user.ActingAsId ?? real, body, ct);
+            result = await join.JoinSignedInAsync(user.ActingAsId ?? real, body, ct, real);
         }
         else
         {

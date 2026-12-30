@@ -49,21 +49,23 @@ internal static class AuthEndpoints
         me.MapGet("", GetMe);
         me.MapPut("/account", UpdateAccount).AddEndpointFilter<ValidationFilter<UpdateAccountBody>>();
         // "No me ha llegado el correo de confirmación": a new link to the login e-mail, at most one every few minutes.
-        me.MapPost("/resend-confirmation", ResendConfirmation).RequireRateLimiting(AuthConstants.PolicyAuthAccount);
+        me.MapPost("/resend-confirmation", ResendConfirmation).RequireRateLimiting(AuthConstants.PolicyAuthAccount).RequireOwnAccount();
         me.MapPut("/email", ChangeEmail).AddEndpointFilter<ValidationFilter<ChangeEmailBody>>()
-            .RequireRateLimiting(AuthConstants.PolicyAuthAccount);
+            .RequireRateLimiting(AuthConstants.PolicyAuthAccount).RequireOwnAccount();
         me.MapPut("/password", ChangePassword).AddEndpointFilter<ValidationFilter<ChangePasswordBody>>()
-            .RequireRateLimiting(AuthConstants.PolicyAuthAccount);
-        var twoFactor = me.MapGroup("/2fa").RequireRateLimiting(AuthConstants.PolicyAuthAccount);
+            .RequireRateLimiting(AuthConstants.PolicyAuthAccount).RequireOwnAccount();
+        var twoFactor = me.MapGroup("/2fa").RequireRateLimiting(AuthConstants.PolicyAuthAccount).RequireOwnAccount();
         twoFactor.MapGet("", TwoFactorStatus);
         twoFactor.MapPost("/setup", TwoFactorSetupAsync).AddEndpointFilter<ValidationFilter<TwoFactorPasswordBody>>();
         twoFactor.MapPost("/confirm", TwoFactorConfirm).AddEndpointFilter<ValidationFilter<TwoFactorConfirmBody>>();
         twoFactor.MapPost("/disable", TwoFactorDisable).AddEndpointFilter<ValidationFilter<TwoFactorDisableBody>>();
         twoFactor.MapPost("/recovery-codes", TwoFactorNewRecoveryCodes).AddEndpointFilter<ValidationFilter<TwoFactorDisableBody>>();
-        me.MapGet("/sessions", ListSessions);
-        me.MapDelete("/sessions", RevokeOtherSessions);
-        me.MapDelete("/sessions/{id:guid}", RevokeSession);
+        me.MapGet("/sessions", ListSessions).RequireOwnAccount();
+        me.MapDelete("/sessions", RevokeOtherSessions).RequireOwnAccount();
+        me.MapDelete("/sessions/{id:guid}", RevokeSession).RequireOwnAccount();
         WcaEndpoints.Map(endpoints);
+        WcaWardEndpoints.Map(endpoints);
+        Guardians.GuardianEndpoints.Map(endpoints);
         WcaSimulatorEndpoints.Map(endpoints);
         return endpoints;
     }
@@ -506,7 +508,13 @@ internal static class AuthEndpoints
         }
 
         var roles = await AccountRoleStore.RolesAsync(db, caller.AccountId, ct);
-        return TypedResults.Ok(new SessionStateResponse(true, roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard)));
+        var actingName = caller.ActingAs is { } ward
+            ? await db.Accounts.AsNoTracking().Where(a => a.Id == ward).Select(a => a.FirstName).FirstOrDefaultAsync(ct)
+            : null;
+        var hasWards = await db.Accounts.AsNoTracking().AnyAsync(a => a.Id == caller.AccountId && a.HasChildren, ct)
+            || await db.Guardianships.AsNoTracking()
+                .AnyAsync(g => g.GuardianAccountId == caller.AccountId && g.Status == GuardianshipStatus.Active, ct);
+        return TypedResults.Ok(new SessionStateResponse(true, roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard), actingName, hasWards));
     }
 
     private static async Task<IResult> GetMe(HttpContext http, IdentityDbContext db, CancellationToken ct)
@@ -516,14 +524,8 @@ internal static class AuthEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var account = await db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == caller.AccountId && a.DeletedAt == null, ct);
-        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caller.CredentialId, ct);
-        if (account is null || credential is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(MeResponse.From(account, credential, await AccountRoleStore.RolesAsync(db, account.Id, ct)));
+        var account = await db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == caller.Subject && a.DeletedAt == null, ct);
+        return account is null ? TypedResults.Unauthorized() : TypedResults.Ok(await MeAsync(db, caller, account, ct));
     }
 
     private static async Task<IResult> UpdateAccount(UpdateAccountBody body, HttpContext http, IdentityDbContext db, CancellationToken ct)
@@ -533,9 +535,8 @@ internal static class AuthEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == caller.AccountId && a.DeletedAt == null, ct);
-        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caller.CredentialId, ct);
-        if (account is null || credential is null)
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == caller.Subject && a.DeletedAt == null, ct);
+        if (account is null)
         {
             return TypedResults.Unauthorized();
         }
@@ -544,7 +545,29 @@ internal static class AuthEndpoints
         account.LastName = body.LastName.Trim();
         account.ContactEmail = string.IsNullOrWhiteSpace(body.ContactEmail) ? null : IdentityRules.NormalizeEmail(body.ContactEmail);
         await db.SaveChangesAsync(ct);
-        return TypedResults.Ok(MeResponse.From(account, credential, await AccountRoleStore.RolesAsync(db, account.Id, ct)));
+        return TypedResults.Ok(await MeAsync(db, caller, account, ct));
+    }
+
+    /// <summary>
+    /// <c>/api/me</c> answer for <paramref name="account"/> (the subject): its own credential (none for a child without own
+    /// access), the signed-in person's roles and, while acting, who the actor is.
+    /// </summary>
+    internal static async Task<MeResponse> MeAsync(IdentityDbContext db, Caller caller, Account account, CancellationToken ct)
+    {
+        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.AccountId == account.Id, ct);
+        var roles = await AccountRoleStore.RolesAsync(db, caller.AccountId, ct);
+        ActorResponse? actor = null;
+        if (caller.IsActing)
+        {
+            actor = await db.Accounts.AsNoTracking().Where(a => a.Id == caller.AccountId)
+                .Select(a => new ActorResponse(a.Id, a.FirstName, a.LastName)).FirstAsync(ct);
+        }
+
+        var hasWards = await db.Guardianships.AsNoTracking()
+            .AnyAsync(g => g.GuardianAccountId == account.Id && g.Status == GuardianshipStatus.Active, ct);
+        var hasGuardians = await db.Guardianships.AsNoTracking()
+            .AnyAsync(g => g.WardAccountId == account.Id && g.Status == GuardianshipStatus.Active, ct);
+        return MeResponse.From(account, credential, roles, actor, hasWards, hasGuardians);
     }
 
     private static async Task<IResult> ChangeEmail(
@@ -841,9 +864,17 @@ internal static class AuthEndpoints
     }
 }
 
-/// <summary>The ids carried by the <c>ams</c> cookie claims (<c>sub</c>, <c>cid</c>, <c>sid</c>).</summary>
-internal readonly record struct Caller(Guid AccountId, Guid CredentialId, Guid SessionId)
+/// <summary>
+/// The ids carried by the <c>ams</c> cookie claims (<c>sub</c>, <c>cid</c>, <c>sid</c>) and, while a guardian acts on a ward,
+/// the ward (<c>acting_as</c>, added by the session validator). <see cref="AccountId"/> is always the own account.
+/// </summary>
+internal readonly record struct Caller(Guid AccountId, Guid CredentialId, Guid SessionId, Guid? ActingAs = null)
 {
+    /// <summary>The account being managed: the ward while acting, otherwise the own account.</summary>
+    public Guid Subject => ActingAs ?? AccountId;
+
+    public bool IsActing => ActingAs is not null;
+
     public static bool TryGet(System.Security.Claims.ClaimsPrincipal user, out Caller caller)
     {
         caller = default;
@@ -851,7 +882,7 @@ internal readonly record struct Caller(Guid AccountId, Guid CredentialId, Guid S
             && Guid.TryParse(user.FindFirst(AuthConstants.ClaimCredential)?.Value, out var credential)
             && Guid.TryParse(user.FindFirst(AuthConstants.ClaimSession)?.Value, out var session))
         {
-            caller = new Caller(account, credential, session);
+            caller = new Caller(account, credential, session, Guid.TryParse(user.FindFirst(AuthConstants.ClaimActingAs)?.Value, out var ward) ? ward : null);
             return true;
         }
 
