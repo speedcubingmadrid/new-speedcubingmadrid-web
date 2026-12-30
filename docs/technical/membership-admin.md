@@ -7,7 +7,7 @@ Code: `src/Modules/Ams.Membership/Admin/**` and `PublicList/**`. Auth, CSRF and 
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/admin/members?state=&origin=&minor=&joinedFrom=&joinedTo=&q=&page=&pageSize=` | Paged list (`PagedResult`). `state`: `member`, `scheduled_cancellation`, `payment_pending`, `expired`. `origin`: `stripe`, `manual`, `migrated`. Sorted by last name, first name (es-ES). |
-| `GET /api/admin/dashboard` | `activeMembers`, `scheduledCancellations`, `paymentPending`, `joinedLast30Days`, `endedLast30Days`, `minors`. |
+| `GET /api/admin/dashboard` | `activeMembers`, `scheduledCancellations`, `paymentPending`, `joinedLast30Days`, `endedLast30Days`, `minors`, `pendingDeletionRequests` (open deletion requests, for the "Pendientes" of the home). |
 | `GET /api/admin/members/{id}` | Membership file: state, historical since (+ reason), periods, payments, consents (current + history), `hasNif/hasPhone/hasGuardian`, subscription, `terminationScheduled`, `version`. 404 `not_found` (no account) or `not_a_member` (no period and no payment). |
 | `POST .../{id}/reveal` `{fields:["nif","phone","guardian"], reason}` | Sensitive values. Reason 3-200 chars. Writes `sensitive.view` with the reason, never the values. |
 | `PUT .../{id}/historical-since` `{date, reason, version}` | 2000-01-01..today, reason 3-500. 409 `concurrency_conflict` when `version` is stale. |

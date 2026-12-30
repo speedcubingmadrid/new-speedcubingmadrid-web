@@ -262,3 +262,40 @@ internal static class AccountRoleSources
     public const string Manual = "manual";
     public const string AdminLogin = "admin_login";
 }
+
+/// <summary>
+/// A WCA ID already on another account ("WCA ID ya vinculado", board mail): shown in the panel home until a board member
+/// marks it reviewed. Account ids and the public WCA ID only; deleted with either account's erasure.
+/// </summary>
+internal sealed class WcaConflict
+{
+    public Guid Id { get; set; }
+
+    /// <summary><c>signup</c>, <c>link</c>, ... (the <c>kind</c> of the board mail).</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    public string? WcaId { get; set; }
+
+    public Guid OwnerAccountId { get; set; }
+
+    public Guid? AttemptedAccountId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? ReviewedAt { get; set; }
+
+    public string? ReviewedByEmail { get; set; }
+}
+
+/// <summary>"No es la misma persona" in the panel home: this pair is no longer listed as a possible duplicate.</summary>
+internal sealed class DuplicateDismissal
+{
+    /// <summary>The smaller of the two account ids (the pair is stored once).</summary>
+    public Guid AccountA { get; set; }
+
+    public Guid AccountB { get; set; }
+
+    public DateTimeOffset DismissedAt { get; set; }
+
+    public string? DismissedByEmail { get; set; }
+}

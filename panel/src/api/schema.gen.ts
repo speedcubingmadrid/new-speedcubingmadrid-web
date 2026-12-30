@@ -1686,6 +1686,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/pendings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPendingsResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pendings/duplicates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DismissDuplicateBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pendings/wca-conflicts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/people": {
         parameters: {
             query?: never;
@@ -6089,6 +6268,17 @@ export interface components {
             name: string;
             roles: string[];
         };
+        AdminPendingsResponse: {
+            adultWardsWithoutAccess: components["schemas"]["AdultWardItem"][];
+            possibleDuplicates: components["schemas"]["DuplicateGroup"][];
+            wcaConflicts: components["schemas"]["WcaConflictItem"][];
+        };
+        AdultWardItem: {
+            /** Format: int32 */
+            age: number;
+            guardians: components["schemas"]["PendingPerson"][];
+            person: components["schemas"]["PendingPerson"];
+        };
         AltchaChallenge: {
             algorithm: string;
             challenge: string;
@@ -6216,6 +6406,11 @@ export interface components {
             minors: number;
             /** Format: int32 */
             paymentPending: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            pendingDeletionRequests: number;
             /** Format: int32 */
             scheduledCancellations: number;
         };
@@ -6243,6 +6438,14 @@ export interface components {
             requestedAt: string;
             status: string;
             username: null | string;
+        };
+        DismissDuplicateBody: {
+            accountIds?: null | string[];
+        };
+        DuplicateGroup: {
+            /** Format: int32 */
+            age: null | number;
+            people: components["schemas"]["PendingPerson"][];
         };
         EmailBody: {
             /** @default  */
@@ -6532,6 +6735,13 @@ export interface components {
             source: string;
             status: string;
         };
+        PendingPerson: {
+            /** Format: uuid */
+            accountId: string;
+            firstName: string;
+            lastName: string;
+            username: string;
+        };
         PeriodItem: {
             cause: string;
             /** Format: date-time */
@@ -6817,6 +7027,16 @@ export interface components {
         };
         WcaConfigResponse: {
             enabled: boolean;
+        };
+        WcaConflictItem: {
+            attempted: null | components["schemas"]["PendingPerson"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            owner: null | components["schemas"]["PendingPerson"];
+            wcaId: null | string;
         };
         WcaLinkBody: {
             /** @default  */

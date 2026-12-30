@@ -275,6 +275,34 @@ namespace Ams.Identity.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ams.Identity.Infrastructure.DuplicateDismissal", b =>
+                {
+                    b.Property<Guid>("AccountA")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_a");
+
+                    b.Property<Guid>("AccountB")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_b");
+
+                    b.Property<DateTimeOffset>("DismissedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dismissed_at");
+
+                    b.Property<string>("DismissedByEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("dismissed_by_email");
+
+                    b.HasKey("AccountA", "AccountB")
+                        .HasName("pk_duplicate_dismissals");
+
+                    b.HasIndex("AccountB")
+                        .HasDatabaseName("ix_duplicate_dismissals_account_b");
+
+                    b.ToTable("duplicate_dismissals", "identity");
+                });
+
             modelBuilder.Entity("Ams.Identity.Infrastructure.EmailToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -555,6 +583,59 @@ namespace Ams.Identity.Infrastructure.Migrations
                     b.ToTable("sessions", "identity");
                 });
 
+            modelBuilder.Entity("Ams.Identity.Infrastructure.WcaConflict", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AttemptedAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attempted_account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_account_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("ReviewedByEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("reviewed_by_email");
+
+                    b.Property<string>("WcaId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("wca_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_wca_conflicts");
+
+                    b.HasIndex("AttemptedAccountId")
+                        .HasDatabaseName("ix_wca_conflicts_attempted_account_id");
+
+                    b.HasIndex("OwnerAccountId")
+                        .HasDatabaseName("ix_wca_conflicts_owner_account_id");
+
+                    b.HasIndex("ReviewedAt")
+                        .HasDatabaseName("ix_wca_conflicts_reviewed_at");
+
+                    b.ToTable("wca_conflicts", "identity");
+                });
+
             modelBuilder.Entity("Ams.SharedKernel.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -621,6 +702,23 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_credentials_accounts_account_id");
+                });
+
+            modelBuilder.Entity("Ams.Identity.Infrastructure.DuplicateDismissal", b =>
+                {
+                    b.HasOne("Ams.Identity.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountA")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_duplicate_dismissals_accounts_account_a");
+
+                    b.HasOne("Ams.Identity.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountB")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_duplicate_dismissals_accounts_account_b");
                 });
 
             modelBuilder.Entity("Ams.Identity.Infrastructure.EmailToken", b =>
@@ -701,6 +799,22 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sessions_credentials_credential_id");
+                });
+
+            modelBuilder.Entity("Ams.Identity.Infrastructure.WcaConflict", b =>
+                {
+                    b.HasOne("Ams.Identity.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptedAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_wca_conflicts_accounts_attempted_account_id");
+
+                    b.HasOne("Ams.Identity.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_wca_conflicts_accounts_owner_account_id");
                 });
 #pragma warning restore 612, 618
         }

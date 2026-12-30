@@ -6,7 +6,7 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 
 | Schema | Owner module | Tables today |
 | --- | --- | --- |
-| `identity` | Identity | `accounts`, `credentials`, `sessions`, `external_logins`, `guardianships`, `email_tokens`, `known_devices`, `account_roles`, `recovery_codes`, `outbox_messages`, `__ef_migrations_history` (see below) |
+| `identity` | Identity | `accounts`, `credentials`, `sessions`, `external_logins`, `guardianships`, `email_tokens`, `known_devices`, `account_roles`, `recovery_codes`, `wca_conflicts`, `duplicate_dismissals`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `content` | Content | `outbox_messages`, `__ef_migrations_history` |
 | `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
@@ -184,6 +184,8 @@ Constraints worth knowing:
 - `recovery_codes` (M5, 2FA): `account_id`, `code_hash` (SHA-256 of the normalised recovery code; unique per account), `created_at`, `used_at`. `credentials` also gained `totp_last_step` (bigint, last accepted TOTP step). See [identity.md](identity.md#two-step-verification-m5-totp).
 - Encrypted columns (`accounts.birth_date`, `credentials.totp_secret`) hold Data Protection cipher text; purposes `Ams.Identity.accounts.birth_date` and `Ams.Identity.credentials.totp_secret`. `guardianships` is used since phase 1b ([guardianships](guardianships.md)); invitations to it are `email_tokens` rows (`guardian_invite`, `ward_access`). `sessions.acting_as_account_id` (migration `AddGuardianshipActingAs`, `ON DELETE SET NULL`) holds the child account a guardian is acting on. `external_logins` holds `(wca, <WCA user id>)` rows of accounts that sign in with the WCA ([wca-account](wca-account.md)); `credentials.password_hash` is null for them.
 - `account_roles`: unique `(account_id, role)`, checks on `role` (`board`, `content_editor`) and `source` (`manual`, `admin_login`), cascade on account delete (migration `AddAccountRoles`). Web roles only drive the "Admin" button of the public site; admin authorisation is the separate admin session ([admin-auth.md](admin-auth.md#web-roles-vs-admin-session)).
+- `wca_conflicts` (panel home, migration `AddAdminPendings`): `id`, `kind` (`signup`, `link`, `mismatch`, `nightly`), `wca_id`, `owner_account_id`, `attempted_account_id` (null for a WCA sign-up), `created_at`, `reviewed_at`, `reviewed_by_email`. Written by `WcaAccountService.ReportConflictAsync` with plain SQL (`INSERT ... WHERE NOT EXISTS` an identical unreviewed row, so the nightly job does not repeat it). FKs cascade to `accounts`.
+- `duplicate_dismissals` (panel home): PK `(account_a, account_b)` with `account_a` the smaller id, `dismissed_at`, `dismissed_by_email`; FKs cascade to `accounts`.
 - There are no ASP.NET Identity role, claim, user-login or user-token tables: staff authorisation comes from the admin session (Google groups with M2.9).
 
 ## `messaging` schema

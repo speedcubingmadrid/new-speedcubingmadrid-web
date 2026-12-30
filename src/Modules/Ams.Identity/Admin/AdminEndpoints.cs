@@ -89,6 +89,17 @@ internal static class AdminEndpoints
             .AddEndpointFilter<ValidationFilter<SecurityActionBody>>()
             .RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Panel home: what the board should look at (the open deletion requests come from the Membership dashboard).
+        var pendings = admin.MapGroup("/pendings").RequireAuthorization(AdminAuth.PolicyBoard)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+        pendings.MapGet(string.Empty, async (AdminPendingsService service, CancellationToken ct) => TypedResults.Ok(await service.GetAsync(ct)))
+            .Produces<AdminPendingsResponse>();
+        pendings.MapPost("/wca-conflicts/{id:guid}/review", ReviewWcaConflict)
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        pendings.MapPost("/duplicates/dismiss", DismissDuplicate)
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return endpoints;
     }
 
@@ -180,6 +191,12 @@ internal static class AdminEndpoints
 
     private static async Task<IResult> EndGuardianship(Guid id, Guid guardianshipId, SecurityActionBody body, Guardians.GuardianshipService guardians, CancellationToken ct) =>
         BoardResult(await guardians.BoardEndAsync(id, guardianshipId, body.Reason!.Trim(), ct));
+
+    private static async Task<IResult> ReviewWcaConflict(Guid id, ClaimsPrincipal user, AdminPendingsService service, CancellationToken ct) =>
+        await service.ReviewConflictAsync(id, user, ct) ? TypedResults.NoContent() : NotFound();
+
+    private static async Task<IResult> DismissDuplicate(DismissDuplicateBody body, ClaimsPrincipal user, AdminPendingsService service, CancellationToken ct) =>
+        await service.DismissDuplicateAsync(body.AccountIds ?? [], user, ct) ? TypedResults.NoContent() : NotFound();
 
     private static IResult BoardResult(Guardians.GuardianResult result) => result.Error switch
     {

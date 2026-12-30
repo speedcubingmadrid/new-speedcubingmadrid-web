@@ -164,7 +164,8 @@ internal sealed class MemberDirectory(MembershipDbContext db, IIdentityApi ident
             active.Count(r => r.State == MembershipState.PaymentPending),
             joined,
             ended,
-            minors);
+            minors,
+            await db.DeletionRequests.AsNoTracking().CountAsync(r => r.Status == DeletionRequestValues.StatusOpen, ct));
     }
 
     /// <summary>Lower case, no diacritics.</summary>
