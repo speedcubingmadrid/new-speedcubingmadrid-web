@@ -26,6 +26,10 @@ internal sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> 
 
     public DbSet<RetentionNotice> RetentionNotices => Set<RetentionNotice>();
 
+    public DbSet<GroupSyncAddress> GroupSyncAddresses => Set<GroupSyncAddress>();
+
+    public DbSet<GroupSyncRun> GroupSyncRuns => Set<GroupSyncRun>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -101,6 +105,24 @@ internal sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> 
             e.Property(r => r.Id).ValueGeneratedNever();
             e.Property(r => r.Kind).HasMaxLength(30).IsRequired();
             e.HasIndex(r => new { r.AccountId, r.Kind }).IsUnique();
+        });
+
+        modelBuilder.Entity<GroupSyncAddress>(e =>
+        {
+            e.ToTable("group_sync_addresses");
+            e.HasKey(a => new { a.GroupEmail, a.Email });
+            e.Property(a => a.GroupEmail).HasMaxLength(254);
+            e.Property(a => a.Email).HasMaxLength(254);
+        });
+
+        modelBuilder.Entity<GroupSyncRun>(e =>
+        {
+            e.ToTable("group_sync_runs");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).ValueGeneratedNever();
+            e.Property(r => r.GroupEmail).HasMaxLength(254).IsRequired();
+            e.Property(r => r.Error).HasMaxLength(500);
+            e.HasIndex(r => r.RunAt);
         });
     }
 

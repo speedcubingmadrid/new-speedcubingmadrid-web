@@ -451,6 +451,20 @@ internal sealed partial class WcaAccountService(
     public async Task ReportConflictAsync(string kind, WcaPerson person, Guid? attemptedAccountId, Guid ownerAccountId, CancellationToken ct)
     {
         await audit.RecordAsync(IdentityAuditActions.WcaConflict, "account", ownerAccountId.ToString(), new { kind, attempted = attemptedAccountId }, ct);
+
+        // Pending in the panel home until reviewed. Plain SQL: it must not save other tracked changes of the caller, and the
+        // same unreviewed conflict (e.g. found again by the nightly job) is stored once.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO identity.wca_conflicts (id, kind, wca_id, owner_account_id, attempted_account_id, created_at)
+            SELECT {Guid.CreateVersion7()}, {kind}, {person.WcaId}::varchar, {ownerAccountId}, {attemptedAccountId}::uuid, {time.GetUtcNow()}
+            WHERE NOT EXISTS (
+                SELECT 1 FROM identity.wca_conflicts
+                WHERE reviewed_at IS NULL AND kind = {kind} AND owner_account_id = {ownerAccountId}
+                  AND attempted_account_id IS NOT DISTINCT FROM {attemptedAccountId}::uuid
+                  AND wca_id IS NOT DISTINCT FROM {person.WcaId}::varchar)
+            """,
+            ct);
         var ids = new[] { attemptedAccountId, ownerAccountId }.OfType<Guid>().Distinct().ToArray();
         var names = await db.Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Username, ct);
         var board = configuration["Membership:BoardEmail"] is { Length: > 0 } m ? m : configuration["Alerts:BoardEmail"];

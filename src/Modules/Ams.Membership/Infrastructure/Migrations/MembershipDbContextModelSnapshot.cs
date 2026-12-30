@@ -141,6 +141,70 @@ namespace Ams.Membership.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ams.Membership.Infrastructure.GroupSyncAddress", b =>
+                {
+                    b.Property<string>("GroupEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("group_email");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.HasKey("GroupEmail", "Email")
+                        .HasName("pk_group_sync_addresses");
+
+                    b.ToTable("group_sync_addresses", "membership");
+                });
+
+            modelBuilder.Entity("Ams.Membership.Infrastructure.GroupSyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("integer")
+                        .HasColumnName("added");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<string>("GroupEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("group_email");
+
+                    b.Property<int>("Removed")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed");
+
+                    b.Property<DateTimeOffset>("RunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("run_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_group_sync_runs");
+
+                    b.HasIndex("RunAt")
+                        .HasDatabaseName("ix_group_sync_runs_run_at");
+
+                    b.ToTable("group_sync_runs", "membership");
+                });
+
             modelBuilder.Entity("Ams.Membership.Infrastructure.Member", b =>
                 {
                     b.Property<Guid>("AccountId")
@@ -410,6 +474,10 @@ namespace Ams.Membership.Infrastructure.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("refunded_amount");
+
+                    b.Property<DateTimeOffset?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
 
                     b.Property<string>("Source")
                         .IsRequired()

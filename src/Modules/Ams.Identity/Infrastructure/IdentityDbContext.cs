@@ -33,6 +33,10 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
 
+    public DbSet<WcaConflict> WcaConflicts => Set<WcaConflict>();
+
+    public DbSet<DuplicateDismissal> DuplicateDismissals => Set<DuplicateDismissal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -121,6 +125,28 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             e.HasIndex(g => new { g.GuardianAccountId, g.WardAccountId }).IsUnique().HasFilter("status <> 'ended'");
             e.HasOne<Account>().WithMany().HasForeignKey(g => g.GuardianAccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Account>().WithMany().HasForeignKey(g => g.WardAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WcaConflict>(e =>
+        {
+            e.ToTable("wca_conflicts");
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Id).ValueGeneratedNever();
+            e.Property(c => c.Kind).HasMaxLength(20).IsRequired();
+            e.Property(c => c.WcaId).HasMaxLength(10);
+            e.Property(c => c.ReviewedByEmail).HasMaxLength(254);
+            e.HasIndex(c => c.ReviewedAt);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.OwnerAccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.AttemptedAccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DuplicateDismissal>(e =>
+        {
+            e.ToTable("duplicate_dismissals");
+            e.HasKey(d => new { d.AccountA, d.AccountB });
+            e.Property(d => d.DismissedByEmail).HasMaxLength(254);
+            e.HasOne<Account>().WithMany().HasForeignKey(d => d.AccountA).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(d => d.AccountB).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<EmailToken>(e =>

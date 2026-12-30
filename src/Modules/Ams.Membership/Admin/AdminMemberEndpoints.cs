@@ -37,6 +37,8 @@ internal static class AdminMemberEndpoints
         services.AddScoped<MemberFileService>();
         services.AddScoped<MemberCommands>();
         services.AddScoped<MemberExportService>();
+        services.AddScoped<VatReportService>();
+        services.AddScoped<DriveExport>();
         return services;
     }
 
@@ -70,8 +72,25 @@ internal static class AdminMemberEndpoints
         members.MapPost("/export", Export).RequireAuthorization(AdminAuth.PolicyRecentAuth)
             .Produces(StatusCodes.Status200OK, null, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        // Phase 1 VAT report: JSON for the panel, file export (with the payer NIF only with a reason) under recent_auth.
+        var reports = admin.MapGroup("/reports");
+        reports.MapGet("/vat", VatReport).Produces<VatReportResponse>().ProducesProblem(StatusCodes.Status400BadRequest);
+        reports.MapPost("/vat/export", VatExport).RequireAuthorization(AdminAuth.PolicyRecentAuth)
+            .Produces(StatusCodes.Status200OK, null, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        // "Guardar en Drive": the same exports as a Google Sheet in the board's Drive folder (phase 1).
+        members.MapPost("/export/drive", (ExportBody body, ClaimsPrincipal user, DriveExport drive, CancellationToken ct) => DriveResult(drive.MembersAsync(body, ActorOf(user), ct)))
+            .RequireAuthorization(AdminAuth.PolicyRecentAuth).Produces<DriveExportResponse>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status502BadGateway);
+        reports.MapPost("/vat/export/drive", (VatExportBody body, ClaimsPrincipal user, DriveExport drive, CancellationToken ct) => DriveResult(drive.VatAsync(body, ActorOf(user), ct)))
+            .RequireAuthorization(AdminAuth.PolicyRecentAuth).Produces<DriveExportResponse>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status502BadGateway);
         return endpoints;
     }
+
+    private static async Task<IResult> DriveResult(Task<AdminResult<DriveExportResponse>> work) => Respond(await work);
 
     internal static AdminActor ActorOf(ClaimsPrincipal user) =>
         new(user.FindFirstValue(AdminAuth.ClaimEmail), Guid.TryParse(user.FindFirstValue(AdminAuth.ClaimAccountId), out var id) ? id : null);
@@ -148,7 +167,7 @@ internal static class AdminMemberEndpoints
 
     private static async Task<IResult> Export(ExportBody body, ClaimsPrincipal user, MemberExportService export, CancellationToken ct)
     {
-        var result = await export.PrepareAsync(body, ActorOf(user), ct);
+        var result = await export.PrepareAsync(body, ActorOf(user), "download", ct);
         if (result.Error is { } e)
         {
             return JoinEndpoints.Problem(e.Status, e.Code, e.Title);
@@ -159,5 +178,27 @@ internal static class AdminMemberEndpoints
             stream => MemberExportService.WriteAsync(plan, stream, ct),
             plan.ContentType,
             plan.FileName);
+    }
+
+    private static async Task<IResult> VatReport(int year, int? quarter, VatReportService reports, CancellationToken ct)
+    {
+        if (VatReportService.Validate(year, quarter) is { } error)
+        {
+            return JoinEndpoints.Problem(400, error, "Periodo no válido.");
+        }
+
+        return TypedResults.Ok(await reports.BuildAsync(year, quarter, ct));
+    }
+
+    private static async Task<IResult> VatExport(VatExportBody body, ClaimsPrincipal user, VatReportService reports, CancellationToken ct)
+    {
+        var result = await reports.PrepareExportAsync(body, ActorOf(user), "download", ct);
+        if (result.Error is { } e)
+        {
+            return JoinEndpoints.Problem(e.Status, e.Code, e.Title);
+        }
+
+        var plan = result.Value!;
+        return Results.Stream(stream => VatReportService.WriteAsync(plan, stream, ct), plan.ContentType, plan.FileName);
     }
 }

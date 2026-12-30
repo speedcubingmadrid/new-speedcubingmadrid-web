@@ -87,6 +87,7 @@ The return URL is kept only if it is a panel path (`/admin` or `/admin/...`, no 
 - Cloud project with the Admin SDK API and the Gmail API; OAuth consent screen **Internal**; OAuth client "Web application" with redirect URIs `https://new.speedcubingmadrid.org/api/admin/auth/google/callback`, `https://speedcubingmadrid.org/api/admin/auth/google/callback` and `https://localhost/api/admin/auth/google/callback`.
 - Service account without IAM roles and a JSON key; domain-wide delegation (Admin console → Security → API controls) with the scopes `https://www.googleapis.com/auth/admin.directory.group.member.readonly` and `https://www.googleapis.com/auth/gmail.send`, plus `https://www.googleapis.com/auth/gmail.readonly` for the bounce reader ([messaging](messaging.md#gmail-transport-and-bounces)).
 - Impersonated user `no-reply@speedcubingmadrid.org` with a custom admin role that can only read groups.
+- Phase 1 adds the group-member write and Drive scopes, the Drive API, the "Groups → Update" privilege and a shared drive: [google-groups-and-drive](google-groups-and-drive.md#google-setup-admin-console-done-by-a-workspace-admin).
 
 ### Enabling it on a server
 

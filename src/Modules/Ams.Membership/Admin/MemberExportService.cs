@@ -58,7 +58,7 @@ internal sealed class MemberExportService(MemberDirectory directory, MembershipD
     public const int ReasonMax = 200;
 
     /// <summary>Validates the request, runs the query and writes the audit (before any byte is streamed).</summary>
-    public async Task<AdminResult<ExportPlan>> PrepareAsync(ExportBody body, AdminActor actor, CancellationToken ct)
+    public async Task<AdminResult<ExportPlan>> PrepareAsync(ExportBody body, AdminActor actor, string destination, CancellationToken ct)
     {
         var format = body.Format?.Trim().ToLowerInvariant();
         if (format is not ("xlsx" or "csv"))
@@ -142,6 +142,7 @@ internal sealed class MemberExportService(MemberDirectory directory, MembershipD
             new
             {
                 format,
+                destination,
                 columns = columns.Select(x => x.Key).ToArray(),
                 includeSensitive = sensitive,
                 rows = rows.Count,
@@ -300,7 +301,7 @@ internal sealed class MemberExportService(MemberDirectory directory, MembershipD
     internal static string Sanitize(string value) =>
         value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
 
-    private static string Csv(string value)
+    internal static string Csv(string value)
     {
         var safe = Sanitize(value);
         return safe.AsSpan().IndexOfAny(";\"\r\n") >= 0 ? "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : safe;

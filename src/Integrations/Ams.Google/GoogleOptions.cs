@@ -26,8 +26,36 @@ public sealed class GoogleOptions
     /// <summary>Members of this group (direct or nested) get the <c>content_editor</c> role in the panel.</summary>
     public string ContentEditorGroup { get; set; } = "editores-web@speedcubingmadrid.org";
 
-    /// <summary>Production only: synchronise Google Groups from the web (not built yet).</summary>
+    /// <summary>The members' group in use by the association. Only a server with <c>App:Mode=Production</c> may change it.</summary>
+    public const string ProductionMembersGroup = "notificaciones-socios@speedcubingmadrid.org";
+
+    /// <summary>Synchronise the members' Google Group of this server's mode (<see cref="MembersGroupFor"/>) with the current members (phase 1). Off by default.</summary>
     public bool SyncGroups { get; set; }
+
+    /// <summary>Members' group of a production server (<c>Google:MembersGroupProduction</c>).</summary>
+    public string MembersGroupProduction { get; set; } = ProductionMembersGroup;
+
+    /// <summary>Members' group of a staging or local server (<c>Google:MembersGroupStaging</c>), a test group.</summary>
+    public string MembersGroupStaging { get; set; } = "socios-dev@speedcubingmadrid.org";
+
+    /// <summary>
+    /// The group the sync writes to: the production one only when <c>App:Mode=Production</c>, otherwise the staging one. So
+    /// nothing changes at the cutover but <c>App__Mode</c>.
+    /// </summary>
+    public string MembersGroupFor(Ams.SharedKernel.Configuration.AppMode mode) =>
+        (mode == Ams.SharedKernel.Configuration.AppMode.Production ? MembersGroupProduction : MembersGroupStaging).Trim().ToLowerInvariant();
+
+    /// <summary>
+    /// Drive folder (id, in a shared drive only the board can open) where "Guardar en Drive" creates the member and VAT
+    /// sheets. Empty: the option is hidden. The id is not secret but stays out of the public repo (server <c>.env</c>).
+    /// </summary>
+    public string? ExportFolderId { get; set; }
+
+    /// <summary>Base URL of the Drive API (tests point it to a fake).</summary>
+    public string DriveBaseUrl { get; set; } = "https://www.googleapis.com";
+
+    /// <summary>True when sheets can be saved to Drive (a folder is configured and the service account key is present).</summary>
+    public bool DriveExportEnabled => !string.IsNullOrWhiteSpace(ExportFolderId) && !string.IsNullOrWhiteSpace(ServiceAccountKeyPath);
 
     /// <summary>Base URL of the Gmail API (tests point it to a fake).</summary>
     public string GmailBaseUrl { get; set; } = "https://gmail.googleapis.com";

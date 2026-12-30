@@ -64,6 +64,8 @@ DataProtection__KeysPath=/keys/dataprotection
 Mail__Transport=File
 Mail__AllowList=
 Google__SyncGroups=false
+# Members' Google Group: chosen by App__Mode (staging socios-dev@, production notificaciones-socios@); see
+# docs/technical/google-groups-and-drive.md. Nothing to set here unless the group names change.
 Wca__UserAgent=AMS-Web/1.0 (contact: contacto@speedcubingmadrid.org)
 EOF
   umask 022

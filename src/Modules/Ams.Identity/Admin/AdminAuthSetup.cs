@@ -75,6 +75,7 @@ internal static class AdminAuthSetup
         services.AddGoogleIntegration(configuration);
         services.AddScoped<GoogleAdminAccess>();
         services.AddScoped<AdminPeopleService>();
+        services.AddScoped<AdminPendingsService>();
         services.AddScoped<AccountRoleService>();
         services.AddScoped<AccountSecurityService>();
         services.AddSingleton<FluentValidation.IValidator<SecurityActionBody>, SecurityActionValidator>();

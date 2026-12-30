@@ -71,7 +71,7 @@ public class IdentityDataTests(ApiFixture fixture)
         }
 
         Assert.Equal(
-            ["__ef_migrations_history", "account_roles", "accounts", "credentials", "email_tokens", "external_logins", "guardianships", "known_devices", "outbox_messages", "recovery_codes", "sessions"],
+            ["__ef_migrations_history", "account_roles", "accounts", "credentials", "duplicate_dismissals", "email_tokens", "external_logins", "guardianships", "known_devices", "outbox_messages", "recovery_codes", "sessions", "wca_conflicts"],
             tables);
     }
 
