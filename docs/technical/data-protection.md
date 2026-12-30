@@ -17,7 +17,7 @@ What personal data the system holds, how it is protected, how a person gets a co
 | `identity.credentials` | login e-mail, password hash, security stamp, **TOTP secret** | high | TOTP encrypted, password hashed (PBKDF2-SHA512, 210 000) | until erasure | login e-mail and flags only (no secrets) | deleted |
 | `identity.sessions`, `known_devices` | IP hash, user agent, device id | medium | hashed IP | sessions idle 31 days are not listed; deleted with the account | created/seen/user agent | deleted |
 | `identity.email_tokens` | token hash, new e-mail | medium | token SHA-256 | expire in 1 h, 24 h | no | deleted |
-| `identity.external_logins`, `account_roles`, `guardianships` | WCA link, web roles, guardian links | low | plain | until erasure | yes | deleted |
+| `identity.external_logins`, `account_roles`, `guardianships`, `wca_conflicts`, `duplicate_dismissals` | WCA link, web roles, guardian links, panel home pendings (account ids and the public WCA ID only) | low | plain | until erasure | yes | deleted |
 | `membership.members` | **NIF, phone, guardian name/NIF/e-mail/phone**, Stripe customer id, level, source | high (minors, tutors) | NIF, phone, guardian data encrypted | until erasure | yes (incl. guardian data) | row deleted |
 | `membership.consents` | type, answer, text version, date, who answered, guardian flag, IP hash | medium | IP hashed | until erasure (append-only otherwise) | yes (also those given for others) | the person's rows **deleted** (copied to the legal record); `ip_hash` nulled on rows they gave for others |
 | `membership.membership_periods`, `subscriptions` | dates, Stripe ids, board end reason | low | plain | until erasure | yes | **deleted** (periods copied to the legal record) |

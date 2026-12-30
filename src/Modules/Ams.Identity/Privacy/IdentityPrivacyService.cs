@@ -72,6 +72,8 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
         await db.ExternalLogins.Where(e => e.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
         await db.AccountRoles.Where(r => r.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
         await db.Guardianships.Where(g => g.GuardianAccountId == accountId || g.WardAccountId == accountId).ExecuteDeleteAsync(cancellationToken);
+        await db.WcaConflicts.Where(c => c.OwnerAccountId == accountId || c.AttemptedAccountId == accountId).ExecuteDeleteAsync(cancellationToken);
+        await db.DuplicateDismissals.Where(d => d.AccountA == accountId || d.AccountB == accountId).ExecuteDeleteAsync(cancellationToken);
         await db.Credentials.Where(c => c.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
 
         account.Username = ErasedUsernamePrefix + Guid.NewGuid().ToString("N")[..12];
@@ -84,6 +86,7 @@ internal sealed class IdentityPrivacyService(IdentityDbContext db, ISessionServi
         account.Country = null;
         account.AvatarUrl = null;
         account.LastActingAccountId = null;
+        account.HasChildren = false;
         account.DeletedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

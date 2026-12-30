@@ -45,6 +45,11 @@ test.describe('Admin panel (board)', () => {
     ]) {
       await expect(page.getByText(card, { exact: true })).toBeVisible();
     }
+    // Pendientes: one section each (the shared stack may hold items from other tests, so only the titles are checked).
+    await expect(page.getByRole('heading', { name: 'Pendientes', level: 2 })).toBeVisible();
+    for (const section of ['Peticiones de borrado', 'Conflictos de WCA ID', 'Posibles personas repetidas', 'Mayores de 18 sin acceso propio']) {
+      await expect(page.getByRole('heading', { name: section, level: 3 })).toBeVisible();
+    }
     const menu = page.getByRole('navigation', { name: 'Principal' });
     for (const item of ['Inicio', 'Personas', 'Socios', 'Documentos de socios', 'Exportar', 'Privacidad', 'Sistema']) {
       await expect(menu.getByRole('link', { name: item, exact: true })).toBeVisible();
@@ -155,12 +160,13 @@ test.describe('Admin roles', () => {
     await expect(menu.getByRole('link')).toHaveCount(1);
     await expect(menu.getByRole('link', { name: 'Personas' })).toHaveCount(0);
     await expect(page.getByText('Socios activos')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Pendientes' })).toHaveCount(0);
 
     // Typing the URLs does not help, and neither do direct API calls.
     await page.goto('/admin/personas');
     await expect(page.getByRole('heading', { name: 'Inicio', level: 2 })).toBeVisible();
     const request = page.context().request;
-    for (const path of ['/api/admin/members', '/api/admin/people', '/api/admin/dashboard']) {
+    for (const path of ['/api/admin/members', '/api/admin/people', '/api/admin/dashboard', '/api/admin/pendings']) {
       expect((await request.get(path)).status(), path).toBe(403);
     }
     expect((await request.get('/api/admin/me')).status()).toBe(200);

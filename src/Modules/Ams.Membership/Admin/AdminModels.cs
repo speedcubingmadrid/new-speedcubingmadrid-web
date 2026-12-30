@@ -59,7 +59,8 @@ internal sealed record DashboardResponse(
     int PaymentPending,
     int JoinedLast30Days,
     int EndedLast30Days,
-    int Minors);
+    int Minors,
+    int PendingDeletionRequests = 0);
 
 internal sealed record PeriodItem(
     Guid Id,

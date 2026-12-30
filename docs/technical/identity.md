@@ -285,3 +285,18 @@ A member account can carry the web roles `board` and `content_editor` (table `ac
 - `PUT /api/admin/people/{id}/roles` (`board`, CSRF, **`recent_auth`**: older sign-ins get `403 reauth_required` and the panel opens its re-authentication modal and retries) with `{ roles: ["board", "content_editor"], version? }` replaces the set and answers `{ roles }`. Errors: 400 `role_invalid` / `roles_required`, 404 `not_found`, 409 `concurrency_conflict` (only when `version` is sent and stale), 409 `cannot_remove_own_board_role` (the admin session is linked to that account and the new set drops `board`). Audit `identity.person.roles_changed` with `{ added, removed, roles }` (role names only).
 - The person file (`GET /api/admin/people/{id}`) and each list item carry `roles`.
 - Code: `Admin/AccountRoles.cs` (`AccountRoleService`, `AccountRoleStore`, `UpdateRolesValidator`).
+
+## Panel home pendings
+
+Board only (`board` policy). Code: `Admin/AdminPendings.cs` (`AdminPendingsService`), mapped in `AdminEndpoints`. Functional view: [admin-panel.md](../functional/admin-panel.md). The open deletion requests are not here: they come with the Membership dashboard (`pendingDeletionRequests`).
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/admin/pendings` | `wcaConflicts` (unreviewed rows of `wca_conflicts`, owner and attempted person), `possibleDuplicates` (groups of live accounts with the same folded first name, last name and birth date, unless every pair is dismissed; `age`, never the birth date), `adultWardsWithoutAccess` (active wards without credential aged 18+, with their guardians). Newest first, at most 50 per list |
+| `POST /api/admin/pendings/wca-conflicts/{id}/review` | Sets `reviewed_at` / `reviewed_by_email`; audit `identity.wca_conflict_reviewed`. 404 if unknown |
+| `POST /api/admin/pendings/duplicates/dismiss` | `{accountIds}` (2 or more live accounts, else 404): stores every pair in `duplicate_dismissals`; audit `identity.duplicate_dismissed` |
+
+- Birth dates are encrypted (Q-002): accounts (id, names, user name, birth date, created) are loaded once and grouped in memory. Name folding: lower case, no diacritics, single spaces (`AdminPendingsService.Fold`). Accounts without a birth date are never grouped.
+- `WcaAccountService.ReportConflictAsync` (every "WCA ID ya vinculado": sign-up, link, ward link, mismatch, nightly WCA ID check) inserts the row with plain SQL so it never saves other tracked changes of the caller; an identical unreviewed row is not repeated.
+- Erasure deletes the account's `wca_conflicts` and `duplicate_dismissals` rows (FKs also cascade).
+- Tests: `tests/Ams.Api.IntegrationTests/Admin/AdminPendingsTests.cs`; panel unit `lib/pendings.test.ts`; e2e `05-admin` (section titles, editors get 403).
