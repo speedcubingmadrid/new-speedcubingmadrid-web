@@ -84,7 +84,7 @@ Dependencies are pinned to exact versions (`yaml` 2.9.1 was added for Markdown f
 | `/registro` | island `auth/RegisterForm` | 3-step wizard (Cuenta, Datos, Consentimientos) posting `/api/membership/register`; ALTCHA mounted on the last step |
 | `/recuperar` | islands `auth/ForgotForm` / `auth/ResetForm` | with `?token=` shows the reset form (token passed as a prop) |
 | `/confirmar-correo` | island `auth/ConfirmEmail` | consumes `?token=` (confirm e-mail or finish an e-mail change) |
-| `/cuenta` | island `account/AccountApp` (+ `ProfileAlert`) | tabs Datos, Acceso, Socio, Consentimientos, Mis datos (`#hash` deep links) |
+| `/cuenta` | island `account/AccountApp` (+ `ProfileAlert`) | tabs Datos (account data, "Tengo hijos", then `MyDataPanel`: personal data and the data export/erasure), Acceso, Socio, Consentimientos, Hijos y tutores (`#hash` deep links; old `#mis-datos` scrolls to the second part of Datos) |
 | `/cuenta/completar` | island `account/CompleteProfile` | guided missing-data steps |
 | `/hazte-socio` | island `membership/JoinWizard` | join wizard, see [Membership join](#membership-join-and-socio-tab) |
 | `/hazte-socio/gracias` | island `membership/ThankYou` | polls the session status after Stripe |

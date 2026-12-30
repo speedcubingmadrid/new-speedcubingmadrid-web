@@ -107,6 +107,8 @@ Rows linked before migration `AddWcaNameAndUnlink` got `had_password = false`. M
 
 `GET /api/me/wca` → `{enabled, linked, wcaId, hasPassword, showNotice, wcaName, wcaUserId, canUnlink}` (`wcaName` is the WCA account's name, refreshed at each WCA sign-in; `canUnlink` = linked with `had_password`). `showNotice` is true when the WCA sign-in is enabled, the account is **not linked** and has no WCA ID, and `accounts.wca_not_yet_at` is null or the last non-cancelled Madrid competition ended on or after that day (`ICompetitionsApi.LastMadridCompetitionEndAsync`). `PUT /api/me/wca/not-yet` stores now. Linked accounts without WCA ID get no notice: the nightly job handles them.
 
+A guardian can also link the WCA account of a child without own access (`/api/me/ward-wca`, flow mode `LinkWard`): see [guardianships](guardianships.md#wca-for-a-child). A WCA sign-in for such a child answers `wca_no_own_access` until it has own access.
+
 ## Nightly WCA ID check
 
 Hangfire job `wca-id-check` (`IIdentityJobs.CheckWcaIdsAsync`, 01:30 Madrid, default queue): up to 500 accounts with `wca_user_id` and no `wca_id` (oldest first), one `GET /api/v0/users/{id}` each through the rate-limited `IWcaClient` (only `wca_id` is read; the payload's e-mail is ignored). A new ID is saved with event `WcaLinked`, audit `identity.wca_id_assigned` and mail `wca-id-assigned`; an ID already on another account is not saved and the board is mailed (kind `nightly`, repeated every night until fixed). A WCA failure ends the run; the next night retries.
@@ -120,7 +122,7 @@ Hangfire job `wca-id-check` (`IIdentityJobs.CheckWcaIdsAsync`, 01:30 Madrid, def
 | `wca-unlinked-board` | Se ha desvinculado tu cuenta de la WCA | The account (after the board unlinked it) |
 | `wca-email-registered` | Ya tienes una cuenta en AMS | Owner of an e-mail used in a WCA sign-up |
 | `wca-login-hint` | Tu cuenta de AMS entra con la WCA | "Forgot password" of a WCA account |
-| `wca-id-assigned` | Ya tienes WCA ID | The account (nightly job) |
+| `wca-id-assigned` | Ya tienes WCA ID / *X* ya tiene WCA ID | The account (nightly job); for a minor its guardians (`GuardianAudience`, [guardianships](guardianships.md#notices-to-every-guardian)) |
 | `wca-conflict-board` | WCA ID ya vinculado | `Membership:BoardEmail` (else `Alerts:BoardEmail`); user names only, never e-mails |
 
 ## Events

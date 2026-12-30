@@ -1,4 +1,4 @@
-// "Mis datos": export downloads and the data-deletion request (docs/functional/accounts.md).
+// Mi cuenta > Datos ("Exportar y borrar mis datos"): export downloads and the data-deletion request (docs/functional/accounts.md).
 import { formatDay } from './membership';
 
 /** `GET /api/me/deletion-request`, and the 202 answer of `POST /api/me/deletion-request`. */

@@ -1,4 +1,5 @@
 using Ams.Identity.Contracts;
+using Ams.Identity.Guardians;
 using Ams.Identity.Infrastructure;
 using Ams.SharedKernel.Auditing;
 using Ams.SharedKernel.Outbox;
@@ -22,7 +23,7 @@ internal sealed partial class WcaIdCheckJob(
     AuthLinks links,
     IAuditLog audit,
     TimeProvider time,
-    ILogger<WcaIdCheckJob> logger) : IIdentityJobs
+    ILogger<WcaIdCheckJob> logger)
 {
     public const int BatchSize = 500;
 
@@ -57,10 +58,11 @@ internal sealed partial class WcaIdCheckJob(
             assigned++;
 
             await audit.RecordAsync(IdentityAuditActions.WcaIdAssigned, "account", account.Id.ToString(), new { source = "nightly" }, cancellationToken);
-            var email = await db.Credentials.AsNoTracking().Where(c => c.AccountId == account.Id).Select(c => c.UserName).FirstOrDefaultAsync(cancellationToken);
-            if (email is not null)
+            // A minor's notice goes to its guardians (and to the minor from 14 on with own access).
+            foreach (var to in await GuardianAudience.ForAccountAsync(db, account.Id, time, cancellationToken))
             {
-                mailer.Enqueue(IdentityEmails.WcaIdAssigned(email, account.FirstName, wcaId, links.Account, account.Id));
+                var ward = to.AccountId == account.Id ? null : account.FirstName;
+                mailer.Enqueue(IdentityEmails.WcaIdAssigned(to.Email, to.FirstName, wcaId, links.Account, to.AccountId, ward));
             }
         }
 

@@ -40,6 +40,6 @@ To finish: replace the placeholders, resolve every `[[REVISAR ASESOR]]`, bump th
 - Processors: AWS Lightsail (eu-south-2, Spain; includes encrypted backups), Stripe (payments), Google Workspace/Gmail (mail; the Gmail transport is not implemented yet, U-05). No third-party scripts, fonts, maps or analytics.
 - Cookies: `__Host-ams` (session), `__Host-ams-csrf` (on submit), `__Host-ams-device` (new-device alert, 1 year), `__Host-ams-admin` (panel); none on public pages. `sessionStorage` is used for the header state and form step.
 - Statistics: server access log with masked IPs, no cookies or scripts (D-058).
-- Rights: "Mi cuenta > Mis datos" (JSON/PDF export, deletion request, corrections), "Consentimientos", and e-mail; AEPD complaint.
+- Rights: "Mi cuenta > Datos" (JSON/PDF export, deletion request, corrections), "Consentimientos", and e-mail; AEPD complaint.
 
 Back to [functional index](README.md).

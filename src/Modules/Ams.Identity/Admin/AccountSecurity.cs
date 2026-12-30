@@ -191,7 +191,7 @@ internal sealed class AccountSecurityService(
     {
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct);
         var credential = account is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.AccountId == accountId, ct);
-        if (account is null || credential is null)
+        if (account is null)
         {
             return AdminEndpoints.NotFound();
         }
@@ -210,9 +210,14 @@ internal sealed class AccountSecurityService(
         db.Set<OutboxMessage>().Add(OutboxMessage.From(new WcaUnlinked(time.GetUtcNow(), accountId)));
         await db.SaveChangesAsync(ct);
 
-        var revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
-        await credentials.RotateSecurityStampAsync(credential);
-        mailer.Enqueue(IdentityEmails.WcaUnlinkedByBoard(credential.UserName!, account.FirstName, links.Reset, accountId));
+        // A child linked by its guardian has no sign-in of its own (no credential): nothing to close or mail.
+        var revoked = 0;
+        if (credential is not null)
+        {
+            revoked = await sessions.RevokeAllExceptAsync(accountId, null, ct);
+            await credentials.RotateSecurityStampAsync(credential);
+            mailer.Enqueue(IdentityEmails.WcaUnlinkedByBoard(credential.UserName!, account.FirstName, links.Reset, accountId));
+        }
         await audit.RecordAsync(Actions.WcaUnlinked, "account", accountId.ToString(), new { reason = body.Reason!.Trim(), hadWcaId, sessionsRevoked = revoked }, ct);
         return TypedResults.Ok(await GetAsync(accountId, ct));
     }

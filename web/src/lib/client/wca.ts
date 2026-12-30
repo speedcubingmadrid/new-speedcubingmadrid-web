@@ -91,6 +91,10 @@ export const WCA_ERROR_MESSAGES: Record<string, string> = {
   wca_not_linked: 'Tu cuenta no está vinculada a la WCA.',
   wca_unlink_not_allowed:
     'Tu cuenta se creó con la WCA y no tiene correo y contraseña a los que volver, así que no se puede desvincular.',
+  wca_no_own_access:
+    'Esa cuenta de la WCA está vinculada a una cuenta que gestionan sus tutores. Pide a tu tutor que te dé acceso propio desde «Mi cuenta → Hijos y tutores».',
+  has_own_access: 'Tiene acceso propio: puede vincular su cuenta de la WCA desde su cuenta.',
+  not_acting: 'Entra en la cuenta de tu hijo para hacer esto.',
 };
 
 /** Spanish message of the `wca_error` query parameter the WCA callback adds, or null. */

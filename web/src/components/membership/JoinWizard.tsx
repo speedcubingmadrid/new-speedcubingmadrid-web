@@ -36,6 +36,7 @@ import {
 import type { Consent, ConsentType, Me, Profile } from '../../lib/client/types';
 import WcaButton, { useWcaEnabled } from '../auth/WcaButton';
 import { WcaJoinHint } from '../account/WcaPanel';
+import { JoinActingNotice } from './JoinFor';
 
 interface CheckoutResponse {
   checkoutUrl: string;
@@ -104,7 +105,13 @@ export default function JoinWizard() {
       try {
         const result = await loadSession();
         const profile = result.session?.profile ?? null;
-        reset({ ...DEFAULT_VALUES, birthDate: profile?.birthDate ?? '' });
+        // "Para un hijo": the guardian acting on the child is its guardian, so its name is the first guess.
+        const actor = result.session?.me.actor;
+        reset({
+          ...DEFAULT_VALUES,
+          birthDate: profile?.birthDate ?? '',
+          guardianFullName: actor ? `${actor.firstName} ${actor.lastName}`.trim() : '',
+        });
         const prefill: Partial<Record<ConsentType, boolean>> = {};
         for (const c of result.session?.consents ?? [])
           if (c.granted === true) prefill[c.type] = true;
@@ -285,16 +292,34 @@ export default function JoinWizard() {
     );
   }
   if (!loaded || !plan) return <p role="status">Cargando…</p>;
+
+  // Guardianships: on the own account the wizard is always for oneself; a guardian reaches it acting on a child from
+  // Mi cuenta > Hijos y tutores > "Hacerle socio", and then the wizard is the child's.
+  const acting = session?.me.actor != null;
+  const top = acting && session ? <JoinActingNotice me={session.me} /> : null;
   if (loaded.alreadyMember) {
     return (
-      <Alert kind="success">
-        <p>
-          <strong>Ya eres socio o socia.</strong> Puedes ver tu cuota y tus recibos en tu cuenta.
-        </p>
-        <p>
-          <a href="/cuenta?tab=socio">Ir a Mi cuenta</a>
-        </p>
-      </Alert>
+      <>
+        {top}
+        <Alert kind="success">
+          <p>
+            {acting && session ? (
+              <>
+                <strong>{session.me.firstName} ya es socio o socia.</strong> Puedes ver su cuota y
+                sus recibos en su cuenta.
+              </>
+            ) : (
+              <>
+                <strong>Ya eres socio o socia.</strong> Puedes ver tu cuota y tus recibos en tu
+                cuenta.
+              </>
+            )}
+          </p>
+          <p>
+            <a href="/cuenta?tab=socio">Ir a Mi cuenta</a>
+          </p>
+        </Alert>
+      </>
     );
   }
 
@@ -303,101 +328,108 @@ export default function JoinWizard() {
   const last = step === 'pago';
 
   return (
-    <form
-      method="post"
-      className="form"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (last) void submit();
-        else next();
-      }}
-    >
-      <ol className="steps" aria-label="Pasos para hacerte socio">
-        {plan.steps.map((s, i) => (
-          <li key={s} aria-current={s === step ? 'step' : undefined}>
-            {i + 1}. {JOIN_STEP_LABELS[s]}
-          </li>
-        ))}
-      </ol>
-      <h2 ref={heading} tabIndex={-1}>
-        Paso {index + 1} de {plan.steps.length}: {JOIN_STEP_LABELS[step]}
-      </h2>
-      {banner && <Alert kind="error">{banner}</Alert>}
-      {notice && (
-        <Alert kind="error">
-          <p>{notice.message}</p>
-          {notice.link && (
+    <>
+      {top}
+      <form
+        method="post"
+        className="form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (last) void submit();
+          else next();
+        }}
+      >
+        <ol className="steps" aria-label="Pasos para hacerte socio">
+          {plan.steps.map((s, i) => (
+            <li key={s} aria-current={s === step ? 'step' : undefined}>
+              {i + 1}. {JOIN_STEP_LABELS[s]}
+            </li>
+          ))}
+        </ol>
+        <h2 ref={heading} tabIndex={-1}>
+          Paso {index + 1} de {plan.steps.length}: {JOIN_STEP_LABELS[step]}
+        </h2>
+        {banner && <Alert kind="error">{banner}</Alert>}
+        {notice && (
+          <Alert kind="error">
+            <p>{notice.message}</p>
+            {notice.link && (
+              <p>
+                <a href={notice.link.href}>{notice.link.label}</a>
+              </p>
+            )}
+          </Alert>
+        )}
+
+        {plan.steps.includes('cuenta') && (
+          <div hidden={step !== 'cuenta'}>
+            <WcaButton enabled={wcaEnabled} returnUrl="/hazte-socio" label="Continuar con la WCA" />
+            <AccountFields register={register} errors={errors} />
             <p>
-              <a href={notice.link.href}>{notice.link.label}</a>
+              ¿Ya tienes cuenta? <a href="/acceder?returnUrl=%2Fhazte-socio">Inicia sesión</a>
             </p>
+          </div>
+        )}
+
+        {session !== null && !acting && step === plan.steps[0] && <WcaJoinHint />}
+
+        {plan.steps.includes('datos') && (
+          <div hidden={step !== 'datos'}>
+            <DataFields
+              register={register}
+              errors={errors}
+              band={band}
+              today={today}
+              birthDateLocked={birthLocked}
+              hideGuardian={guardianOnFile}
+              hideNif={nifOnFile}
+              intro={
+                acting
+                  ? 'Revisa la fecha de nacimiento de tu hijo o hija y completa tus datos como su tutor o tutora (nombre, NIF y correo).'
+                  : 'Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora y, si eres mayor de edad, tu NIF o NIE.'
+              }
+            />
+          </div>
+        )}
+
+        {plan.steps.includes('consentimientos') && (
+          <div hidden={step !== 'consentimientos'}>
+            <ConsentFields
+              band={band}
+              texts={texts}
+              textsError={textsError}
+              granted={granted}
+              onChange={(type, value) => setGranted((g) => ({ ...g, [type]: value }))}
+            />
+          </div>
+        )}
+
+        {step === 'pago' && <FeeSummary />}
+        {step === 'pago' && mode === 'join' && session === null && (
+          <AltchaField onChange={setAltcha} resetKey={altchaKey} />
+        )}
+
+        <div className="form-actions">
+          {index > 0 && (
+            <button
+              type="button"
+              className="btn-button btn-button--secondary"
+              onClick={() => goTo(plan.steps[index - 1]!)}
+            >
+              Atrás
+            </button>
           )}
-        </Alert>
-      )}
-
-      {plan.steps.includes('cuenta') && (
-        <div hidden={step !== 'cuenta'}>
-          <WcaButton enabled={wcaEnabled} returnUrl="/hazte-socio" label="Continuar con la WCA" />
-          <AccountFields register={register} errors={errors} />
-          <p>
-            ¿Ya tienes cuenta? <a href="/acceder?returnUrl=%2Fhazte-socio">Inicia sesión</a>
-          </p>
+          {last ? (
+            <SubmitButton busy={busy} busyLabel="Abriendo el pago…">
+              Pagar con tarjeta
+            </SubmitButton>
+          ) : (
+            <button type="submit">Siguiente</button>
+          )}
         </div>
-      )}
-
-      {session !== null && step === plan.steps[0] && <WcaJoinHint />}
-
-      {plan.steps.includes('datos') && (
-        <div hidden={step !== 'datos'}>
-          <DataFields
-            register={register}
-            errors={errors}
-            band={band}
-            today={today}
-            birthDateLocked={birthLocked}
-            hideGuardian={guardianOnFile}
-            hideNif={nifOnFile}
-            intro="Necesitamos tu fecha de nacimiento para saber si hace falta la autorización de un tutor o tutora y, si eres mayor de edad, tu NIF o NIE."
-          />
-        </div>
-      )}
-
-      {plan.steps.includes('consentimientos') && (
-        <div hidden={step !== 'consentimientos'}>
-          <ConsentFields
-            band={band}
-            texts={texts}
-            textsError={textsError}
-            granted={granted}
-            onChange={(type, value) => setGranted((g) => ({ ...g, [type]: value }))}
-          />
-        </div>
-      )}
-
-      {step === 'pago' && <FeeSummary />}
-      {step === 'pago' && mode === 'join' && session === null && (
-        <AltchaField onChange={setAltcha} resetKey={altchaKey} />
-      )}
-
-      <div className="form-actions">
-        {index > 0 && (
-          <button
-            type="button"
-            className="btn-button btn-button--secondary"
-            onClick={() => goTo(plan.steps[index - 1]!)}
-          >
-            Atrás
-          </button>
-        )}
-        {last ? (
-          <SubmitButton busy={busy} busyLabel="Abriendo el pago…">
-            Pagar con tarjeta
-          </SubmitButton>
-        ) : (
-          <button type="submit">Siguiente</button>
-        )}
-      </div>
-    </form>
+      </form>
+    </>
   );
 }
 

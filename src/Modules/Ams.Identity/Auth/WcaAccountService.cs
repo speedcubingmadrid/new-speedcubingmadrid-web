@@ -27,6 +27,11 @@ internal static class WcaErrors
     public const string LinkExpired = "wca_link_expired";
     public const string NotLinked = "wca_not_linked";
     public const string UnlinkNotAllowed = "wca_unlink_not_allowed";
+    public const string NotActing = "not_acting";
+    public const string WardHasOwnAccess = "has_own_access";
+
+    /// <summary>WCA sign-in of a child account linked by its guardian, without own access yet.</summary>
+    public const string NoOwnAccess = "wca_no_own_access";
 }
 
 internal enum WcaLoginResult
@@ -95,9 +100,15 @@ internal sealed partial class WcaAccountService(
 
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct);
         var credential = account is null ? null : await db.Credentials.FirstOrDefaultAsync(c => c.AccountId == account.Id, ct);
-        if (account is null || credential is null)
+        if (account is null)
         {
             return new WcaLoginOutcome(WcaLoginResult.Refused, WcaErrors.Failed);
+        }
+
+        if (credential is null)
+        {
+            // A child account whose guardian linked the WCA: it signs in only once a guardian gives it own access.
+            return new WcaLoginOutcome(WcaLoginResult.Refused, WcaErrors.NoOwnAccess);
         }
 
         if (account.DeactivatedAt is not null)
@@ -274,6 +285,84 @@ internal sealed partial class WcaAccountService(
 
         var closeToken = await tokens.IssueCloseSessionsAsync(account.Id, ct);
         mailer.Enqueue(IdentityEmails.WcaLinked(credential.UserName!, account.FirstName, person.WcaId, links.CloseSessions(closeToken), account.Id));
+        return null;
+    }
+
+    /// <summary>
+    /// A guardian acting on <paramref name="wardId"/> links <paramref name="person"/> to the child's account. Only for a child
+    /// without own access (nothing about sign-in changes: no credential, password or session is touched). The guardian's
+    /// security stamp must be the one of the flow. Same conflict checks as <see cref="LinkAsync"/>. Null on success.
+    /// </summary>
+    public async Task<string?> LinkWardAsync(WcaPerson person, Caller guardian, Guid wardId, string expectedStamp, CancellationToken ct)
+    {
+        var credential = await db.Credentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == guardian.CredentialId, ct);
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == wardId && a.DeletedAt == null, ct);
+        if (credential is null || credential.SecurityStamp != expectedStamp || account is null || guardian.ActingAs != wardId)
+        {
+            return WcaErrors.SessionChanged;
+        }
+
+        if (await db.Credentials.AnyAsync(c => c.AccountId == wardId, ct))
+        {
+            return WcaErrors.WardHasOwnAccess;
+        }
+
+        var key = Key(person.UserId);
+        var linkedTo = await db.ExternalLogins.AsNoTracking()
+            .Where(e => e.Provider == Provider && e.ProviderKey == key)
+            .Select(e => (Guid?)e.AccountId)
+            .FirstOrDefaultAsync(ct);
+        if (linkedTo == wardId)
+        {
+            return null;
+        }
+
+        if (linkedTo is not null || await db.ExternalLogins.AnyAsync(e => e.AccountId == wardId && e.Provider == Provider, ct))
+        {
+            await ReportConflictAsync("link", person, wardId, linkedTo ?? wardId, ct);
+            return linkedTo is null ? WcaErrors.AlreadyLinked : WcaErrors.WcaAccountTaken;
+        }
+
+        if (person.WcaId is { } wcaId && await WcaIdOwnerAsync(wcaId, wardId, ct) is { } owner)
+        {
+            await ReportConflictAsync("link", person, wardId, owner, ct);
+            return WcaErrors.WcaIdTaken;
+        }
+
+        if (account.WcaId is { } current && current != person.WcaId)
+        {
+            await ReportConflictAsync("mismatch", person, wardId, wardId, ct);
+            return WcaErrors.WcaIdMismatch;
+        }
+
+        var now = time.GetUtcNow();
+        account.WcaUserId = person.UserId;
+        account.WcaId = person.WcaId;
+        account.Country ??= person.CountryIso2;
+        account.WcaName = WcaNameOf(person);
+        db.ExternalLogins.Add(new ExternalLogin
+        {
+            Id = Guid.CreateVersion7(),
+            AccountId = wardId,
+            Provider = Provider,
+            ProviderKey = key,
+            HadPassword = false,
+            CreatedAt = now,
+        });
+        db.Set<OutboxMessage>().Add(OutboxMessage.From(person.WcaId is { } id
+            ? new WcaLinked(now, wardId, id)
+            : new WcaAccountLinked(now, wardId, person.UserId)));
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+            return WcaErrors.WcaAccountTaken;
+        }
+
+        await audit.RecordAsync(IdentityAuditActions.WcaLinked, "account", wardId.ToString(), new { hasWcaId = person.WcaId is not null, byGuardian = guardian.AccountId }, ct);
         return null;
     }
 

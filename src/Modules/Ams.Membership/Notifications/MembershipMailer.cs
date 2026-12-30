@@ -12,7 +12,8 @@ namespace Ams.Membership.Notifications;
 /// <summary>
 /// Queues the membership e-mails (M3.9) through <see cref="IEmailService"/>, templates <c>membership/{name}</c>. Recipients
 /// follow <see cref="NotificationRecipientsRule"/>: a minor's mails go to the guardian address stored in <c>members</c>
-/// (plus the member from 14 on when they have their own access); adults get them at their own address. Every mail carries a
+/// and to every guardian account of the minor (plus the member from 14 on when they have their own access); adults get them
+/// at their own address. Every mail carries a
 /// deduplication key derived from stable ids (Stripe invoice, period, checkout session), so a retried webhook or a re-run job
 /// never sends twice. Nothing here logs addresses or names.
 /// </summary>
@@ -232,16 +233,29 @@ internal sealed partial class MembershipMailer(
             ? await db.Members.AsNoTracking().Where(m => m.AccountId == accountId).Select(m => m.GuardianEmail).FirstOrDefaultAsync(ct)
             : null;
 
-        var to = new List<string>(2);
-        if (!string.IsNullOrWhiteSpace(guardianEmail))
+        var to = new List<string>(4);
+        void Add(string? address)
         {
-            to.Add(guardianEmail.Trim());
+            if (!string.IsNullOrWhiteSpace(address) && !to.Contains(address.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                to.Add(address.Trim());
+            }
         }
 
-        if (recipients.HasFlag(NotificationRecipients.Member) && !string.IsNullOrWhiteSpace(info.Email)
-            && !to.Contains(info.Email.Trim(), StringComparer.OrdinalIgnoreCase))
+        if (recipients.HasFlag(NotificationRecipients.Guardian))
         {
-            to.Add(info.Email.Trim());
+            // Every guardian with an account (phase 1b), plus the guardian e-mail declared in the member data.
+            foreach (var guardian in info.GuardianEmails ?? [])
+            {
+                Add(guardian);
+            }
+
+            Add(guardianEmail);
+        }
+
+        if (recipients.HasFlag(NotificationRecipients.Member))
+        {
+            Add(info.Email);
         }
 
         if (to.Count == 0)

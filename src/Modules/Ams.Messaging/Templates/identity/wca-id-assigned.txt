@@ -1,5 +1,5 @@
 {{ if name }}Hola {{ name }},{{ else }}Hola,{{ end }}
 
-¡Ya tienes WCA ID! La WCA te ha asignado el {{ wca_id }} y lo hemos añadido a tu cuenta de la web de la AMS.
+{{ if ward_name }}¡{{ ward_name }} ya tiene WCA ID! La WCA le ha asignado el {{ wca_id }} y lo hemos añadido a su cuenta de la web de la AMS.{{ else }}¡Ya tienes WCA ID! La WCA te ha asignado el {{ wca_id }} y lo hemos añadido a tu cuenta de la web de la AMS.{{ end }}
 
-Puedes verlo en tu cuenta: {{ account_link }}
+{{ if ward_name }}Puedes verlo en su cuenta, entrando desde la tuya{{ else }}Puedes verlo en tu cuenta{{ end }}: {{ account_link }}

@@ -67,6 +67,10 @@ namespace Ams.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("first_name");
 
+                    b.Property<bool>("HasChildren")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_children");
+
                     b.Property<Guid?>("LastActingAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_acting_account_id");

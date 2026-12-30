@@ -63,7 +63,8 @@ internal static class AuthSetup
             .ValidateOnStart();
         services.AddSingleton<WcaCookies>();
         services.AddScoped<WcaAccountService>();
-        services.AddScoped<Contracts.IIdentityJobs, WcaIdCheckJob>();
+        services.AddScoped<WcaIdCheckJob>();
+        services.AddScoped<Contracts.IIdentityJobs, IdentityJobsRunner>();
         services.AddSingleton<IValidator<Contracts.WcaRegisterRequest>, WcaRegisterValidator>();
 
         services.AddAuthentication(AuthConstants.Scheme)

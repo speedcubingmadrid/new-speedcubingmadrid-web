@@ -7,6 +7,7 @@ describe('guardians helpers', () => {
       'Solo puedes añadir cuentas de menores de 18 años.',
     );
     expect(guardianError('acting_as_ward', 'x')).toBe('Vuelve a tu cuenta para hacer esto.');
+    expect(guardianError('not_adult', 'x')).toMatch(/18 años/);
     expect(guardianError('something_else', 'fallback')).toBe('fallback');
     expect(guardianError(undefined, 'fallback')).toBe('fallback');
   });
