@@ -17,6 +17,7 @@ Code: `src/Modules/Ams.Membership/Admin/**` and `PublicList/**`. Auth, CSRF and 
 | `POST /api/admin/members/export` | Streamed xlsx/csv with a `Content-Disposition` file name, see below. |
 | `GET /api/admin/reports/vat?year=&quarter=` | VAT report as JSON (no payer NIF), see [VAT report](#vat-report). |
 | `POST /api/admin/reports/vat/export` `{year, quarter?, format: xlsx/csv, includeNif, reason?}` | The same report as a file (`recent_auth`). |
+| `POST /api/admin/members/export/drive`, `POST /api/admin/reports/vat/export/drive` | The same exports as a Google Sheet in Drive, see [google-groups-and-drive](google-groups-and-drive.md#guardar-en-drive). |
 
 Error codes: `state_invalid`, `origin_invalid`, `reason_required`, `invalid_fields`, `date_required`, `date_out_of_range`, `version_required`, `amount_invalid`, `method_invalid`, `note_too_long`, `effective_invalid`, `stripe_action_invalid`, `already_member` (409), `subscription_active` (409), `not_member` (409), `no_payment` (409), `concurrency_conflict` (409), `provider_unavailable` (502); export: `format_invalid`, `column_unknown`, `sensitive_not_allowed`.
 
@@ -39,7 +40,7 @@ Phase 1 (`Admin/VatReport.cs`, `VatReportService`). Panel screen "Informe de IVA
 - **VAT.** Stripe's tax when the payment has a `tax_rate` (Stripe Tax on); otherwise `Reports:VatRatePercent` (default **0**: the board treats the fee as VAT-exempt, 2026-12-12) taken out of a tax-inclusive price: `vat = round(gross * r / (100 + r), 2)`, `base = gross - vat`.
 - **Totals.** Per quarter (`1T`..`4T`) when the whole year is asked, plus `total`: number of charges and refunds and the sums of gross, base, VAT, fee and net.
 - **Export.** xlsx (sheets `Movimientos`, `Totales`, `Metadatos`) or CSV (`;`, UTF-8 with BOM, metadata as `# ...` lines, the totals after a blank line), file `informe-iva-<year>[-<q>T].<ext>`. The **payer NIF** column only with `includeNif` and a reason (3-200): the NIF Stripe collected, else the paying guardian's own NIF (or the guardian NIF of the member file), else the member's NIF. Audit row `reports.vat_exported` (format, period, row count, reason; never values) and, with the NIF, a `sensitive.view` row. Same formula-injection guard as the member export.
-- **Limits.** Payments of erased accounts are deleted (B9), so a period re-run after an erasure no longer shows them (their copy is in the legal records). Several partial refunds count in the period of the last one. Non-EUR rows are shown as stored (see [payments-fiscal-data.md](payments-fiscal-data.md#currency)). Drive output comes with the Sheet export.
+- **Limits.** Payments of erased accounts are deleted (B9), so a period re-run after an erasure no longer shows them (their copy is in the legal records). Several partial refunds count in the period of the last one. Non-EUR rows are shown as stored (see [payments-fiscal-data.md](payments-fiscal-data.md#currency)). "Guardar en Drive": [google-groups-and-drive](google-groups-and-drive.md#guardar-en-drive).
 
 ## Public list
 

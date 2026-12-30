@@ -7,6 +7,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Integrations\Ams.Google\Ams.Google.csproj" />
     <ProjectReference Include="..\..\Integrations\Ams.Pdf\Ams.Pdf.csproj" />
     <ProjectReference Include="..\..\Integrations\Ams.Stripe\Ams.Stripe.csproj" />
     <ProjectReference Include="..\Ams.Identity\Ams.Identity.csproj" />

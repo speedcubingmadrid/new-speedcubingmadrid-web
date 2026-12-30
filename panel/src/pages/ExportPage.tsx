@@ -13,12 +13,16 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useExport } from "../api/client";
+import { useDriveExportEnabled, useSaveMembersToDrive } from "../api/drive";
+import { DriveSavedNotice } from "../components/DriveSavedNotice";
 import { saveBlob } from "../lib/download";
 import { errorMessage } from "../lib/errors";
 import { EXPORT_COLUMNS, exportSchema, type ExportForm } from "../lib/schemas";
 
 export function ExportPage() {
   const mutation = useExport();
+  const drive = useSaveMembersToDrive();
+  const driveEnabled = useDriveExportEnabled();
   const {
     register,
     control,
@@ -35,14 +39,22 @@ export function ExportPage() {
   });
   const includeSensitive = useWatch({ control, name: "includeSensitive" });
 
+  const bodyOf = (values: ExportForm) => ({
+    format: values.format,
+    columns: values.columns,
+    includeSensitive: values.includeSensitive,
+    ...(values.includeSensitive ? { reason: values.reason } : {}),
+  });
+
+  const saveToDrive = handleSubmit((values) => {
+    mutation.reset();
+    drive.mutate(bodyOf(values));
+  });
+
   const submit = handleSubmit((values) => {
+    drive.reset();
     mutation.mutate(
-      {
-        format: values.format,
-        columns: values.columns,
-        includeSensitive: values.includeSensitive,
-        ...(values.includeSensitive ? { reason: values.reason } : {}),
-      },
+      bodyOf(values),
       {
         onSuccess: ({ blob, filename }) => {
           saveBlob(blob, filename ?? `socios.${values.format}`);
@@ -113,10 +125,21 @@ export function ExportPage() {
               {errorMessage(mutation.error)}
             </Alert>
           ) : null}
+          {drive.isError ? (
+            <Alert color="red" role="alert">
+              {errorMessage(drive.error)}
+            </Alert>
+          ) : null}
+          {drive.data ? <DriveSavedNotice saved={drive.data} /> : null}
           <Group>
             <Button type="submit" loading={mutation.isPending}>
               Descargar
             </Button>
+            {driveEnabled ? (
+              <Button variant="light" loading={drive.isPending} onClick={() => void saveToDrive()}>
+                Guardar en Drive
+              </Button>
+            ) : null}
           </Group>
         </Stack>
       </form>

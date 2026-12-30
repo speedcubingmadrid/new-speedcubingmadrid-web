@@ -33,6 +33,7 @@ How the system is built and operated. Files are added as the work lands.
 | [stripe.md](stripe.md) | `Ams.Stripe`: gateway, fake, pinned API version, webhook verification, dashboard steps | partial (code done, no account yet) | M3 |
 | [membership-billing.md](membership-billing.md) | Stripe webhook pipeline, handlers, period and payment application, `membership-expire` job, dev simulator | done (M3.5) | M3 |
 | [payments-fiscal-data.md](payments-fiscal-data.md) | `membership.payments` columns: Stripe source of each, rounding, refunds, manual payments, advisor questions | done (M3.11) | M3 |
+| [google-groups-and-drive.md](google-groups-and-drive.md) | Members' Google Group sync, "Guardar en Drive" for exports, the Google Admin setup they need | done (phase 1) | P1 |
 | [membership-admin.md](membership-admin.md) | Member admin API (list, file, reveal, manual membership, termination, export) and `GET /api/members/public` | done (M4, Membership side) | M4 |
 | [member-documents.md](member-documents.md) | Members-only documents: endpoints, storage (`MemberDocuments:Path`), manifest, magic-byte checks, path safety, audit | done | menu round |
 | [admin-panel.md](admin-panel.md) | Admin SPA (`panel/`): stack, serving through Caddy, screens, client | partial (scaffold, M4.1) | M4 |

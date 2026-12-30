@@ -75,7 +75,7 @@ internal sealed class VatReportService(MembershipDbContext db, IIdentityApi iden
     public async Task<VatReportResponse> BuildAsync(int year, int? quarter, CancellationToken ct) =>
         (await LoadAsync(year, quarter, ct)).Report;
 
-    public async Task<AdminResult<VatExportPlan>> PrepareExportAsync(VatExportBody body, AdminActor actor, CancellationToken ct)
+    public async Task<AdminResult<VatExportPlan>> PrepareExportAsync(VatExportBody body, AdminActor actor, string destination, CancellationToken ct)
     {
         var format = body.Format?.Trim().ToLowerInvariant();
         if (format is not ("xlsx" or "csv"))
@@ -101,7 +101,7 @@ internal sealed class VatReportService(MembershipDbContext db, IIdentityApi iden
             ExportedAction,
             "vat_report",
             null,
-            new { format, year = body.Year, quarter = body.Quarter, includeNif = body.IncludeNif, rows = report.Rows.Count, reason = body.IncludeNif ? reason : null },
+            new { format, destination, year = body.Year, quarter = body.Quarter, includeNif = body.IncludeNif, rows = report.Rows.Count, reason = body.IncludeNif ? reason : null },
             ct);
         if (body.IncludeNif)
         {

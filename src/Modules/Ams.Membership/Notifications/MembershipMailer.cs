@@ -233,31 +233,7 @@ internal sealed partial class MembershipMailer(
             ? await db.Members.AsNoTracking().Where(m => m.AccountId == accountId).Select(m => m.GuardianEmail).FirstOrDefaultAsync(ct)
             : null;
 
-        var to = new List<string>(4);
-        void Add(string? address)
-        {
-            if (!string.IsNullOrWhiteSpace(address) && !to.Contains(address.Trim(), StringComparer.OrdinalIgnoreCase))
-            {
-                to.Add(address.Trim());
-            }
-        }
-
-        if (recipients.HasFlag(NotificationRecipients.Guardian))
-        {
-            // Every guardian with an account (phase 1b), plus the guardian e-mail declared in the member data.
-            foreach (var guardian in info.GuardianEmails ?? [])
-            {
-                Add(guardian);
-            }
-
-            Add(guardianEmail);
-        }
-
-        if (recipients.HasFlag(NotificationRecipients.Member))
-        {
-            Add(info.Email);
-        }
-
+        var to = NotificationRecipientsRule.Addresses(recipients, info, guardianEmail);
         if (to.Count == 0)
         {
             LogNoRecipient("no-address");

@@ -176,7 +176,11 @@ Read late (options), so a host without them starts and simply does not offer Goo
 | `Google:AdminSubject` | `no-reply@speedcubingmadrid.org` | User the service account impersonates (custom "groups read" admin role). |
 | `Google:BoardGroup` | `juntadirectiva@speedcubingmadrid.org` | Members get the `board` role. |
 | `Google:ContentEditorGroup` | `editores-web@speedcubingmadrid.org` | Members get the `content_editor` role. |
-| `Google:SyncGroups` | `false` | Production only, not built yet. |
+| `Google:SyncGroups` (`Google__SyncGroups`) | `false` | Hourly sync of the members' Google Group (`members-group-sync`). On in staging (test group) and production. See [google-groups-and-drive](google-groups-and-drive.md). |
+| `Google:MembersGroupProduction` | `notificaciones-socios@speedcubingmadrid.org` | Members' group used when `App:Mode=Production`. |
+| `Google:MembersGroupStaging` | `socios-dev@speedcubingmadrid.org` | Members' group used otherwise (staging, local). Cannot be the production group (startup fails), and the sync refuses the production group outside production. |
+| `Google:ExportFolderId` (`Google__ExportFolderId`) | empty | Drive folder (board-only shared drive) for "Guardar en Drive". Empty = the option is hidden. Server `.env` only (kept out of the public repo). |
+| `Google:DriveBaseUrl` | `https://www.googleapis.com` | Tests only. |
 | `Google:DirectoryBaseUrl` | `https://admin.googleapis.com` | Tests only. |
 
 ## Analytics

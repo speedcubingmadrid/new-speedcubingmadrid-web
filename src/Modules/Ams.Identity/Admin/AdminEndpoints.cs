@@ -15,7 +15,8 @@ internal sealed record ReauthResponse(string? Status, string? RedirectUrl);
 
 internal sealed record UpdateRolesResponse(IReadOnlyList<string> Roles);
 
-internal sealed record AdminMeResponse(string Email, string Name, IReadOnlyList<string> Roles, Guid? AccountId, DateTimeOffset? IdleExpiresAt);
+/// <summary>The signed-in admin. <c>DriveExport</c>: "Guardar en Drive" is configured (<c>Google:ExportFolderId</c>).</summary>
+internal sealed record AdminMeResponse(string Email, string Name, IReadOnlyList<string> Roles, Guid? AccountId, DateTimeOffset? IdleExpiresAt, bool DriveExport = false);
 
 /// <summary>
 /// Admin session endpoints (<c>/api/admin/me</c>, <c>/api/admin/logout</c>), the dev-only login form
@@ -105,7 +106,7 @@ internal static class AdminEndpoints
 
     // ---- session -----------------------------------------------------------------------------------------------------
 
-    private static async Task<IResult> Me(HttpContext http, ClaimsPrincipal user0)
+    private static async Task<IResult> Me(HttpContext http, ClaimsPrincipal user0, Microsoft.Extensions.Options.IOptions<Ams.Google.GoogleOptions> google)
     {
         var user = user0;
         var auth = await http.AuthenticateAsync(AdminAuth.Scheme);
@@ -115,7 +116,8 @@ internal static class AdminEndpoints
             user.FindFirstValue(AdminAuth.ClaimName) ?? string.Empty,
             user.FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToArray(),
             accountId,
-            auth.Properties?.ExpiresUtc));
+            auth.Properties?.ExpiresUtc,
+            google.Value.DriveExportEnabled));
     }
 
     private static async Task<IResult> Logout(HttpContext http, ClaimsPrincipal user0)

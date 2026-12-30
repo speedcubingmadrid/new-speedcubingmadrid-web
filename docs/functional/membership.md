@@ -4,6 +4,8 @@ How a person becomes a member from the website and how they see their membership
 
 The fee is **10 EUR per year**, paid by card on the payment provider's page (Stripe). It renews automatically; cancelling takes effect at the end of the paid period. After each payment (join or automatic renewal) the person has **14 calendar days to withdraw** and get the whole fee back (advisor 2026-12-14: the consumer law gives no exception for associations); after that the fee is not refundable. The welcome and renewal-receipt mails remind the 14 days and link the fee terms, which include the model withdrawal form. How the board handles a withdrawal: [admin panel](admin-panel.md#withdrawal-14-days). The wording shown in the summary is a **draft** ("BORRADOR — pendiente de texto legal (U-11)").
 
+**Members' Google Group.** While someone is a member, the address that receives the membership e-mails (their own; for a minor, the guardians', plus the minor's own from 14 with their own access) is in the members' Google Group (`notificaciones-socios@`), so the board can write to all members at once. It is added within the hour after joining and removed within the hour after the membership ends. Addresses the board adds to the group by hand are left alone. Only in production. Details: [google-groups-and-drive](../technical/google-groups-and-drive.md).
+
 ## `/hazte-socio`
 
 A short wizard. Steps depend on whether the visitor is signed in.

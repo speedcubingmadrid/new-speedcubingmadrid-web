@@ -28,6 +28,8 @@ public static class MembershipModule
         services.AddScoped<Billing.GuardianPayerCheck>();
         services.AddScoped<Billing.MembershipExpiryService>();
         services.AddScoped<Billing.MembershipReminderService>();
+        services.AddScoped<Billing.MembersGroupSync>();
+        Ams.Google.GoogleServiceCollectionExtensions.AddGoogleIntegration(services, configuration);
         services.AddScoped<IMembershipJobs, Billing.MembershipJobsRunner>();
         Join.JoinEndpoints.AddMembershipJoin(services, configuration);
         Admin.AdminMemberEndpoints.AddMembershipAdmin(services);

@@ -179,3 +179,36 @@ internal sealed class StripeEvent
 
     public string? Error { get; set; }
 }
+
+/// <summary>
+/// An address the web itself put in a Google Group (membership.group_sync_addresses): only these are ever removed by the
+/// sync, so addresses the board adds by hand stay. Personal data (an e-mail address).
+/// </summary>
+internal sealed class GroupSyncAddress
+{
+    public string GroupEmail { get; set; } = string.Empty;
+
+    /// <summary>Lower case.</summary>
+    public string Email { get; set; } = string.Empty;
+
+    public DateTimeOffset AddedAt { get; set; }
+}
+
+/// <summary>One run of the members' Google Group sync (membership.group_sync_runs): counts only, no addresses.</summary>
+internal sealed class GroupSyncRun
+{
+    public Guid Id { get; set; }
+
+    public string GroupEmail { get; set; } = string.Empty;
+
+    public DateTimeOffset RunAt { get; set; }
+
+    public int Added { get; set; }
+
+    public int Removed { get; set; }
+
+    public int Failed { get; set; }
+
+    /// <summary>Why the run stopped or skipped the removals (no addresses), null when it went through.</summary>
+    public string? Error { get; set; }
+}

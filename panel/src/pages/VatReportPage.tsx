@@ -14,6 +14,8 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useVatExport, useVatReport, type VatReport } from "../api/reports";
+import { useDriveExportEnabled, useSaveVatToDrive } from "../api/drive";
+import { DriveSavedNotice } from "../components/DriveSavedNotice";
 import { ErrorNotice, Loading } from "../components/common";
 import { saveBlob } from "../lib/download";
 import { errorMessage } from "../lib/errors";
@@ -123,13 +125,23 @@ function Totals({ report }: { report: VatReport }) {
 
 function ExportCard({ year, quarter }: { year: number; quarter: number | null }) {
   const mutation = useVatExport();
+  const drive = useSaveVatToDrive();
+  const driveEnabled = useDriveExportEnabled();
   const [format, setFormat] = useState("xlsx");
   const [includeNif, setIncludeNif] = useState(false);
   const [reason, setReason] = useState("");
 
+  const body = { year, quarter, format, includeNif, ...(includeNif ? { reason } : {}) };
+
+  const saveToDrive = () => {
+    mutation.reset();
+    drive.mutate(body);
+  };
+
   const download = () => {
+    drive.reset();
     mutation.mutate(
-      { year, quarter, format, includeNif, ...(includeNif ? { reason } : {}) },
+      body,
       {
         onSuccess: ({ blob, filename }) => {
           saveBlob(blob, filename ?? `informe-iva-${year}.${format}`);
@@ -174,10 +186,21 @@ function ExportCard({ year, quarter }: { year: number; quarter: number | null })
             {errorMessage(mutation.error)}
           </Alert>
         ) : null}
+        {drive.isError ? (
+          <Alert color="red" role="alert">
+            {errorMessage(drive.error)}
+          </Alert>
+        ) : null}
+        {drive.data ? <DriveSavedNotice saved={drive.data} /> : null}
         <Group>
           <Button onClick={download} loading={mutation.isPending}>
             Descargar
           </Button>
+          {driveEnabled ? (
+            <Button variant="light" onClick={saveToDrive} loading={drive.isPending}>
+              Guardar en Drive
+            </Button>
+          ) : null}
         </Group>
       </Stack>
     </Card>

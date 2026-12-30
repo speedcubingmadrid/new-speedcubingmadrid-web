@@ -26,7 +26,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 - **Withdrawal (14 days)**: see [below](#withdrawal-14-days).
 - **Resend welcome mail**: at most once per hour per person.
 - **Invitation to renew**: 30 days before a manual membership ends the member gets a mail; paying online then starts charging exactly when the paid year ends.
-- **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited.
+- **Export** to Excel or CSV with chosen filters and columns. Sensitive columns need an explicit tick and a reason. The file states who generated it, when, the filters and the columns; the action is audited. When the server has a Drive folder set up, **Guardar en Drive** creates the same export as a Google Sheet in the board's export folder and shows a link to open it (same rules for sensitive columns; always the Excel layout).
 
 ### Withdrawal (14 days)
 
@@ -46,7 +46,7 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 ## Informe de IVA
 
-- **Informe de IVA** (board): pick a year and a quarter (or the whole year; by default the quarter that has just ended). The screen shows the totals (per quarter for a whole year: number of charges and refunds, amount, taxable base, VAT, Stripe fee and net) and every movement of the period: each payment on the day it was paid and each refund, in negative, on the day it was made. Failed payments are left out. The VAT rate is the one Stripe calculated, or else the configured one, which is 0 % because the board treats the fee as VAT-exempt. **Descargar** gives an Excel or CSV file with the same data and who generated it; ticking "Incluir el NIF del pagador" adds the payer's NIF and asks a reason, which is recorded. It asks to confirm your sign-in like the member export. Payments of erased accounts no longer appear (their legal copy is in Registros legales).
+- **Informe de IVA** (board): pick a year and a quarter (or the whole year; by default the quarter that has just ended). The screen shows the totals (per quarter for a whole year: number of charges and refunds, amount, taxable base, VAT, Stripe fee and net) and every movement of the period: each payment on the day it was paid and each refund, in negative, on the day it was made. Failed payments are left out. The VAT rate is the one Stripe calculated, or else the configured one, which is 0 % because the board treats the fee as VAT-exempt. **Descargar** gives an Excel or CSV file with the same data and who generated it; ticking "Incluir el NIF del pagador" adds the payer's NIF and asks a reason, which is recorded. **Guardar en Drive** (when set up) creates it as a Google Sheet in the board's export folder instead. It asks to confirm your sign-in like the member export. Payments of erased accounts no longer appear (their legal copy is in Registros legales).
 
 ## Confirming identity, signing out, system and history
 
