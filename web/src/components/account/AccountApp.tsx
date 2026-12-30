@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Alert } from '../ui';
 import '../../styles/forms.css';
-import { tabFromLocation, type TabId } from '../../lib/client/account-tabs';
+import {
+  MY_DATA_ANCHOR,
+  showsGuardiansTab,
+  tabFromLocation,
+  wantsMyData,
+  type TabId,
+} from '../../lib/client/account-tabs';
 import type { Me } from '../../lib/client/types';
 import AccessPanel from './AccessPanel';
 import ConsentsPanel from './ConsentsPanel';
@@ -21,11 +27,10 @@ const TABS = [
   { id: 'socio', label: 'Socio' },
   { id: 'consentimientos', label: 'Consentimientos' },
   { id: 'hijos', label: 'Hijos y tutores' },
-  { id: 'mis-datos', label: 'Mis datos' },
 ] as const;
 
-/** Tabs about the own sign-in and the own data request: hidden while a guardian acts on a child's account. */
-const OWN_ONLY: readonly TabId[] = ['acceso', 'mis-datos'];
+/** Tab about the own sign-in: hidden while a guardian acts on a child's account. */
+const OWN_ONLY: readonly TabId[] = ['acceso'];
 
 /**
  * Account area. Authentication is checked client-side: `GET /api/me` answering 401 redirects to
@@ -35,10 +40,12 @@ export default function AccountApp() {
   const me = useResource<Me>('/api/me');
   const wca = useResource<WcaStatus>('/api/me/wca');
   const [tab, setTab] = useState<TabId>('datos');
+  const [scrollToMyData, setScrollToMyData] = useState(false);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     setTab(tabFromLocation(window.location.hash, window.location.search));
+    setScrollToMyData(wantsMyData(window.location.hash, window.location.search));
     const onHash = () => setTab(tabFromLocation(window.location.hash, window.location.search));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -50,7 +57,23 @@ export default function AccountApp() {
   };
 
   const acting = Boolean(me.data?.actor);
-  const tabs = TABS.filter((t) => !acting || !OWN_ONLY.includes(t.id));
+  const tabs = TABS.filter(
+    (t) =>
+      (!acting || !OWN_ONLY.includes(t.id)) &&
+      (t.id !== 'hijos' || (me.data !== null && showsGuardiansTab(me.data))),
+  );
+
+  // Old "#mis-datos" links: that part is now below "Datos"; scroll to it once it is on screen.
+  const ready = me.data !== null;
+  useEffect(() => {
+    if (!scrollToMyData || !ready) return;
+    const timer = window.setTimeout(
+      () => document.getElementById(MY_DATA_ANCHOR)?.scrollIntoView(),
+      0,
+    );
+    setScrollToMyData(false);
+    return () => window.clearTimeout(timer);
+  }, [scrollToMyData, ready]);
   const current: TabId = tabs.some((t) => t.id === tab) ? tab : 'datos';
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -110,12 +133,16 @@ export default function AccountApp() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`} tabIndex={0}>
-        {current === 'datos' && <DataPanel me={user} onChange={me.setData} />}
+        {current === 'datos' && (
+          <>
+            <DataPanel me={user} onChange={me.setData} />
+            <MyDataPanel acting={acting} />
+          </>
+        )}
         {current === 'acceso' && <AccessPanel />}
         {current === 'socio' && <MembershipPanel />}
         {current === 'consentimientos' && <ConsentsPanel />}
         {current === 'hijos' && <GuardiansPanel me={user} />}
-        {current === 'mis-datos' && <MyDataPanel />}
       </div>
     </div>
   );

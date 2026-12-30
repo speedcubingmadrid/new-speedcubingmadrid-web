@@ -18,21 +18,32 @@ async function newAdult(page: Page, tag: string): Promise<TestAccount> {
   });
 }
 
-/** Signs the guardian in, adds a 10-year-old child and enters its account. Returns the child's first name. */
-async function addChildAndEnter(page: Page, guardian: TestAccount): Promise<string> {
+/**
+ * Signs the guardian in, ticks "Tengo hijos" in Datos (the "Hijos y tutores" tab only shows then) and adds a child of
+ * `age`. Returns the child's first name; the page stays on the list of children.
+ */
+async function addChild(page: Page, guardian: TestAccount, age = 10): Promise<string> {
   const firstName = `Peque${capitalised(alphaToken(6))}`;
   await loginViaApi(page.context().request, guardian.email);
-  await page.goto('/cuenta?tab=hijos');
+  await page.goto('/cuenta');
+  await expect(page.getByRole('tab', { name: 'Hijos y tutores' })).toHaveCount(0);
+  await page.getByLabel('Tengo hijos o hijas menores de edad').check();
+  await page.getByRole('tab', { name: 'Hijos y tutores' }).click();
   await expect(page.getByRole('heading', { name: 'Hijos y tutores', level: 2 })).toBeVisible();
   await expect(page.getByText('Todavía no gestionas la cuenta de ningún hijo.')).toBeVisible();
 
   await page.getByLabel('Nombre', { exact: true }).fill(firstName);
   await page.getByLabel('Apellidos').fill(`Hijo-${capitalised(alphaToken(8))}`);
-  await page.getByLabel('Fecha de nacimiento').fill(birthDateForAge(10));
+  await page.getByLabel('Fecha de nacimiento').fill(birthDateForAge(age));
   await page.getByRole('button', { name: 'Añadir hijo' }).click();
   await expect(page.getByText('Cuenta creada. Entra en ella para completar sus datos.')).toBeVisible();
   await expect(page.getByText('Sin acceso propio')).toBeVisible();
+  return firstName;
+}
 
+/** {@link addChild}, then enters the child's account. */
+async function addChildAndEnter(page: Page, guardian: TestAccount): Promise<string> {
+  const firstName = await addChild(page, guardian);
   await page.getByRole('button', { name: 'Entrar en su cuenta' }).click();
   await expect(page.getByText('Estás gestionando la cuenta de')).toBeVisible();
   return firstName;
@@ -58,10 +69,13 @@ test.describe('Hijos y tutores', () => {
     const other = await newAdult(page, 'tut2');
     const childName = await addChildAndEnter(page, parent);
 
-    // Acting on the child: own sign-in tabs are hidden, the header says whose account it is.
+    // Acting on the child: the own sign-in tab, "Tengo hijos" and the data export are hidden, the header says whose account it is.
     await expect(page.getByRole('tab', { name: 'Acceso' })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'Mis datos' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: `Cuenta de ${childName}` })).toBeVisible();
+    await page.getByRole('tab', { name: 'Datos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Datos personales' })).toBeVisible();
+    await expect(page.getByLabel('Tengo hijos o hijas menores de edad')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Exportar y borrar mis datos' })).toHaveCount(0);
 
     // Invite a second guardian.
     await page.getByRole('tab', { name: 'Hijos y tutores' }).click();
@@ -120,26 +134,22 @@ test.describe('Hijos y tutores', () => {
     }
   });
 
-  test('a parent joins for a child from Hazte socio', async ({ page }) => {
+  test('a parent makes a child a member from Hijos y tutores', async ({ page }) => {
     const parent = await newAdult(page, 'tut5');
-    const childName = `Socio${capitalised(alphaToken(6))}`;
-    await loginViaApi(page.context().request, parent.email);
-    await page.goto('/hazte-socio');
+    const childName = await addChild(page, parent, 12);
 
-    // "Para un hijo": create the child's account in the same form; the wizard continues in the child's account.
-    await expect(page.getByText('¿Para quién es la cuota?')).toBeVisible();
-    await page.getByLabel('Para un hijo o hija').check();
-    await page.getByLabel('Nombre', { exact: true }).fill(childName);
-    await page.getByLabel('Apellidos').fill(`Hijo-${capitalised(alphaToken(8))}`);
-    await page.getByLabel('Fecha de nacimiento').fill(birthDateForAge(12));
-    await page.getByRole('button', { name: 'Crear su cuenta y continuar' }).click();
-
+    // "Hacerle socio": Hazte socio opens in the child's account (acting as it).
+    await page.getByRole('button', { name: 'Hacerle socio' }).click();
+    await expect(page).toHaveURL(/\/hazte-socio/);
     await expect(page.getByTestId('join-acting')).toContainText(`Estás haciendo socio a ${childName}`);
-    await expect(page.getByText('¿Para quién es la cuota?')).toHaveCount(0);
     await expect(page.getByLabel('Nombre completo del tutor o tutora')).toHaveValue(`${parent.firstName} ${parent.lastName}`);
 
-    // Back to the own account: the choice is offered again.
-    await page.getByRole('button', { name: 'Hacerme socio yo' }).click();
-    await expect(page.getByText('¿Para quién es la cuota?')).toBeVisible();
+    // Back to the own account, on the list of children; Hazte socio is then for oneself, with no choice.
+    await page.getByRole('button', { name: 'Volver a mi cuenta' }).click();
+    await expect(page.getByRole('heading', { name: 'Hijos y tutores', level: 2 })).toBeVisible();
+    await expect(page.getByText('Estás gestionando la cuenta de')).toHaveCount(0);
+    await page.goto('/hazte-socio');
+    await expect(page.getByRole('heading', { name: /^Paso 1 de/ })).toBeVisible();
+    await expect(page.getByTestId('join-acting')).toHaveCount(0);
   });
 });

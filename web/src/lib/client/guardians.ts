@@ -53,6 +53,7 @@ export const GUARDIAN_MESSAGES: Record<string, string> = {
   last_guardian:
     'Es el único tutor de una cuenta sin acceso propio. Invita antes a otro tutor o dale acceso propio.',
   not_adult: 'Solo puedes terminar las tutelas cuando cumplas 18 años.',
+  has_wards: 'Tienes hijos a tu cargo en la web: no puedes desmarcarlo.',
   has_own_access: 'Esta cuenta ya tiene acceso propio.',
   email_taken: 'Ese correo ya se usa para entrar en otra cuenta.',
   acting_as_ward: 'Vuelve a tu cuenta para hacer esto.',

@@ -5,7 +5,9 @@ import type { z } from 'zod';
 import { applyApiError } from '../form-utils';
 import { Alert, Field, SubmitButton } from '../ui';
 import { describeRequestError } from '../../lib/client/errors';
-import { http } from '../../lib/client/http';
+import { guardianError } from '../../lib/client/guardians';
+import { ageBand } from '../../lib/client/registration';
+import { ApiRequestError, http } from '../../lib/client/http';
 import { accountSchema } from '../../lib/client/schemas';
 import type { Me } from '../../lib/client/types';
 import { handleUnauthorized } from './hooks';
@@ -49,6 +51,56 @@ function ResendConfirmation() {
       >
         {state === 'busy' ? 'Enviando…' : 'Reenviar el correo de confirmación'}
       </button>
+    </div>
+  );
+}
+
+/**
+ * "Tengo hijos" (own account, adults): shows the "Hijos y tutores" tab, where the person creates and manages the accounts of
+ * its children. Saved as soon as it changes; it cannot be cleared while the person tutors someone.
+ */
+function HasChildrenField({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
+  const [checked, setChecked] = useState(me.hasChildren === true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Shown changed at once; put back if the save fails.
+  const toggle = async (value: boolean) => {
+    setChecked(value);
+    setBusy(true);
+    setError(null);
+    try {
+      await http.put('/api/me/has-children', { hasChildren: value });
+      onChange({ ...me, hasChildren: value });
+    } catch (e) {
+      setChecked(!value);
+      if (!handleUnauthorized(e)) {
+        setError(
+          e instanceof ApiRequestError
+            ? guardianError(e.code, describeRequestError(e))
+            : describeRequestError(e),
+        );
+      }
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="field field--check" data-testid="has-children">
+      <input
+        id="acc-has-children"
+        type="checkbox"
+        aria-describedby="acc-has-children-hint"
+        checked={checked}
+        disabled={busy}
+        onChange={(e) => void toggle(e.target.checked)}
+      />
+      <label htmlFor="acc-has-children">Tengo hijos o hijas menores de edad</label>
+      <p className="field__hint" id="acc-has-children-hint">
+        Activa la pestaña «Hijos y tutores», donde puedes crear sus cuentas, gestionarlas y hacerles
+        socios.
+      </p>
+      {error && <Alert kind="error">{error}</Alert>}
     </div>
   );
 }
@@ -145,6 +197,9 @@ export default function DataPanel({ me, onChange }: { me: Me; onChange: (me: Me)
           Guardar
         </SubmitButton>
       </form>
+      {!me.actor && ageBand(me.birthDate ?? '')?.isMinor !== true && (
+        <HasChildrenField me={me} onChange={onChange} />
+      )}
     </section>
   );
 }

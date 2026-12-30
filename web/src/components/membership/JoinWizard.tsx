@@ -36,7 +36,7 @@ import {
 import type { Consent, ConsentType, Me, Profile } from '../../lib/client/types';
 import WcaButton, { useWcaEnabled } from '../auth/WcaButton';
 import { WcaJoinHint } from '../account/WcaPanel';
-import { ChildPicker, JoinActingNotice, JoinForChooser, type JoinTarget } from './JoinFor';
+import { JoinActingNotice } from './JoinFor';
 
 interface CheckoutResponse {
   checkoutUrl: string;
@@ -97,12 +97,6 @@ export default function JoinWizard() {
   const [texts, setTexts] = useState<ConsentTextInfo[] | null>(null);
   const [textsError, setTextsError] = useState<string | null>(null);
   const [granted, setGranted] = useState<Partial<Record<ConsentType, boolean>>>({});
-  const [target, setTarget] = useState<JoinTarget>(() =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('para') === 'hijo'
-      ? 'child'
-      : 'me',
-  );
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -299,24 +293,10 @@ export default function JoinWizard() {
   }
   if (!loaded || !plan) return <p role="status">Cargando…</p>;
 
-  // Guardianships: a signed-in adult on its own account may join for a child; while acting, the wizard is the child's.
+  // Guardianships: on the own account the wizard is always for oneself; a guardian reaches it acting on a child from
+  // Mi cuenta > Hijos y tutores > "Hacerle socio", and then the wizard is the child's.
   const acting = session?.me.actor != null;
-  const canChoose =
-    session !== null && !acting && ageBand(profile?.birthDate ?? '')?.isMinor !== true;
-  const top = (
-    <>
-      {acting && session && <JoinActingNotice me={session.me} />}
-      {canChoose && <JoinForChooser value={target} onChange={setTarget} />}
-    </>
-  );
-  if (canChoose && target === 'child') {
-    return (
-      <>
-        {top}
-        <ChildPicker />
-      </>
-    );
-  }
+  const top = acting && session ? <JoinActingNotice me={session.me} /> : null;
   if (loaded.alreadyMember) {
     return (
       <>

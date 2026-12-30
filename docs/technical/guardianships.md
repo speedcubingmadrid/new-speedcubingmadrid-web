@@ -31,7 +31,8 @@ sequenceDiagram
 - `ICurrentUser.ActingAsId` / `Caller.Subject` = the account the request acts on. Membership, consents, profile, `GET/PUT /api/me` and checkout already use the subject; the audit log stores both actor and `acting_as`.
 - **Own-account only** routes carry `.RequireOwnAccount()` (`Ams.SharedKernel.Security.OwnAccountOnly`): e-mail and password change, resend confirmation, 2FA, sessions, WCA, data export and deletion request. While acting they answer 409 `acting_as_ward`.
 - A new sign-in starts acting on `accounts.last_acting_account_id` when that guardianship is still active ("the last child opens at the next sign-in").
-- `GET /api/auth/session` returns `actingName` (child's first name) and `hasWards` for the header; the browser caches them with the rest of the header state (`ams.header.v3`, 3 minutes) and the switch clears that cache.
+- `accounts.has_children` ("Tengo hijos", D-077): shows the Mi cuenta tab. Set by `PUT /api/me/has-children` and automatically whenever the account becomes a guardian (add a child, accept an invitation, board); the migration sets it for existing guardians. `GET /api/me` returns `hasChildren` (the flag or an active ward) and `hasGuardians` (someone tutors the account); the web shows the tab when either is true or while acting.
+- `GET /api/auth/session` returns `actingName` (child's first name) and `hasWards` (true when `accounts.has_children` is set or the person tutors someone: the header then links "Hijos y tutores") for the header; the browser caches them with the rest of the header state (`ams.header.v3`, 3 minutes) and the switch clears that cache.
 
 ## Rules
 
@@ -61,6 +62,7 @@ The board (`BoardEndAsync`) may end any guardianship, even the last one; the pan
 | `DELETE /api/me/wards/{id}/guardians/{guardianId}` | Remove another guardian or leave (self) |
 | `DELETE /api/me/wards/{id}/invitations/{invitationId}` | Cancel a pending invitation |
 | `POST /api/me/wards/{id}/access` | `{email}` sends the own-access link to the child |
+| `PUT /api/me/has-children` | `{hasChildren}` "Tengo hijos" (own account only). 409 `guardian_minor` for a minor, 409 `has_wards` when clearing it while tutoring someone |
 | `POST /api/me/guardians/end` | Own account only, 18+: ends every guardianship over the caller's account (reason `adult`), mails the guardians, clears their acting state |
 | `GET /api/me/ward-wca`, `POST .../link` `{password}`, `GET/DELETE .../link/pending`, `POST .../link/confirm` | Only while acting (else 409 `not_acting`): a guardian links the WCA of a child without own access ([below](#wca-for-a-child)) |
 | `POST /api/me/acting-as` | `{accountId}` (a ward) or `{accountId: null}` (back); answers `MeResponse` |
@@ -103,19 +105,20 @@ A guardian acting on a child **without own access** links the child's WCA accoun
 
 The child gets no sign-in from it: a WCA sign-in for that WCA account answers `wca_no_own_access` until a guardian gives the child own access. Own access then also enables the WCA sign-in and sets `had_password = true` (the child may unlink it with its password). A child with own access links the WCA itself (409 `has_own_access`). The board's WCA unlink works on a child without credentials too (nothing to close or mail).
 
-## Hazte socio "Para un hijo"
+## Hazte socio for a child
 
-No new endpoint: the join and checkout endpoints already act on the subject (`ActingAsId ?? AccountId`). The web offers "¿Para quién es la cuota?" to a signed-in person on its own account; choosing a child (or creating it with `POST /api/me/wards`) switches the session to the child (`switchAccount(id, '/hazte-socio')`) and the wizard reloads for it. `JoinService.JoinSignedInAsync` records the consents as given by the guardian (the actor), and the Stripe customer is in the guardian's name (the guardian data of a minor), as for any minor.
+No new endpoint: the join and checkout endpoints already act on the subject (`ActingAsId ?? AccountId`). Hazte socio on the own account is always for oneself (user decision D-077: a choice there confused adults joining for themselves). "Hacerle socio" in the list of children switches the session to the child (`switchAccount(id, '/hazte-socio')`) and the wizard loads for it. `JoinService.JoinSignedInAsync` records the consents as given by the guardian (the actor), and the Stripe customer is in the guardian's name (the guardian data of a minor), as for any minor.
 
 ## Web
 
 - `web/src/lib/client/guardians.ts`: types, Spanish error texts, `switchAccount()` (POST acting-as, clear header cache, go to `/cuenta`).
-- Mi cuenta tab **Hijos y tutores** (`GuardiansPanel.tsx`): own view (who tutors me, "Terminar las tutelas" from 18, children, add child) or child view (guardians, invitations, own access, the child's WCA account `WcaWardSection`).
-- Hazte socio (`JoinWizard.tsx` + `membership/JoinFor.tsx`): "¿Para quién es la cuota?", the child picker (reuses `AddChildForm`) and the "Estás haciendo socio a *X*" notice with "Hacerme socio yo". While acting, `AccountApp` hides Acceso and Mis datos and shows the "Estás gestionando la cuenta de..." banner; the header menu (`SiteNav.tsx`) shows "Cuenta de *X*" and "Volver a mi cuenta".
+- Mi cuenta tab **Hijos y tutores** (`GuardiansPanel.tsx`, shown by `showsGuardiansTab` in `account-tabs.ts`): own view (who tutors me, "Terminar las tutelas" from 18 and, with "Tengo hijos", the children with "Entrar en su cuenta" / "Hacerle socio" and the add form) or child view (guardians, invitations, own access, the child's WCA account `WcaWardSection`).
+- "Tengo hijos" checkbox: `DataPanel.tsx` (`HasChildrenField`, saved on change).
+- Hazte socio (`JoinWizard.tsx` + `membership/JoinFor.tsx`): while acting, the "Estás haciendo socio a *X*" notice with "Volver a mi cuenta". While acting, `AccountApp` hides Acceso (and `MyDataPanel` hides the export and erasure) and shows the "Estás gestionando la cuenta de..." banner; the header menu (`SiteNav.tsx`) shows "Cuenta de *X*" and "Volver a mi cuenta".
 - Pages `/tutela` (`AcceptGuardianship.tsx`) and `/acceso-propio` (`OwnAccessForm.tsx`): personal (no micro-cache, `no-store`) and disallowed in `robots.txt`.
 
 ## Tests
 
-- Integration: `tests/Ams.Api.IntegrationTests/GuardianshipTests.cs` (create and act, last child at sign-in, minors only, invitation accept/cancel, last guardian, removal stops acting, own access, board list/add/cycle/end, the 18th birthday notice and "Terminar las tutelas", an adult ward without own access keeps its last guardian, notices to every guardian) and `GuardianWcaTests.cs` (a guardian links a child's WCA; the child cannot sign in with it yet; the nightly WCA ID mail reaches the guardian; a child with own access links it itself).
+- Integration: `tests/Ams.Api.IntegrationTests/GuardianshipTests.cs` (create and act, "Tengo hijos" and why it cannot be cleared or ticked by a minor, last child at sign-in, minors only, invitation accept/cancel, last guardian, removal stops acting, own access, board list/add/cycle/end, the 18th birthday notice and "Terminar las tutelas", an adult ward without own access keeps its last guardian, notices to every guardian) and `GuardianWcaTests.cs` (a guardian links a child's WCA; the child cannot sign in with it yet; the nightly WCA ID mail reaches the guardian; a child with own access links it itself).
 - Unit: `GuardianAdultWindowTests` (the 7-day window of the 18th birthday). Web unit: `guardians.test.ts`, `header-state.test.ts`, `wca.test.ts`. Panel unit: `guardianships.test.ts`.
-- E2E: `e2e/tests/10-guardians.spec.ts` (add child, act, second guardian accepts, own access, Hazte socio for a child).
+- E2E: `e2e/tests/10-guardians.spec.ts` (tick "Tengo hijos", add child, act, second guardian accepts, own access, "Hacerle socio").

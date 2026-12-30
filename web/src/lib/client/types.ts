@@ -16,6 +16,10 @@ export interface Me {
   hasOwnAccess?: boolean;
   /** While a guardian acts on a child's account: the guardian (the account shown is the child's). */
   actor?: { accountId: string; firstName: string; lastName: string } | null;
+  /** "Tengo hijos" ticked, or the account tutors someone: "Hijos y tutores" is shown. */
+  hasChildren?: boolean;
+  /** Someone tutors this account. */
+  hasGuardians?: boolean;
 }
 
 export interface TwoFactorRequired {

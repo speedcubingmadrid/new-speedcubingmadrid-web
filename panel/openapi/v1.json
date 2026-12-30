@@ -1012,6 +1012,15 @@
         ],
         "type": "object"
       },
+      "HasChildrenBody": {
+        "properties": {
+          "hasChildren": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "HistoricalSinceBody": {
         "properties": {
           "date": {
@@ -1435,6 +1444,14 @@
           },
           "firstName": {
             "type": "string"
+          },
+          "hasChildren": {
+            "default": false,
+            "type": "boolean"
+          },
+          "hasGuardians": {
+            "default": false,
+            "type": "boolean"
           },
           "hasOwnAccess": {
             "default": true,
@@ -6939,6 +6956,38 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "GuardianEndpoints"
+        ]
+      }
+    },
+    "/api/me/has-children": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HasChildrenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "409": {
             "content": {

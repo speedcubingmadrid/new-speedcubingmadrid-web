@@ -4495,6 +4495,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/has-children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HasChildrenBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/membership": {
         parameters: {
             query?: never;
@@ -6254,6 +6300,10 @@ export interface components {
             invitations: components["schemas"]["InvitationItem"][];
             ownAccessEmail: null | string;
         };
+        HasChildrenBody: {
+            /** @default false */
+            hasChildren: boolean;
+        };
         HistoricalSinceBody: {
             /** Format: date */
             date?: null | string;
@@ -6374,6 +6424,10 @@ export interface components {
             createdAt: string;
             emailConfirmed: boolean;
             firstName: string;
+            /** @default false */
+            hasChildren: boolean;
+            /** @default false */
+            hasGuardians: boolean;
             /** @default true */
             hasOwnAccess: boolean;
             /** Format: uuid */

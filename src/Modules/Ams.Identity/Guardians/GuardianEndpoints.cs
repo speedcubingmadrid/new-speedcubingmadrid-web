@@ -17,6 +17,8 @@ internal sealed record EmailBody(string Email = "");
 
 internal sealed record ActingAsBody(Guid? AccountId = null);
 
+internal sealed record HasChildrenBody(bool HasChildren = false);
+
 internal sealed record OwnAccessBody(string Token = "", string Password = "");
 
 internal sealed record CreatedWardResponse(Guid AccountId);
@@ -73,6 +75,8 @@ internal static class GuardianEndpoints
         me.MapPost("/wards/{id:guid}/access", InviteOwnAccess).AddEndpointFilter<ValidationFilter<EmailBody>>()
             .RequireRateLimiting(AuthConstants.PolicyAuthAccount)
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
+        me.MapPut("/has-children", SetHasChildren).RequireOwnAccount()
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
         me.MapPost("/guardians/end", EndAsAdult).RequireOwnAccount()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         me.MapPost("/acting-as", SetActingAs).Produces<MeResponse>().ProducesProblem(StatusCodes.Status403Forbidden);
@@ -110,8 +114,13 @@ internal static class GuardianEndpoints
         GuardianErrors.HasOwnAccess => AuthEndpoints.Problem(409, result.Error, "Esta cuenta ya tiene acceso propio."),
         GuardianErrors.EmailTaken => AuthEndpoints.Problem(409, result.Error, "Ese correo ya se usa para entrar en otra cuenta."),
         GuardianErrors.NotAdult => AuthEndpoints.Problem(409, result.Error, "Solo puedes terminar las tutelas cuando cumplas 18 años."),
+        GuardianErrors.HasWards => AuthEndpoints.Problem(409, result.Error, "Tienes hijos a tu cargo en la web: no puedes desmarcarlo."),
         _ => AuthEndpoints.Problem(400, result.Error ?? "error", "No se ha podido completar."),
     };
+
+    /// <summary><c>PUT /api/me/has-children {hasChildren}</c>: "Tengo hijos" in Mi cuenta > Datos.</summary>
+    private static async Task<IResult> SetHasChildren(HasChildrenBody body, HttpContext http, GuardianshipService guardians, CancellationToken ct) =>
+        Caller.TryGet(http.User, out var caller) ? NoContentOr(await guardians.SetHasChildrenAsync(caller.AccountId, body.HasChildren, ct)) : TypedResults.Unauthorized();
 
     /// <summary><c>POST /api/me/guardians/end</c>: an adult ends every guardianship over its own account (spec "Al cumplir 18 años").</summary>
     private static async Task<IResult> EndAsAdult(HttpContext http, GuardianshipService guardians, CancellationToken ct) =>

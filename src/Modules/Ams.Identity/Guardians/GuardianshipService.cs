@@ -23,6 +23,7 @@ internal static class GuardianErrors
     public const string EmailTaken = "email_taken";
     public const string NotFound = "not_found";
     public const string NotAdult = "not_adult";
+    public const string HasWards = "has_wards";
 }
 
 /// <summary>Audit action names of the guardianship flows (entity <c>account</c> = the ward).</summary>
@@ -123,6 +124,26 @@ internal sealed class GuardianshipService(
     }
 
     /// <summary>
+    /// "Tengo hijos" in Mi cuenta > Datos (own account): shows the "Hijos y tutores" section. A minor cannot tick it
+    /// (<c>guardian_minor</c>); it cannot be cleared while the account tutors someone (<c>has_wards</c>).
+    /// </summary>
+    public async Task<GuardianResult> SetHasChildrenAsync(Guid accountId, bool hasChildren, CancellationToken ct)
+    {
+        if (hasChildren && await IsMinorAsync(accountId, ct))
+        {
+            return GuardianResult.Fail(GuardianErrors.GuardianMinor);
+        }
+
+        if (!hasChildren && await db.Guardianships.AnyAsync(g => g.GuardianAccountId == accountId && g.Status == GuardianshipStatus.Active, ct))
+        {
+            return GuardianResult.Fail(GuardianErrors.HasWards);
+        }
+
+        await db.Accounts.Where(a => a.Id == accountId).ExecuteUpdateAsync(set => set.SetProperty(a => a.HasChildren, hasChildren), ct);
+        return GuardianResult.Ok;
+    }
+
+    /// <summary>
     /// "Terminar las tutelas": a person of 18 or more, signed in with its own access, ends every guardianship over its account
     /// (reason <c>adult</c>). The guardians are mailed and lose any acting state on it at once.
     /// </summary>
@@ -215,6 +236,7 @@ internal sealed class GuardianshipService(
 
         var ward = await usernames.CreateAccountAsync(firstName.Trim(), lastName.Trim(), birthDate, cancellationToken: ct);
         db.Guardianships.Add(NewGuardianship(guardianAccountId, ward.Id, addedBy: guardianAccountId));
+        await MarkHasChildrenAsync(guardianAccountId, ct);
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(GuardianAuditActions.WardCreated, "account", ward.Id.ToString(), new { guardian = guardianAccountId }, ct);
         return new GuardianResult(Id: ward.Id);
@@ -311,6 +333,7 @@ internal sealed class GuardianshipService(
         }
 
         db.Guardianships.Add(NewGuardianship(accountId, wardId, addedBy: accountId));
+        await MarkHasChildrenAsync(accountId, ct);
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(GuardianAuditActions.GuardianAdded, "account", wardId.ToString(), new { guardian = accountId, via = "invitation" }, ct);
         await MailOtherGuardiansAsync(wardId, accountId, ct);
@@ -475,6 +498,7 @@ internal sealed class GuardianshipService(
         }
 
         db.Guardianships.Add(NewGuardianship(guardian, wardAccountId, addedBy: null));
+        await MarkHasChildrenAsync(guardian, ct);
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(GuardianAuditActions.GuardianAdded, "account", wardAccountId.ToString(), new { guardian, via = "board", reason }, ct);
         await MailOtherGuardiansAsync(wardAccountId, guardian, ct);
@@ -540,6 +564,11 @@ internal sealed class GuardianshipService(
         await db.Accounts.Where(a => a.Id == row.GuardianAccountId && a.LastActingAccountId == row.WardAccountId)
             .ExecuteUpdateAsync(set => set.SetProperty(a => a.LastActingAccountId, (Guid?)null), ct);
     }
+
+    /// <summary>A guardian always sees "Hijos y tutores": its "Tengo hijos" flag is ticked when it gets a ward.</summary>
+    private async Task MarkHasChildrenAsync(Guid guardianAccountId, CancellationToken ct) =>
+        await db.Accounts.Where(a => a.Id == guardianAccountId && !a.HasChildren)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.HasChildren, true), ct);
 
     private Guardianship NewGuardianship(Guid guardian, Guid ward, Guid? addedBy) => new()
     {

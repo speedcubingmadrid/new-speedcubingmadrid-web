@@ -98,6 +98,7 @@ erDiagram
         varchar country
         varchar avatar_url
         uuid last_acting_account_id
+        boolean has_children "Tengo hijos"
         timestamptz created_at
         timestamptz deleted_at
     }

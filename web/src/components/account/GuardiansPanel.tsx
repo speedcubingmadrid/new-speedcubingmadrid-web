@@ -160,16 +160,19 @@ function EndGuardianships({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Own account: who tutors me, my children and the add form. */
-function OwnView() {
+/**
+ * Own account: who tutors me and, with "Tengo hijos" ticked in Datos, my children (enter their account, make them members)
+ * and the add form.
+ */
+function OwnView({ showChildren }: { showChildren: boolean }) {
   const wards = useResource<WardsResponse>('/api/me/wards');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
 
-  const enter = async (accountId: string) => {
+  const enter = async (accountId: string, then?: string) => {
     setError(null);
     try {
-      await switchAccount(accountId);
+      await switchAccount(accountId, then);
     } catch (e) {
       if (!handleUnauthorized(e)) setError(errorText(e));
     }
@@ -193,38 +196,49 @@ function OwnView() {
           )}
         </>
       )}
-      <h3>Tus hijos</h3>
-      {error && <Alert kind="error">{error}</Alert>}
-      {added && (
-        <Alert kind="success">Cuenta creada. Entra en ella para completar sus datos.</Alert>
+      {showChildren && (
+        <>
+          <h3>Tus hijos</h3>
+          {error && <Alert kind="error">{error}</Alert>}
+          {added && (
+            <Alert kind="success">Cuenta creada. Entra en ella para completar sus datos.</Alert>
+          )}
+          {children.length === 0 ? (
+            <p>Todavía no gestionas la cuenta de ningún hijo.</p>
+          ) : (
+            <ul className="session-list">
+              {children.map((child) => (
+                <li key={child.accountId}>
+                  <strong>{fullName(child)}</strong>
+                  {ageLabel(child.age) ? ` (${ageLabel(child.age)})` : ''}
+                  {' · '}
+                  {child.hasOwnAccess ? 'Tiene acceso propio' : 'Sin acceso propio'}{' '}
+                  <button
+                    type="button"
+                    className="btn-button"
+                    onClick={() => void enter(child.accountId)}
+                  >
+                    Entrar en su cuenta
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="btn-button btn-button--secondary"
+                    onClick={() => void enter(child.accountId, '/hazte-socio')}
+                  >
+                    Hacerle socio
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddChildForm
+            onAdded={() => {
+              setAdded(true);
+              void wards.reload();
+            }}
+          />
+        </>
       )}
-      {children.length === 0 ? (
-        <p>Todavía no gestionas la cuenta de ningún hijo.</p>
-      ) : (
-        <ul className="session-list">
-          {children.map((child) => (
-            <li key={child.accountId}>
-              <strong>{fullName(child)}</strong>
-              {ageLabel(child.age) ? ` (${ageLabel(child.age)})` : ''}
-              {' · '}
-              {child.hasOwnAccess ? 'Tiene acceso propio' : 'Sin acceso propio'}{' '}
-              <button
-                type="button"
-                className="btn-button"
-                onClick={() => void enter(child.accountId)}
-              >
-                Entrar en su cuenta
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <AddChildForm
-        onAdded={() => {
-          setAdded(true);
-          void wards.reload();
-        }}
-      />
     </>
   );
 }
@@ -425,7 +439,7 @@ export default function GuardiansPanel({ me }: { me: Me }) {
   return (
     <section className="account-section" aria-labelledby="hijos-title">
       <h2 id="hijos-title">Hijos y tutores</h2>
-      {me.actor ? <ChildView me={me} /> : <OwnView />}
+      {me.actor ? <ChildView me={me} /> : <OwnView showChildren={me.hasChildren === true} />}
     </section>
   );
 }

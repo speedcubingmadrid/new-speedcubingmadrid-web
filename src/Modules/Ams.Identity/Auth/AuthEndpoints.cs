@@ -511,8 +511,9 @@ internal static class AuthEndpoints
         var actingName = caller.ActingAs is { } ward
             ? await db.Accounts.AsNoTracking().Where(a => a.Id == ward).Select(a => a.FirstName).FirstOrDefaultAsync(ct)
             : null;
-        var hasWards = await db.Guardianships.AsNoTracking()
-            .AnyAsync(g => g.GuardianAccountId == caller.AccountId && g.Status == GuardianshipStatus.Active, ct);
+        var hasWards = await db.Accounts.AsNoTracking().AnyAsync(a => a.Id == caller.AccountId && a.HasChildren, ct)
+            || await db.Guardianships.AsNoTracking()
+                .AnyAsync(g => g.GuardianAccountId == caller.AccountId && g.Status == GuardianshipStatus.Active, ct);
         return TypedResults.Ok(new SessionStateResponse(true, roles.Contains(Ams.SharedKernel.Security.AdminAuth.RoleBoard), actingName, hasWards));
     }
 
@@ -562,7 +563,11 @@ internal static class AuthEndpoints
                 .Select(a => new ActorResponse(a.Id, a.FirstName, a.LastName)).FirstAsync(ct);
         }
 
-        return MeResponse.From(account, credential, roles, actor);
+        var hasWards = await db.Guardianships.AsNoTracking()
+            .AnyAsync(g => g.GuardianAccountId == account.Id && g.Status == GuardianshipStatus.Active, ct);
+        var hasGuardians = await db.Guardianships.AsNoTracking()
+            .AnyAsync(g => g.WardAccountId == account.Id && g.Status == GuardianshipStatus.Active, ct);
+        return MeResponse.From(account, credential, roles, actor, hasWards, hasGuardians);
     }
 
     private static async Task<IResult> ChangeEmail(

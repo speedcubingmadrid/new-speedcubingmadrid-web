@@ -232,6 +232,57 @@ public class GuardianshipTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Tengo_hijos_shows_the_section_and_cannot_be_cleared_while_tutoring()
+    {
+        static async Task<bool> SessionHasWards(ApiClient client) =>
+            (await ApiClient.JsonAsync(await client.GetAsync("/api/auth/session"))).GetProperty("hasWards").GetBoolean();
+
+        var (_, adult) = await GuardianAsync();
+        using var _ = adult;
+        Assert.False((await MeAsync(adult)).GetProperty("hasChildren").GetBoolean());
+        Assert.False(await SessionHasWards(adult));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await adult.PutAsync("/api/me/has-children", new { hasChildren = true })).StatusCode);
+        Assert.True((await MeAsync(adult)).GetProperty("hasChildren").GetBoolean());
+        Assert.True(await SessionHasWards(adult));
+        Assert.Equal(HttpStatusCode.NoContent, (await adult.PutAsync("/api/me/has-children", new { hasChildren = false })).StatusCode);
+        Assert.False((await MeAsync(adult)).GetProperty("hasChildren").GetBoolean());
+
+        // Adding a child ticks it, and it cannot be cleared while the person tutors someone; the child sees its guardians.
+        var child = await AddChildAsync(adult);
+        Assert.True((await MeAsync(adult)).GetProperty("hasChildren").GetBoolean());
+        var refused = await adult.PutAsync("/api/me/has-children", new { hasChildren = false });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("has_wards", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+
+        await ActAsync(adult, child);
+        var me = await MeAsync(adult);
+        Assert.False(me.GetProperty("hasChildren").GetBoolean());
+        Assert.True(me.GetProperty("hasGuardians").GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await adult.PutAsync("/api/me/has-children", new { hasChildren = true })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_minor_cannot_tick_tengo_hijos()
+    {
+        var (_, guardian) = await GuardianAsync();
+        using var _ = guardian;
+        var child = await AddChildAsync(guardian);
+        var childEmail = AuthHost.NewEmail();
+        Assert.Equal(HttpStatusCode.NoContent, (await guardian.PostAsync($"/api/me/wards/{child}/access", new { email = childEmail })).StatusCode);
+        var token = CapturingEmailTransport.TokenFrom(await Host.Mail.WaitForAsync(childEmail, m => m.Subject == "Crea tu contraseña de AMS"));
+        using var kid = Host.NewClient();
+        await kid.RefreshCsrfAsync();
+        Assert.Equal(HttpStatusCode.OK, (await kid.PostAsync("/api/auth/ward-access", new { token, password = "una contraseña larga del niño" })).StatusCode);
+
+        using var signedIn = Host.NewClient();
+        await signedIn.SignInAsync(childEmail, "una contraseña larga del niño");
+        var refused = await signedIn.PutAsync("/api/me/has-children", new { hasChildren = true });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("guardian_minor", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task The_board_lists_adds_and_ends_guardianships_with_a_reason()
     {
         var (_, guardian) = await GuardianAsync();
