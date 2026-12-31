@@ -9,4 +9,7 @@ public interface ILeagueApi
     /// published, season not running).
     /// </summary>
     Task<bool> ProcessCompetitionAsync(Guid seasonId, string competitionId, bool refresh, CancellationToken cancellationToken);
+
+    /// <summary>Runs a queued league job (board action). Failures are stored on the job row, not thrown.</summary>
+    Task RunJobAsync(Guid jobId, CancellationToken cancellationToken);
 }

@@ -6,9 +6,10 @@ internal static class CompetitionScoring
     /// <summary>
     /// Scores the <paramref name="entrants"/> (already filtered: eligible, not opted out, in the track). Per counted event held:
     /// the position in the last round the person reached; not competed in it: first-round participants + 1. Someone with no
-    /// result in any counted event does not score and is left out. Order: SOR, then season SOR AMS, then WCA ID (flagged for
-    /// review). Equal SOR share the shown position; points follow the tie-broken order:
-    /// <c>max(X − (order − 1), 0) × multiplier</c>.
+    /// result in any counted event does not score and is left out. Order: SOR, then season SOR AMS, then WCA ID (only to list them
+    /// in a stable order). Equal SOR share the shown position; points follow the tie-broken order:
+    /// <c>max(X − (order − 1), 0) × multiplier</c>. A full tie (equal SOR and equal SOR AMS) gives everyone in it the points of
+    /// the highest place they share, and the places below are skipped (board decision 2026-12-31).
     /// </summary>
     public static IReadOnlyList<CompetitionScore> Score(ScoringRules rules, IEnumerable<EventRound> rounds, IEnumerable<Entrant> entrants)
     {
@@ -56,6 +57,7 @@ internal static class CompetitionScoring
             {
                 var (entrant, sor) = members[i];
                 var sameSor = members.Where(m => m.Sor == sor).ToList();
+                var firstOfFullTie = members.FindIndex(m => m.Sor == sor && m.Entrant.SorAms == entrant.SorAms);
                 var tied = sameSor.Count > 1;
                 result.Add(new CompetitionScore(
                     entrant.WcaId,
@@ -66,8 +68,8 @@ internal static class CompetitionScoring
                     DivisionOrder: i + 1,
                     Tied: tied,
                     TieBreakSorAms: tied ? entrant.SorAms : null,
-                    Points: Math.Max(rules.MaxPoints - i, 0) * multiplier,
-                    NeedsReview: sameSor.Count(m => m.Entrant.SorAms == entrant.SorAms) > 1));
+                    Points: Math.Max(rules.MaxPoints - firstOfFullTie, 0) * multiplier,
+                    FullTie: sameSor.Count(m => m.Entrant.SorAms == entrant.SorAms) > 1));
             }
         }
 

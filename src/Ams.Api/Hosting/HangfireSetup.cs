@@ -1,6 +1,7 @@
 using Ams.Audit.Contracts;
 using Ams.Competitions.Contracts;
 using Ams.Identity.Contracts;
+using Ams.League.Contracts;
 using Ams.Membership.Contracts;
 using Ams.Messaging.Contracts;
 using Ams.SharedKernel.Security;
@@ -8,6 +9,7 @@ using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Ams.Api.Hosting;
 
@@ -63,6 +65,9 @@ internal static class HangfireSetup
             o.Queues = [HeavyQueue];
             o.WorkerCount = 1;
         });
+
+        services.RemoveAll<ILeagueJobScheduler>();
+        services.AddSingleton<ILeagueJobScheduler, HangfireLeagueJobScheduler>();
         return services;
     }
 

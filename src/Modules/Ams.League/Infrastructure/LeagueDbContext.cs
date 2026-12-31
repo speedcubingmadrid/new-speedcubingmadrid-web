@@ -26,6 +26,8 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
 
     public DbSet<PersonRanksCache> PersonRanks => Set<PersonRanksCache>();
 
+    public DbSet<LeagueJob> Jobs => Set<LeagueJob>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -126,6 +128,19 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
         {
             b.ToTable("opt_outs");
             b.HasKey(o => o.AccountId);
+        });
+
+        modelBuilder.Entity<LeagueJob>(b =>
+        {
+            b.ToTable("jobs", t => t.HasCheckConstraint("ck_jobs_status", "status IN ('queued','running','succeeded','failed')"));
+            b.HasKey(j => j.Id);
+            b.Property(j => j.Kind).HasMaxLength(32).IsRequired();
+            b.Property(j => j.CompetitionId).HasMaxLength(64);
+            b.Property(j => j.Status).HasMaxLength(16).IsRequired();
+            b.Property(j => j.ErrorCode).HasMaxLength(64);
+            b.Property(j => j.Summary).HasColumnType("jsonb");
+            b.HasIndex(j => new { j.SeasonId, j.CreatedAt }).HasDatabaseName("ix_jobs_season");
+            b.HasOne<Season>().WithMany().HasForeignKey(j => j.SeasonId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<PersonRanksCache>(b =>

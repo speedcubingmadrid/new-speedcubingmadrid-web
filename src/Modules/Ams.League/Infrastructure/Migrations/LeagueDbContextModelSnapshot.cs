@@ -51,9 +51,9 @@ namespace Ams.League.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("division_position");
 
-                    b.Property<bool>("NeedsReview")
+                    b.Property<bool>("FullTie")
                         .HasColumnType("boolean")
-                        .HasColumnName("needs_review");
+                        .HasColumnName("full_tie");
 
                     b.Property<int>("OverallPosition")
                         .HasColumnType("integer")
@@ -94,6 +94,75 @@ namespace Ams.League.Infrastructure.Migrations
                         .HasDatabaseName("ix_competition_results_account");
 
                     b.ToTable("competition_results", "league");
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.LeagueJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CompetitionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<bool>("Flag")
+                        .HasColumnType("boolean")
+                        .HasColumnName("flag");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id")
+                        .HasName("pk_jobs");
+
+                    b.HasIndex("SeasonId", "CreatedAt")
+                        .HasDatabaseName("ix_jobs_season");
+
+                    b.ToTable("jobs", "league", t =>
+                        {
+                            t.HasCheckConstraint("ck_jobs_status", "status IN ('queued','running','succeeded','failed')");
+                        });
                 });
 
             modelBuilder.Entity("Ams.League.Infrastructure.ManualAdjustment", b =>
@@ -579,6 +648,16 @@ namespace Ams.League.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_competition_results_season_competitions_season_id_competiti");
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.LeagueJob", b =>
+                {
+                    b.HasOne("Ams.League.Infrastructure.Season", null)
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_seasons_season_id");
                 });
 
             modelBuilder.Entity("Ams.League.Infrastructure.ManualAdjustment", b =>

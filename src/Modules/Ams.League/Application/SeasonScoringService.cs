@@ -10,7 +10,7 @@ using Span = Ams.League.Domain.MembershipSpan;
 namespace Ams.League.Application;
 
 /// <summary>Summary of a processed competition.</summary>
-internal sealed record ProcessedCompetition(int Scored, int NeedsReview);
+internal sealed record ProcessedCompetition(int Scored, int FullTies);
 
 /// <summary>
 /// Scoring of a running season (phase 2): processing a competition from its stored results snapshot, the standings, manual
@@ -100,7 +100,7 @@ internal sealed partial class SeasonScoringService(
             Tied = x.S.Tied,
             TieBreakSorAms = x.S.TieBreakSorAms,
             Points = x.S.Points,
-            NeedsReview = x.S.NeedsReview,
+            FullTie = x.S.FullTie,
         }));
         row.ResultsSnapshotId = results.SnapshotId;
         row.ProcessedAt = time.GetUtcNow();
@@ -108,7 +108,54 @@ internal sealed partial class SeasonScoringService(
         await WriteStandingsAsync(season, closeTieBreak: null, ct);
         await tx.CommitAsync(ct);
         LogProcessed(competitionId, scores.Count);
-        return Result.Success(new ProcessedCompetition(scores.Count, scores.Count(x => x.S.NeedsReview)));
+        return Result.Success(new ProcessedCompetition(scores.Count, scores.Count(x => x.S.FullTie)));
+    }
+
+    /// <summary>
+    /// Reprocesses every processed competition of a running season from its stored snapshot (no WCA call), then the standings.
+    /// Used after a participant leaves (opt-out) or joins, which changes everyone's division positions.
+    /// </summary>
+    public async Task<Result<ProcessedCompetition>> RescoreAsync(Guid seasonId, CancellationToken ct)
+    {
+        var season = await db.Seasons.AsNoTracking().FirstOrDefaultAsync(s => s.Id == seasonId, ct);
+        if (season is null)
+        {
+            return Result.Failure<ProcessedCompetition>(SeasonSetupService.NotFound);
+        }
+
+        if (season.Status != SeasonStatus.Running)
+        {
+            return Result.Failure<ProcessedCompetition>(Error.Conflict("season_not_running", "Only a running season is rescored."));
+        }
+
+        var processed = await db.SeasonCompetitions.AsNoTracking()
+            .Where(c => c.SeasonId == seasonId && c.ProcessedAt != null)
+            .OrderBy(c => c.StartDate)
+            .Select(c => c.CompetitionId)
+            .ToListAsync(ct);
+        int scored = 0, fullTies = 0;
+        foreach (var id in processed)
+        {
+            var result = await ProcessCompetitionAsync(seasonId, id, refresh: false, ct);
+            if (result.IsFailure)
+            {
+                return result;
+            }
+
+            scored += result.Value.Scored;
+            fullTies += result.Value.FullTies;
+        }
+
+        if (processed.Count == 0)
+        {
+            var standings = await RecalculateStandingsAsync(seasonId, ct);
+            if (standings.IsFailure)
+            {
+                return Result.Failure<ProcessedCompetition>(standings.Error);
+            }
+        }
+
+        return Result.Success(new ProcessedCompetition(scored, fullTies));
     }
 
     /// <summary>Rewrites the standings of a running season from the stored competition results and adjustments.</summary>

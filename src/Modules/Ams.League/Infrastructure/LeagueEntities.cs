@@ -202,7 +202,7 @@ internal sealed class CompetitionResultRow
 
     public int Points { get; set; }
 
-    public bool NeedsReview { get; set; }
+    public bool FullTie { get; set; }
 }
 
 /// <summary>Season standings row (league.standings). Rewritten on recalculation; at the close it holds the movements.</summary>
@@ -274,4 +274,60 @@ internal sealed class PersonRanksCache
     public bool NotFound { get; set; }
 
     public DateTimeOffset FetchedAt { get; set; }
+}
+
+/// <summary>Kinds of <see cref="LeagueJob"/>.</summary>
+internal static class LeagueJobKind
+{
+    public const string StartProposal = "start_proposal";
+    public const string ProcessCompetition = "process_competition";
+    public const string CloseProposal = "close_proposal";
+    public const string Rescore = "rescore";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        StartProposal, ProcessCompetition, CloseProposal, Rescore,
+    };
+}
+
+/// <summary>Status values of <see cref="LeagueJob"/>.</summary>
+internal static class LeagueJobStatus
+{
+    public const string Queued = "queued";
+    public const string Running = "running";
+    public const string Succeeded = "succeeded";
+    public const string Failed = "failed";
+}
+
+/// <summary>
+/// A board action run in the background (league.jobs): start or close proposal, processing a competition, rescoring the
+/// season. The panel polls it; one active job per season.
+/// </summary>
+internal sealed class LeagueJob
+{
+    public Guid Id { get; set; }
+
+    public Guid SeasonId { get; set; }
+
+    public string Kind { get; set; } = string.Empty;
+
+    public string? CompetitionId { get; set; }
+
+    /// <summary><c>rebalance</c> for a start proposal, <c>refresh</c> for a competition.</summary>
+    public bool Flag { get; set; }
+
+    public string Status { get; set; } = LeagueJobStatus.Queued;
+
+    public string? ErrorCode { get; set; }
+
+    /// <summary>Small JSON summary of the outcome (sizes, people scored).</summary>
+    public string? Summary { get; set; }
+
+    public Guid? RequestedBy { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? StartedAt { get; set; }
+
+    public DateTimeOffset? FinishedAt { get; set; }
 }

@@ -48,6 +48,10 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 - **Informe de IVA** (board): pick a year and a quarter (or the whole year; by default the quarter that has just ended). The screen shows the totals (per quarter for a whole year: number of charges and refunds, amount, taxable base, VAT, Stripe fee and net) and every movement of the period: each payment on the day it was paid and each refund, in negative, on the day it was made. Failed payments are left out. The VAT rate is the one Stripe calculated, or else the configured one, which is 0 % because the board treats the fee as VAT-exempt. **Descargar** gives an Excel or CSV file with the same data and who generated it; ticking "Incluir el NIF del pagador" adds the payer's NIF and asks a reason, which is recorded. **Guardar en Drive** (when set up) creates it as a Google Sheet in the board's export folder instead. It asks to confirm your sign-in like the member export. Payments of erased accounts no longer appear (their legal copy is in Registros legales).
 
+## Liga AMS
+
+- **Liga AMS** (board): seasons, competitions and categories, start and close, standings, adjustments and "no participa". See [Liga AMS](league.md).
+
 ## Confirming identity, signing out, system and history
 
 - **Confirming identity.** Viewing sensitive data (birth date, NIF, phone, guardian) and exporting members require having signed in within the last 15 minutes. When the sign-in is older, the panel shows "Por seguridad, confirma que sigues siendo tú" with "Continuar" and "Cancelar". "Continuar" confirms and the action the board was doing is repeated automatically, with nothing else to press. "Cancelar" leaves things as they were. (With Google sign-in "Continuar" sends the person to Google to type the password again and back to the same panel page; the action is then repeated by hand. It must be the same Google account. With the development login it is instant.)

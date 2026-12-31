@@ -135,6 +135,26 @@ internal sealed partial class SeasonSetupService(
         return Result.Success();
     }
 
+    /// <summary>Takes a competition out of a season (its results go with it). The caller rewrites the standings when running.</summary>
+    public async Task<Result<bool>> RemoveCompetitionAsync(Guid seasonId, string competitionId, CancellationToken ct)
+    {
+        var season = await db.Seasons.AsNoTracking().FirstOrDefaultAsync(s => s.Id == seasonId, ct);
+        if (season is null)
+        {
+            return Result.Failure<bool>(NotFound);
+        }
+
+        if (season.Status is SeasonStatus.Closed or SeasonStatus.Closing)
+        {
+            return Result.Failure<bool>(Error.Conflict("season_closed", "The season is closed."));
+        }
+
+        var removed = await db.SeasonCompetitions.Where(c => c.SeasonId == seasonId && c.CompetitionId == competitionId).ExecuteDeleteAsync(ct);
+        return removed == 0
+            ? Result.Failure<bool>(Error.NotFound("competition_not_in_season", "The competition is not in the season."))
+            : Result.Success(season.Status == SeasonStatus.Running);
+    }
+
     /// <summary>
     /// Computes (or recomputes) the start proposal of a draft season: participants are the members with a WCA ID who are not
     /// opted out and are members at the season start (or now, when later); SOR AMS start snapshots per track over the season

@@ -1,4 +1,4 @@
-# Liga AMS: engine
+# Liga AMS: engine, data and panel API
 
 The Liga AMS and Liga Familiares (phase 2) are computed by a **pure engine** in `src/Modules/Ams.League/Domain`: no
 database, HTTP, files, clock or randomness. It receives snapshots (ranks, results, membership periods, standings) and
@@ -69,14 +69,17 @@ The data layer also leaves out people marked "no participa" and people without a
 - **SOR.** For each event of the season's list that was held, the person's position in the last round they reached. If
   they did not compete in an event, first-round participants + 1. Events not in the list are ignored.
 - **Not competed.** Someone with no result in any counted event does not score and is not listed.
-- **Order.** SOR, then the season SOR AMS (start or mid-season join), then WCA ID. Equal SOR and equal SOR AMS is flagged
-  `NeedsReview`.
+- **Order.** SOR, then the season SOR AMS (start or mid-season join), then WCA ID (only for a stable listing). Equal SOR
+  and equal SOR AMS is a **full tie**, flagged `FullTie`.
 - **Positions.**
   - Equal SOR **share the shown position**: `1 + people with a lower SOR`, overall and per division.
   - They are flagged `Tied`, with the SOR AMS that broke the tie.
 - **Points** follow the tie-broken order inside the division: `max(X − (order − 1), 0) × multiplier`.
   - X is the season maximum, or the Familiares maximum.
   - The multiplier is 1, 2 or 3 for Bronce, Plata or Oro.
+  - **Full tie** (board decision 2026-12-31): everyone in it gets the points of the highest place they share, and the
+    places they fill below it give points to nobody. Example with X = 6 in Oro: two people tied 2nd get 15 each, the 12 of
+    3rd place are skipped, the next person gets the 9 of 4th place.
 
 ## Standings and the close
 
@@ -141,7 +144,7 @@ competitions and results snapshots are referenced by id only.
 | `participants` | account id, WCA ID, public WCA name, track (`standard`, `family`), division, season SOR AMS, `start` or `mid_season_join` |
 | `sor_ams_snapshots` | value and the WCA ranks used, per account, track and kind (`start`, `mid_season_join`, `close`) |
 | `max_rankings_snapshots` | worst member rank per event, per track and kind |
-| `competition_results` | SOR, overall and division position, tie-broken order, tie flag and the SOR AMS that broke it, points, `needs_review` |
+| `competition_results` | SOR, overall and division position, tie-broken order, tie flag and the SOR AMS that broke it, points, `full_tie` |
 | `standings` | points, rank, tie, season SOR AMS, movement (`up`, `down`, `stay`) and next division |
 | `manual_adjustments` | points (±), reason (3-500 characters), who and when |
 | `opt_outs` | members who asked not to take part (kept until removed) |
@@ -157,7 +160,9 @@ when the board asks for a refresh, which stores a new snapshot.
 | `PersonRanksProvider` | WCA name and ranks with the 6-hour cache. Missing entries are fetched one by one (the WCA client keeps 1 request per second). If the WCA fails, the whole call fails. |
 | `SeasonSetupService` | Create and update a draft season (validation of code, dates, N and X, events). Add or recategorize a competition, which must start inside the season and not be cancelled. Start proposal and confirm. |
 | `SeasonScoringService` | Process a competition, recalculate the standings, manual adjustments, close proposal and confirm. |
-| `ILeagueApi.ProcessCompetitionAsync` | Public entry for the Hangfire jobs (panel actions in PR 3, nightly job in PR 5) |
+| `LeagueJobService` | Background jobs of the panel (see below) |
+| `OptOutService` | "No participa" list; removes the person from draft and running seasons |
+| `ILeagueApi` | Public entry for Hangfire: `RunJobAsync` (panel jobs), `ProcessCompetitionAsync` (nightly job in PR 5) |
 
 **Start proposal.** Only for a draft season. It can be recomputed; each run replaces the previous one.
 - **Participants.** Accounts with a WCA ID (Identity) that are not opted out, that are members at the season start (or
@@ -188,11 +193,56 @@ when the board asks for a refresh, which stores a new snapshot.
   - It can be recomputed.
 - **Confirm.** The season goes to `closed`, and its `next_division` values feed the next season's start proposal.
 
+## Background jobs
+
+The start proposal, processing a competition, the close proposal and "rescore" call the WCA (1 request per second, ranks of
+every participant), so they run in the background:
+
+- Table `league.jobs` (`LeagueJob`): kind (`start_proposal`, `process_competition`, `close_proposal`, `rescore`), season,
+  competition, flag (rebalance or refresh), status (`queued`, `running`, `succeeded`, `failed`), error code, summary
+  (jsonb, the service's result), who asked, times.
+- `LeagueJobService.EnqueueAsync` refuses a second job for the same season while one is queued or running
+  (`league_job_running`, 409). A job older than 2 hours no longer blocks (stale).
+- `ILeagueJobScheduler.Enqueue(jobId)` hands it over. The module registers an in-process fallback (`Task.Run` in a new
+  scope, used in tests); the host replaces it with Hangfire's single-worker `heavy` queue when Hangfire is on
+  (`HangfireLeagueJobScheduler`, calling `ILeagueApi.RunJobAsync`).
+- `RunAsync` marks it running, calls the service and stores the outcome. Service errors keep their code; a WCA failure is
+  `wca_unavailable`; anything else is `job_failed` (logged).
+- **Rescore** reprocesses every processed competition from its stored snapshot (no WCA call for the results), or just
+  rewrites the standings when there are none. It runs after "no participa" so everyone else's positions close the gap.
+
+## Panel API
+
+Under `/api/admin/league`, board only (`board` policy), `Cache-Control: private, no-store`, CSRF on mutations, every
+mutation audited (`league.*`). Errors are problem details with a Spanish `title` and a `code`.
+
+| Method and path | What |
+| --- | --- |
+| `GET /seasons`, `POST /seasons` | List; create a draft season |
+| `GET /seasons/{id}`, `PUT /seasons/{id}` | Detail (settings, competitions with processing summary, division sizes, last job); update while draft |
+| `GET /seasons/{id}/candidates` | Madrid competitions inside the season dates (marks the ones already added) |
+| `PUT /seasons/{id}/competitions/{competitionId}` | Add or recategorize (`bronze`, `silver`, `gold`) |
+| `DELETE /seasons/{id}/competitions/{competitionId}` | Remove; rewrites the standings if the season is running |
+| `POST /seasons/{id}/competitions/{competitionId}/process` | `{refresh}` → job (202 with the job) |
+| `GET /seasons/{id}/competitions/{competitionId}/results` | Scored rows by track and division |
+| `POST /seasons/{id}/start-proposal` | `{rebalance}` → job |
+| `POST /seasons/{id}/start` | Confirm the start (recent sign-in) |
+| `POST /seasons/{id}/rescore`, `POST /seasons/{id}/close-proposal` | → job |
+| `POST /seasons/{id}/close` | Confirm the close (recent sign-in) |
+| `GET /seasons/{id}/participants` | Participants with their standing (points, rank, movement, next division) |
+| `GET /seasons/{id}/adjustments`, `POST /seasons/{id}/adjustments` | Manual adjustments `{accountId, points, reason}` |
+| `GET /jobs/{jobId}` | Job status (the panel polls the season detail every second while its last job runs) |
+| `GET /opt-outs`, `POST /opt-outs`, `DELETE /opt-outs/{accountId}` | "No participa" by WCA ID; adding one removes the person from draft and running seasons and queues a rescore (all positions and points recomputed); refused with 409 `league_job_running` while the running season has an action in progress |
+
+Code: `Admin/LeagueAdminEndpoints.cs`, `Admin/LeagueAdminQueries.cs` (read models), `Admin/LeagueAdminModels.cs`,
+`Application/LeagueJobService.cs`, `Application/OptOutService.cs`. Panel: `panel/src/api/league.ts`,
+`panel/src/lib/league.ts` (labels, tested), `panel/src/pages/league/`. Screens: [functional page](../functional/league.md).
+
 ## Tests
 
 `tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
 PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
-close, next season and rebalance) and the validations. They include both reglamento examples:
+close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.

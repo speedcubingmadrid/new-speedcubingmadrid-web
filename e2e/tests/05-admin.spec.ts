@@ -157,6 +157,34 @@ test.describe('Admin panel (board)', () => {
     await expect(page.getByText('Informe descargado.')).toBeVisible();
   });
 
+  test('Liga AMS: the board creates a season and edits it while it has not started', async ({ page }) => {
+    const code = `e2e-${Date.now().toString(36)}`;
+    await adminLogin(page, { email: adminEmail, name: 'Admin E2E' });
+    await page.getByRole('link', { name: 'Liga AMS' }).click();
+    await expect(page.getByRole('heading', { name: 'Liga AMS', level: 2 })).toBeVisible();
+    await page.getByRole('button', { name: 'Nueva temporada' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva temporada' });
+    await dialog.getByLabel('Código (en la dirección web)').fill(code);
+    await dialog.getByLabel('Nombre').fill(`Liga ${code}`);
+    await dialog.getByLabel('Puntos máximos (X)').fill('12');
+    await dialog.getByRole('button', { name: 'Crear temporada' }).click();
+    await expect(dialog.getByText('Los puntos máximos (X) deben estar entre la mitad de N y N − 1.')).toBeVisible();
+    await dialog.getByLabel('Puntos máximos (X)').fill('6');
+    await dialog.getByRole('button', { name: 'Crear temporada' }).click();
+
+    await expect(page.getByRole('heading', { name: `Liga ${code}`, level: 2 })).toBeVisible();
+    await expect(page.getByText('En preparación')).toBeVisible();
+    await expect(page.getByText('N = 10 · X = 6')).toBeVisible();
+    await page.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar temporada' });
+    await edit.getByLabel('Puntos máximos (X)').fill('5');
+    await edit.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('N = 10 · X = 5')).toBeVisible();
+
+    await page.getByRole('link', { name: '← Temporadas' }).click();
+    await expect(page.getByTestId('league-seasons').getByRole('link', { name: `Liga ${code}` })).toBeVisible();
+  });
+
   test('"Salir" returns to the gate', async ({ page }) => {
     await adminLogin(page, { email: adminEmail, name: 'Admin E2E' });
     await page.getByRole('button', { name: 'Salir' }).click();
