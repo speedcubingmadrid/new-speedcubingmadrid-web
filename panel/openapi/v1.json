@@ -3935,6 +3935,10 @@
               "string"
             ]
           },
+          "rescorePending": {
+            "default": false,
+            "type": "boolean"
+          },
           "scored": {
             "format": "int32",
             "type": "integer"

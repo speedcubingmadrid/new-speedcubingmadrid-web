@@ -1,10 +1,3 @@
-
-## Liga AMS
-
-| E-mail | When | Recipient |
-| --- | --- | --- |
-| Solicitud de la División Familiares aprobada | The board approved a request to join or leave Familiares; says from which season | The member (if they have their own sign-in) and every guardian |
-| Solicitud de la División Familiares rechazada | The board rejected it; carries the reason | Same |
 # E-mails sent by the website
 
 All e-mails are in Spanish, come from **"Asociación Madrileña de Speedcubing" <no-reply@speedcubingmadrid.org>**, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).
@@ -67,6 +60,14 @@ See [accounts.md](accounts.md#children-and-guardians).
 ## Membership
 
 Welcome, receipt, renewal notice, payment failed, cancellation, reactivation, end of membership, abandoned checkout, the 18th-birthday notice and the board's daily summary are listed in the "E-mails" section of [membership.md](membership.md).
+
+## Liga AMS
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Solicitud de la División Familiares aprobada | The board approved a request to join or leave Familiares; says from which season | The member (if they have their own sign-in) and every guardian |
+| Solicitud de la División Familiares rechazada | The board rejected it; carries the reason | Same |
+| Ya participas en la Liga AMS / Ya participas en la División Familiares | The nightly job added the member to the running season; says the season and the division, and that competitions already held count when they were a member | Same |
 
 ## Web analytics
 

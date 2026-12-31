@@ -67,7 +67,8 @@ internal sealed class LeagueAdminQueries(LeagueDbContext db, ICompetitionsApi co
                 CategoryName((CompetitionCategory)c.Category),
                 c.ProcessedAt,
                 counts.TryGetValue(c.CompetitionId, out var n) ? n.Scored : 0,
-                counts.TryGetValue(c.CompetitionId, out var m) ? m.FullTies : 0)).ToList(),
+                counts.TryGetValue(c.CompetitionId, out var m) ? m.FullTies : 0,
+                c.RescorePending)).ToList(),
             lastJob is null ? null : LeagueJobService.View(lastJob));
     }
 

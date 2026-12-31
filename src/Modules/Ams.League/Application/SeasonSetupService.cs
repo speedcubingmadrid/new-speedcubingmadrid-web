@@ -85,39 +85,42 @@ internal sealed partial class SeasonSetupService(
         return Result.Success();
     }
 
-    /// <summary>Adds (or re-categorizes) a competition of the season. It must start inside the season and not be cancelled.</summary>
-    public async Task<Result> SetCompetitionAsync(Guid seasonId, string competitionId, CompetitionCategory category, CancellationToken ct)
+    /// <summary>
+    /// Adds (or re-categorizes) a competition of the season. It must start inside the season and not be cancelled. Returns true
+    /// when an already processed competition changed category: its points must be recomputed (<c>rescore_pending</c>).
+    /// </summary>
+    public async Task<Result<bool>> SetCompetitionAsync(Guid seasonId, string competitionId, CompetitionCategory category, CancellationToken ct)
     {
         var season = await db.Seasons.FirstOrDefaultAsync(s => s.Id == seasonId, ct);
         if (season is null)
         {
-            return Result.Failure(NotFound);
+            return Result.Failure<bool>(NotFound);
         }
 
         if (season.Status == SeasonStatus.Closed)
         {
-            return Result.Failure(Error.Conflict("season_closed", "The season is closed."));
+            return Result.Failure<bool>(Error.Conflict("season_closed", "The season is closed."));
         }
 
         if (!Enum.IsDefined(category))
         {
-            return Result.Failure(Error.Validation("category_invalid", "Category must be bronze, silver or gold."));
+            return Result.Failure<bool>(Error.Validation("category_invalid", "Category must be bronze, silver or gold."));
         }
 
         var competition = await competitions.GetCompetitionAsync(competitionId.Trim(), fetchIfUnknown: true, ct);
         if (competition is null)
         {
-            return Result.Failure(Error.NotFound("competition_not_found", "The WCA has no competition with this id."));
+            return Result.Failure<bool>(Error.NotFound("competition_not_found", "The WCA has no competition with this id."));
         }
 
         if (competition.IsCancelled)
         {
-            return Result.Failure(Error.Validation("competition_cancelled", "Cancelled competitions do not count."));
+            return Result.Failure<bool>(Error.Validation("competition_cancelled", "Cancelled competitions do not count."));
         }
 
         if (competition.StartDate < season.StartsOn || competition.StartDate > season.EndsOn)
         {
-            return Result.Failure(Error.Validation("competition_outside_season", "The competition does not start inside the season."));
+            return Result.Failure<bool>(Error.Validation("competition_outside_season", "The competition does not start inside the season."));
         }
 
         var row = await db.SeasonCompetitions.FirstOrDefaultAsync(c => c.SeasonId == seasonId && c.CompetitionId == competition.Id, ct);
@@ -130,9 +133,12 @@ internal sealed partial class SeasonSetupService(
         row.Name = competition.Name;
         row.StartDate = competition.StartDate;
         row.EndDate = competition.EndDate;
+        var recompute = row.ProcessedAt is not null && row.Category != (int)category;
         row.Category = (int)category;
+        row.RescorePending |= recompute;
+        await db.RemovedCompetitions.Where(r => r.SeasonId == seasonId && r.CompetitionId == competition.Id).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
-        return Result.Success();
+        return Result.Success(row.RescorePending);
     }
 
     /// <summary>Takes a competition out of a season (its results go with it). The caller rewrites the standings when running.</summary>
@@ -150,6 +156,13 @@ internal sealed partial class SeasonSetupService(
         }
 
         var removed = await db.SeasonCompetitions.Where(c => c.SeasonId == seasonId && c.CompetitionId == competitionId).ExecuteDeleteAsync(ct);
+        if (removed > 0 && !await db.RemovedCompetitions.AnyAsync(r => r.SeasonId == seasonId && r.CompetitionId == competitionId, ct))
+        {
+            // Remembered so the nightly job does not add it again.
+            db.RemovedCompetitions.Add(new RemovedCompetition { SeasonId = seasonId, CompetitionId = competitionId, RemovedAt = time.GetUtcNow() });
+            await db.SaveChangesAsync(ct);
+        }
+
         return removed == 0
             ? Result.Failure<bool>(Error.NotFound("competition_not_in_season", "The competition is not in the season."))
             : Result.Success(season.Status == SeasonStatus.Running);
@@ -324,7 +337,7 @@ internal sealed partial class SeasonSetupService(
     /// Last season each account played before this one: its track, and the resulting division of the last standard season
     /// (a member back from Familiares returns to it; null = never played the standard league).
     /// </summary>
-    private async Task<Dictionary<Guid, (string Track, int? StandardDivision)>> PreviousAsync(Season season, List<Guid> accounts, CancellationToken ct)
+    internal async Task<Dictionary<Guid, (string Track, int? StandardDivision)>> PreviousAsync(Season season, List<Guid> accounts, CancellationToken ct)
     {
         var rows = await (
             from st in db.Standings

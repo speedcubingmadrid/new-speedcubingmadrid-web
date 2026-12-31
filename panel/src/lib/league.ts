@@ -38,6 +38,7 @@ const JOB_KIND: Record<string, string> = {
   process_competition: "Procesar competición",
   close_proposal: "Propuesta de cierre",
   rescore: "Recalcular la temporada",
+  nightly: "Proceso nocturno",
 };
 
 export function jobKindLabel(kind: string): string {

@@ -25,7 +25,7 @@ internal sealed record SeasonListItem(
     int Participants,
     int Competitions);
 
-/// <summary>A competition of the season with its processing state.</summary>
+/// <summary>A competition of the season with its processing state. <c>RescorePending</c>: the category changed after processing and the points are being recomputed.</summary>
 internal sealed record SeasonCompetitionItem(
     string CompetitionId,
     string Name,
@@ -34,7 +34,8 @@ internal sealed record SeasonCompetitionItem(
     string Category,
     DateTimeOffset? ProcessedAt,
     int Scored,
-    int FullTies);
+    int FullTies,
+    bool RescorePending = false);
 
 /// <summary>Everything the season screen needs at once.</summary>
 internal sealed record SeasonDetail(

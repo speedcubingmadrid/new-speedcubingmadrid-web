@@ -1,9 +1,11 @@
 using Ams.Api.IntegrationTests.Infrastructure;
 using Ams.Api.IntegrationTests.Membership;
+using Ams.Competitions.Contracts;
 using Ams.Competitions.Infrastructure;
 using Ams.Identity.Contracts;
 using Ams.Identity.Infrastructure;
 using Ams.League.Application;
+using Ams.League.Contracts;
 using Ams.League.Domain;
 using Ams.League.Infrastructure;
 using Ams.Membership.Infrastructure;
@@ -357,6 +359,16 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         var participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
         Assert.Equal(4, participants.EnumerateArray().First().GetProperty("points").GetInt32());
 
+        // Changing the category of a processed competition recomputes its points at once (a process job).
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"{url}/competitions/{compId}", new { category = "gold" })).StatusCode);
+        await WaitIdleAsync(admin, seasonId);
+        results = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/competitions/{compId}/results"));
+        Assert.Equal([6, 3, 0, 0, 0], results.EnumerateArray().Select(r => r.GetProperty("points").GetInt32()));
+        var gold = (await ApiClient.JsonAsync(await admin.GetAsync(url))).GetProperty("competitions").EnumerateArray().Single(c => c.GetProperty("competitionId").GetString() == compId);
+        Assert.False(gold.GetProperty("rescorePending").GetBoolean());
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"{url}/competitions/{compId}", new { category = "silver" })).StatusCode);
+        await WaitIdleAsync(admin, seasonId);
+
         // Public pages: standings (current season by default), cache header, competition results, bad track.
         using (var anonymous = NewClient())
         {
@@ -636,6 +648,106 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         });
         Assert.False(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().FamilyRequests.AnyAsync(r => r.AccountId == d.Id)));
         Assert.True(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().Participants.AnyAsync(p => p.AccountId == d.Id)));
+    }
+
+    [Fact]
+    public async Task The_nightly_job_adds_madrid_competitions_follows_the_accounts_and_scores_finished_competitions()
+    {
+        var p = new List<(Guid Id, string WcaId)>();
+        for (var i = 1; i <= 6; i++)
+        {
+            p.Add(await MemberAsync("Noche" + (char)('A' + i), i * 100));
+        }
+
+        var code = "n-" + Letters().ToLowerInvariant();
+        var seasonId = await InScope(async sp =>
+            (await sp.GetRequiredService<SeasonSetupService>().CreateAsync(Input(code, Today.AddDays(-10), Today.AddDays(100)), default)).Value);
+        Assert.True((await InScope(sp => sp.GetRequiredService<SeasonSetupService>().ProposeStartAsync(seasonId, rebalance: false, default))).IsSuccess);
+        Assert.True((await InScope(sp => sp.GetRequiredService<SeasonSetupService>().ConfirmStartAsync(seasonId, default))).IsSuccess);
+
+        // Madrid competitions known to the competitions module: one held five days ago, one the board takes out, one to come,
+        // and one that started the day before the season (it ends inside it, but only the start date counts).
+        string past = "Noche" + Letters(6) + "2099", removed = "Quita" + Letters(6) + "2099", future = "Pronto" + Letters(6) + "2099";
+        var before = "Antes" + Letters(6) + "2099";
+        _wca.Add(Competition(before, Today.AddDays(-11)));
+        await InScope(sp => sp.GetRequiredService<ICompetitionsApi>().GetCompetitionAsync(before, fetchIfUnknown: true, default));
+        _wca.Add(Competition(past, Today.AddDays(-5)));
+        _wca.Add(Competition(removed, Today.AddDays(-4)));
+        _wca.Add(Competition(future, Today.AddDays(20)));
+        Assert.True((await InScope(sp => sp.GetRequiredService<SeasonSetupService>()
+            .SetCompetitionAsync(seasonId, removed, CompetitionCategory.Silver, default))).IsSuccess);
+        Assert.True((await InScope(sp => sp.GetRequiredService<SeasonSetupService>().RemoveCompetitionAsync(seasonId, removed, default))).IsSuccess);
+        await InScope(sp => sp.GetRequiredService<ICompetitionsApi>().GetCompetitionAsync(past, fetchIfUnknown: true, default));
+        await InScope(sp => sp.GetRequiredService<ICompetitionsApi>().GetCompetitionAsync(future, fetchIfUnknown: true, default));
+
+        // After the start: a member since before the competition (best SOR AMS), a recent member, a participant loses the WCA ID.
+        var early = await MemberAsync("Temprano", 50, memberSince: Now.AddDays(-20));
+        var recent = await MemberAsync("Reciente", 700, memberSince: Now.AddDays(-2));
+        await InScope(sp => sp.GetRequiredService<IdentityDbContext>().Accounts.Where(a => a.Id == p[5].Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.WcaId, (string?)null)));
+
+        await InScope(sp => sp.GetRequiredService<LeagueNightlyService>().AddMadridCompetitionsAsync(default));
+        var comps = await InScope(sp => sp.GetRequiredService<LeagueDbContext>().SeasonCompetitions.AsNoTracking()
+            .Where(c => c.SeasonId == seasonId).ToDictionaryAsync(c => c.CompetitionId));
+        Assert.Equal((1, 1), (comps[past].Category, comps[future].Category)); // Bronce by default
+        Assert.DoesNotContain(removed, comps.Keys);
+        Assert.DoesNotContain(before, comps.Keys);
+
+        // First night: joins and leaves, then the finished competition is scored (Bronce): the early member counts, the
+        // recent one does not (not a member on its first day).
+        _wca.Results[past] = [.. new[] { early.WcaId, p[0].WcaId, recent.WcaId, p[5].WcaId }.Select((w, i) => new WcaResult("333", "1", i + 1, w))];
+        var first = await InScope(sp => sp.GetRequiredService<LeagueNightlyService>().RunAsync(seasonId, default));
+        Assert.True(first.IsSuccess);
+        Assert.Equal((2, 1), (first.Value.Joined, first.Value.Left));
+        Assert.True(first.Value.Processed >= 1);
+        var participants = await InScope(sp => sp.GetRequiredService<LeagueDbContext>().Participants.AsNoTracking()
+            .Where(x => x.SeasonId == seasonId).ToDictionaryAsync(x => x.AccountId));
+        Assert.DoesNotContain(p[5].Id, participants.Keys);
+        Assert.Equal(("mid_season_join", 1), (participants[early.Id].JoinedAs, participants[early.Id].Division));
+        Assert.Equal(2, participants[recent.Id].Division); // worse than everyone: the last division
+        Assert.True(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().SorAmsSnapshots
+            .AnyAsync(s => s.SeasonId == seasonId && s.AccountId == early.Id && s.Kind == "mid_season_join")));
+        foreach (var who in new[] { early, recent })
+        {
+            var mail = await _mail.WaitForAsync(_emails[who.Id], m => m.Subject == "Ya participas en la Liga AMS");
+            Assert.Contains(who == early ? "en la división 1" : "en la división 2", mail.TextBody, StringComparison.Ordinal);
+        }
+
+        Task<Dictionary<Guid, CompetitionResultRow>> PastResultsAsync() => InScope(sp => sp.GetRequiredService<LeagueDbContext>().CompetitionResults.AsNoTracking()
+            .Where(r => r.SeasonId == seasonId && r.CompetitionId == past).ToDictionaryAsync(r => r.AccountId));
+        var results = await PastResultsAsync();
+        Assert.Equal((1, 2), (results[early.Id].DivisionPosition, results[early.Id].Points));
+        Assert.DoesNotContain(recent.Id, results.Keys);
+        Assert.DoesNotContain(p[5].Id, results.Keys);
+
+        // The board makes it Oro after it was processed: marked for recomputing (the panel queues a job at once; when it
+        // cannot, the next night does it).
+        var changed = await InScope(sp => sp.GetRequiredService<SeasonSetupService>().SetCompetitionAsync(seasonId, past, CompetitionCategory.Gold, default));
+        Assert.True(changed.Value);
+        Assert.False((await InScope(sp => sp.GetRequiredService<SeasonSetupService>().SetCompetitionAsync(seasonId, future, CompetitionCategory.Bronze, default))).Value);
+        var second = await InScope(sp => sp.GetRequiredService<LeagueNightlyService>().RunAsync(seasonId, default));
+        Assert.Equal((0, 0, 1), (second.Value.Joined, second.Value.Left, second.Value.Processed));
+        Assert.Equal(6, (await PastResultsAsync())[early.Id].Points);
+        Assert.False(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().SeasonCompetitions
+            .AnyAsync(c => c.SeasonId == seasonId && c.RescorePending)));
+
+        // A third night has nothing to do; the recurring entry point queues it as a league job.
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ILeagueApi>().RunNightlyAsync(default);
+            return true;
+        });
+        LeagueJob? job = null;
+        for (var i = 0; i < 200 && job?.Status is not ("succeeded" or "failed"); i++)
+        {
+            await Task.Delay(50);
+            job = await InScope(sp => sp.GetRequiredService<LeagueDbContext>().Jobs.AsNoTracking()
+                .Where(j => j.SeasonId == seasonId && j.Kind == "nightly").FirstOrDefaultAsync());
+        }
+
+        Assert.Equal("succeeded", job?.Status);
+        using var summary = JsonDocument.Parse(job!.Summary!);
+        Assert.Equal((0, 0), (summary.RootElement.GetProperty("processed").GetInt32(), summary.RootElement.GetProperty("joined").GetInt32()));
     }
 
     private Task<int> SnapshotsAsync(

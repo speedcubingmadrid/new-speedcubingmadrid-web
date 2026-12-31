@@ -95,6 +95,25 @@ internal sealed class SeasonCompetition
     public DateTimeOffset? ProcessedAt { get; set; }
 
     public DateTimeOffset AddedAt { get; set; }
+
+    /// <summary>
+    /// The board changed the category after the competition was processed: its points must be recomputed (a process job is
+    /// queued at once; if another action is running, the nightly job does it). Cleared by processing.
+    /// </summary>
+    public bool RescorePending { get; set; }
+}
+
+/// <summary>
+/// A Madrid competition the board took out of a season (league.removed_competitions): the nightly job does not add it again.
+/// Adding it by hand deletes the row.
+/// </summary>
+internal sealed class RemovedCompetition
+{
+    public Guid SeasonId { get; set; }
+
+    public string CompetitionId { get; set; } = string.Empty;
+
+    public DateTimeOffset RemovedAt { get; set; }
 }
 
 /// <summary>A person in a season (league.participants).</summary>
@@ -289,10 +308,11 @@ internal static class LeagueJobKind
     public const string ProcessCompetition = "process_competition";
     public const string CloseProposal = "close_proposal";
     public const string Rescore = "rescore";
+    public const string Nightly = "nightly";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        StartProposal, ProcessCompetition, CloseProposal, Rescore,
+        StartProposal, ProcessCompetition, CloseProposal, Rescore, Nightly,
     };
 }
 

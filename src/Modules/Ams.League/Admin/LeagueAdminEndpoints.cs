@@ -155,7 +155,8 @@ internal static class LeagueAdminEndpoints
     private static async Task<IResult> GetCandidates(Guid id, LeagueAdminQueries q, CancellationToken ct) =>
         await q.CandidatesAsync(id, ct) is { } list ? TypedResults.Ok(list) : Problem(SeasonSetupService.NotFound);
 
-    private static async Task<IResult> SetCompetition(Guid id, string competitionId, CategoryBody body, SeasonSetupService setup, IAuditLog audit, CancellationToken ct)
+    private static async Task<IResult> SetCompetition(
+        Guid id, string competitionId, CategoryBody body, ClaimsPrincipal user, SeasonSetupService setup, LeagueJobService jobs, IAuditLog audit, CancellationToken ct)
     {
         if (LeagueAdminQueries.ParseCategory(body.Category) is not { } category)
         {
@@ -166,6 +167,13 @@ internal static class LeagueAdminEndpoints
         if (result.IsFailure)
         {
             return Problem(result.Error);
+        }
+
+        if (result.Value)
+        {
+            // The category of a processed competition changed: recompute its points now; if another action of the season is
+            // running, the nightly job does it (rescore_pending stays set).
+            await jobs.EnqueueAsync(id, LeagueJobKind.ProcessCompetition, competitionId.Trim(), false, ActorId(user), ct);
         }
 
         await audit.RecordAsync("league.competition_set", "league_season", id.ToString(), new { competitionId, body.Category }, ct);

@@ -84,6 +84,7 @@ internal sealed partial class SeasonScoringService(
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        Detach<CompetitionResultRow>();
         await db.CompetitionResults.Where(r => r.SeasonId == seasonId && r.CompetitionId == competitionId).ExecuteDeleteAsync(ct);
         db.CompetitionResults.AddRange(scores.Select(x => new CompetitionResultRow
         {
@@ -104,6 +105,7 @@ internal sealed partial class SeasonScoringService(
         }));
         row.ResultsSnapshotId = results.SnapshotId;
         row.ProcessedAt = time.GetUtcNow();
+        row.RescorePending = false;
         await db.SaveChangesAsync(ct);
         await WriteStandingsAsync(season, closeTieBreak: null, ct);
         await tx.CommitAsync(ct);
@@ -325,6 +327,7 @@ internal sealed partial class SeasonScoringService(
         }
 
         var byWca = participants.ToDictionary(p => p.WcaId, StringComparer.Ordinal);
+        Detach<StandingRow>();
         await db.Standings.Where(s => s.SeasonId == season.Id).ExecuteDeleteAsync(ct);
         foreach (var (code, track) in new[] { (TrackCode.Standard, Track.Standard), (TrackCode.Family, Track.Family) })
         {
@@ -352,6 +355,19 @@ internal sealed partial class SeasonScoringService(
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Rows written by an earlier step of the same scope (a rescore or the nightly job processes several competitions) stay
+    /// tracked; they are deleted in bulk and written again, so the old instances are let go first.
+    /// </summary>
+    private void Detach<T>()
+        where T : class
+    {
+        foreach (var entry in db.ChangeTracker.Entries<T>().ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "League competition {CompetitionId} processed: {Scored} scored")]

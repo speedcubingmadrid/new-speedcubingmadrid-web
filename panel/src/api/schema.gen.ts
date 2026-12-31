@@ -9545,6 +9545,8 @@ export interface components {
             name: string;
             /** Format: date-time */
             processedAt: null | string;
+            /** @default false */
+            rescorePending: boolean;
             /** Format: int32 */
             scored: number;
             /** Format: date */
