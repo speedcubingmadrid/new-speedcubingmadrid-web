@@ -1,10 +1,11 @@
 ---
 import BannerImage from './BannerImage.astro';
 // Page title banner: a photo behind a dark overlay with the page's <h1> in white (the old site's look). The overlay
-// colour and its alpha are tokens asserted for AA against a worst-case white photo in styles/tokens.test.ts.
+// colour and its alpha are tokens asserted for AA against a worst-case white photo in styles/tokens.test.ts. Optional
+// content (the Liga crest) goes after the title.
 interface Props {
   title: string;
-  image: 'speedcubing' | 'contacto' | 'blog' | 'eventos';
+  image: 'speedcubing' | 'contacto' | 'blog' | 'eventos' | 'liga';
 }
 const { title, image } = Astro.props;
 ---
@@ -13,5 +14,6 @@ const { title, image } = Astro.props;
   <BannerImage name={image} />
   <div class="container banner__inner">
     <h1>{title}</h1>
+    <slot />
   </div>
 </div>

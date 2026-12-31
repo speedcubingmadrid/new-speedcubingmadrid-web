@@ -50,15 +50,6 @@ test.describe('Public site', () => {
     const nav = page.getByRole('navigation', { name: 'Principal' });
     const toast = page.locator('#toast-region').getByText(TOAST);
 
-    await nav.getByRole('link', { name: 'Liga AMS', exact: true }).click();
-    await expect(toast).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
-
-    await nav.getByRole('button', { name: 'Submenú de Liga AMS' }).click();
-    await nav.getByRole('link', { name: 'Liga Familiares' }).click();
-    await expect(toast).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
-
     await nav.getByRole('button', { name: 'Submenú de Contacto' }).click();
     await nav.getByRole('link', { name: 'Colaboración' }).click();
     await expect(toast).toBeVisible();
@@ -67,6 +58,24 @@ test.describe('Public site', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Dona' }).click();
     await expect(toast).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('Liga AMS and Liga Familiares open from the menu ', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    await nav.getByRole('link', { name: 'Liga AMS', exact: true }).click();
+    await expect(page).toHaveURL(/\/liga$/);
+    await expect(page.getByRole('heading', { name: 'Liga AMS', level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Reglamento de la Liga' })).toHaveAttribute('href', '/docs/reglamento-liga-ams.pdf');
+    await expect(page.getByRole('complementary', { name: 'Patrocinio' }).getByRole('link', { name: 'GAN cube' })).toHaveAttribute('href', 'https://www.gancube.com/');
+
+    await nav.getByRole('button', { name: 'Submenú de Liga AMS' }).click();
+    await nav.getByRole('link', { name: 'Liga Familiares' }).click();
+    await expect(page).toHaveURL(/\/liga\/familiares$/);
+    await expect(page.getByRole('heading', { name: 'Liga Familiares', level: 1 })).toBeVisible();
+
+    const missing = await page.goto('/liga?temporada=no-existe');
+    expect(missing?.status()).toBe(404);
   });
 
   test('static pages render', async ({ page }) => {

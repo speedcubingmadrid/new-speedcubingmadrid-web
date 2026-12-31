@@ -37,10 +37,12 @@ import {
   useSetCompetition,
   useStartProposal,
   useStartSeason,
+  useExportStandings,
   useUpdateSeason,
 } from "../../api/league";
 import { ErrorNotice, Loading } from "../../components/common";
 import { ConfirmDialog } from "../../components/dialogs";
+import { saveBlob } from "../../lib/download";
 import { errorMessage } from "../../lib/errors";
 import { formatDate, formatDateTime } from "../../lib/format";
 import {
@@ -120,6 +122,7 @@ function SummaryCard({ season: s, busy }: { season: SeasonDetail; busy: boolean 
   const closeProposal = useCloseProposal(s.id);
   const close = useCloseSeason(s.id);
   const update = useUpdateSeason(s.id);
+  const exportCsv = useExportStandings(s.id);
 
   return (
     <Card withBorder>
@@ -154,6 +157,20 @@ function SummaryCard({ season: s, busy }: { season: SeasonDetail; busy: boolean 
                 Editar
               </Button>
             </>
+          ) : null}
+          {s.status !== "draft" ? (
+            <Button
+              variant="subtle"
+              loading={exportCsv.isPending}
+              onClick={() =>
+                exportCsv.mutate(undefined, {
+                  onSuccess: ({ blob, filename }) => saveBlob(blob, filename ?? `liga-${s.code}.csv`),
+                  onError: fail,
+                })
+              }
+            >
+              Exportar CSV
+            </Button>
           ) : null}
           {s.status === "running" ? (
             <>

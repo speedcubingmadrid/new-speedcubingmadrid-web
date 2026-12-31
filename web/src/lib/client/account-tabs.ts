@@ -1,5 +1,5 @@
 // Tab ids of `/cuenta` and how the location selects one (pure, unit tested).
-export const TAB_IDS = ['datos', 'acceso', 'socio', 'consentimientos', 'hijos'] as const;
+export const TAB_IDS = ['datos', 'acceso', 'socio', 'liga', 'consentimientos', 'hijos'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Old tab: "Mis datos" is now the second part of "Datos" (the section with this id). */

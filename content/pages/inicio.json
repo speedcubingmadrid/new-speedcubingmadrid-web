@@ -16,8 +16,7 @@
         {
           "title": "Liga AMS",
           "text": "Sigue las puntuaciones de la Liga a lo largo de la temporada.",
-          "href": "/",
-          "unavailable": true
+          "href": "/liga"
         },
         {
           "title": "Speedcubing",

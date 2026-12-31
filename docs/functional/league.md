@@ -2,7 +2,7 @@
 
 The Liga AMS ranks the association's members by their results in Madrid competitions, in divisions, over a season. The
 rules are the reglamento's; how they are computed is in [the technical page](../technical/league.md). This page covers the
-board's screens (panel, "Liga AMS"). The public pages and Mi cuenta come later (phase 2, PR 4).
+board's screens (panel, "Liga AMS"), the public pages and "Mi cuenta". Familiares requests come in phase 2, PR 4b.
 
 ## Seasons
 
@@ -77,6 +77,42 @@ board's screens (panel, "Liga AMS"). The public pages and Mi cuenta come later (
   marcha"), so the recalculation can always start at once.
 - The person is not in later seasons until the mark is removed. **Quitar la marca** also asks for a confirmation (name and
   WCA ID shown) so nobody is added by mistake. It does not put them back into the running season.
+
+## Public pages
+
+- The header is the Liga background with the league crest centred on it (no title over it, no colour layer); the crest is
+  never cut, on any screen.
+- **Sponsor**: below the introduction, the GAN logo and the old site's text ("GAN: patrocinador fabricante exclusivo de
+  la Liga AMS…", with a link to gancube.com), on both pages.
+- **Liga AMS** (`/liga`, menu and home card) and **Liga Familiares** (`/liga/familiares`, submenu) show the current season
+  (the running one, or the last finished one), division by division: position, name (as on the WCA), WCA ID (link to the
+  WCA profile) and points.
+- During the season, green rows are in the promotion zone and red rows in the relegation zone ("Asciende",
+  "Desciende"); after the close they are the real movements. Familiares has no movements.
+- Ties show "empate"; hovering (or a screen reader) tells the SOR AMS that ordered it. A full tie in a competition shows
+  "empate total".
+- **Filters**: any published season, and "Toda la temporada" or one processed competition (position in the division,
+  SOR and points of that competition). They work without JavaScript.
+- The page says when it was last updated (the last competition processed). Links: the Liga rules (PDF) and the other
+  league. When Familiares is not held (fewer than 3), its page says so.
+- Seasons in preparation are never shown.
+
+## Mi cuenta
+
+**Liga** tab: the current season, the person's division, position (of how many), points and, while the season runs, whether
+they are in the promotion or relegation zone; below, each competition where they scored with its date, category, SOR,
+position and points (linked to that competition's standings). Without a WCA ID, marked "no participa" or not in the season,
+it explains why. A guardian acting on a child's account sees the child's league.
+
+## Exporting
+
+**Exportar CSV** (season page, once started) downloads the standings of both leagues: division, position, name, WCA ID,
+points, tie and movement. It opens in Excel or LibreOffice. The download is recorded.
+
+## When an account is erased
+
+The league results are kept, in every season: they are public WCA data and the history would look wrong without them
+(board decision 2026-12-31). The person no longer takes part in later seasons because they are no longer a member.
 
 ## Records
 

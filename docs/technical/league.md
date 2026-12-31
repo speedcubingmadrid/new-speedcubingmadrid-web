@@ -1,4 +1,4 @@
-# Liga AMS: engine, data and panel API
+# Liga AMS: engine, data, panel and public API
 
 The Liga AMS and Liga Familiares (phase 2) are computed by a **pure engine** in `src/Modules/Ams.League/Domain`: no
 database, HTTP, files, clock or randomness. It receives snapshots (ranks, results, membership periods, standings) and
@@ -238,11 +238,37 @@ Code: `Admin/LeagueAdminEndpoints.cs`, `Admin/LeagueAdminQueries.cs` (read model
 `Application/LeagueJobService.cs`, `Application/OptOutService.cs`. Panel: `panel/src/api/league.ts`,
 `panel/src/lib/league.ts` (labels, tested), `panel/src/pages/league/`. Screens: [functional page](../functional/league.md).
 
+## Public API
+
+Anonymous, `Cache-Control: public, max-age=300`. Draft seasons are never shown. "Current season" = the running (or
+closing) one, else the last closed one. Names are the public WCA names; nothing else personal is exposed.
+
+| Method and path | What |
+| --- | --- |
+| `GET /api/league/seasons` | Seasons with code, dates, status, whether Familiares is held, and which one is current |
+| `GET /api/league/standings?season=&track=` | Standings of a season (none = current) and track (`standard`, default, or `family`): divisions with rank, name, WCA ID, points, tie flag (with the SOR AMS that orders it), movement (`up`/`down`, the zone while running); the season's competitions; `updatedAt` = last competition processed (or the start). 404 unknown season, 400 unknown track |
+| `GET /api/league/seasons/{code}/competitions/{competitionId}?track=` | One competition: per division position, name, WCA ID, SOR, points, tie and full-tie flags |
+| `GET /api/me/league` | Signed in (the account being acted on): status (`participating`, `no_season`, `no_wca_id`, `opted_out`, `not_participating`), division, size, rank, points, movement and the competitions scored. Never cached |
+
+Code: `Public/LeaguePublicEndpoints.cs`, `Public/LeaguePublicQueries.cs`, `Public/LeaguePublicModels.cs`. Web pages:
+[web frontend](web-frontend.md); screens: [functional page](../functional/league.md#public-pages).
+
+**Standings CSV** (panel): `POST /api/admin/league/seasons/{id}/export` → `liga-{code}.csv` (UTF-8 with BOM, `;`, both
+tracks: División, Puesto, Nombre, WCA ID, Puntos, Empate, Movimiento; spreadsheet formulas neutralised). Only public data,
+so no recent sign-in; audited `league.standings_exported`.
+
+## Erasure
+
+League data is **kept** when an account is erased, in every season (running, closing and closed): it is public WCA data
+(name, WCA ID, results) and removing it would leave odd gaps in the history (board decision 2026-12-31, D-084,
+data-protection question 16). The rows keep the account id, which then points to the anonymised account row; the names
+shown are the stored WCA names. An erased person is no longer a member, so they do not enter later seasons.
+
 ## Tests
 
 `tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
 PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
-close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They include both reglamento examples:
+close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", and `The_standings_export_lists_both_tracks_as_csv` checks the CSV export. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.
