@@ -15,6 +15,15 @@ test.describe('Members area', () => {
     await expect(page.getByRole('link', { name: 'Hazte socio' }).last()).toBeVisible();
   });
 
+  test('Mi cuenta > Liga explains how to take part without a WCA ID', async ({ page }) => {
+    const account = await createCompleteAccount(page.context().request, { birthDate: '1990-05-05' });
+    await loginViaApi(page.context().request, account.email);
+    await page.goto('/cuenta');
+    await page.getByRole('tab', { name: 'Liga' }).click();
+    await expect(page.getByRole('heading', { name: 'Liga AMS', level: 2 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver la clasificación' })).toHaveAttribute('href', '/liga');
+  });
+
   test('cancel at period end, keep the membership, one mail each @smoke', async ({ page }) => {
     const account = await becomeMember(page);
 

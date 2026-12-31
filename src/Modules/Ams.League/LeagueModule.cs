@@ -2,6 +2,7 @@ using Ams.League.Admin;
 using Ams.League.Application;
 using Ams.League.Contracts;
 using Ams.League.Infrastructure;
+using Ams.League.Public;
 using Ams.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,7 @@ public static class LeagueModule
         services.AddScoped<LeagueJobService>();
         services.AddScoped<OptOutService>();
         services.AddScoped<LeagueAdminQueries>();
+        services.AddScoped<LeaguePublicQueries>();
         services.AddScoped<ILeagueApi, LeagueApi>();
 
         // The host replaces it with Hangfire's heavy queue when Hangfire is on.
@@ -31,10 +33,11 @@ public static class LeagueModule
         return services;
     }
 
-    /// <summary>Panel API (PR 3); the public pages come with PR 4.</summary>
+    /// <summary>Panel API (PR 3), public pages and "Mi cuenta" (PR 4).</summary>
     public static IEndpointRouteBuilder MapLeagueEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+        LeaguePublicEndpoints.Map(endpoints);
         return LeagueAdminEndpoints.Map(endpoints);
     }
 }

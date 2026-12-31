@@ -30,9 +30,11 @@ describe('main menu', () => {
   it('hides Galería from everyone else', () => {
     expect(visibleMainMenu(false).map((i) => i.label)).not.toContain('Galería');
   });
-  it('Liga AMS is not available yet (no WordPress link), Contacto goes to /contacto, each with one submenu entry', () => {
+  it('Liga AMS goes to /liga (Familiares in its submenu), Contacto goes to /contacto, each with one submenu entry', () => {
     const liga = MAIN_MENU.find((i) => i.label === 'Liga AMS')!;
-    expect(liga.unavailable).toBe(true);
+    expect(liga.href).toBe('/liga');
+    expect(liga.unavailable).toBeUndefined();
+    expect(liga.children?.[0]?.href).toBe('/liga/familiares');
     expect(liga.external).toBeUndefined();
     expect(liga.children?.map((c) => c.label)).toEqual(['Liga Familiares']);
     const contacto = MAIN_MENU.find((i) => i.label === 'Contacto')!;
@@ -47,7 +49,7 @@ describe('main menu', () => {
     const unavailable = [...MAIN_MENU, ...MAIN_MENU.flatMap((i) => i.children ?? [])]
       .filter((i) => i.unavailable)
       .map((i) => i.label);
-    expect(unavailable.sort()).toEqual(['Colaboración', 'Galería', 'Liga AMS', 'Liga Familiares']);
+    expect(unavailable.sort()).toEqual(['Colaboración', 'Galería']);
   });
   it('Área socios has the three entries, /socios stays the public list', () => {
     expect(MEMBERS_MENU.children.map((c) => [c.label, c.href])).toEqual([

@@ -24,6 +24,8 @@ export const STATIC_PATHS = [
   '/speedcubing',
   '/eventos',
   '/socios',
+  '/liga',
+  '/liga/familiares',
   '/contacto',
   '/documentos',
   '/guia-padres',

@@ -5,8 +5,8 @@ interface Props {
   name: 'home' | 'speedcubing' | 'contacto' | 'blog' | 'eventos' | 'liga';
 }
 const { name } = Astro.props;
-// The contact photo is only 1280 px wide, so it has no 1920 variant.
-const widths = name === 'contacto' ? [640, 1280] : [640, 1280, 1920];
+// The contact photo is only 1280 px wide, so it has no 1920 variant; the Liga banner also has 2880 (wide 2x screens).
+const widths = name === 'contacto' ? [640, 1280] : name === 'liga' ? [640, 1280, 1920, 2880] : [640, 1280, 1920];
 const srcset = (ext: string) => widths.map((w) => `/images/${name}-${w}.${ext} ${w}w`).join(', ');
 ---
 

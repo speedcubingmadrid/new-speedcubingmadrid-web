@@ -15,6 +15,7 @@ import DataPanel from './DataPanel';
 import GuardiansPanel from './GuardiansPanel';
 import { useResource } from './hooks';
 import MembershipPanel from './MembershipPanel';
+import LeaguePanel from './LeaguePanel';
 import MyDataPanel from './MyDataPanel';
 import ProfileAlert from './ProfileAlert';
 import { WcaNotice } from './WcaPanel';
@@ -25,6 +26,7 @@ const TABS = [
   { id: 'datos', label: 'Datos' },
   { id: 'acceso', label: 'Acceso' },
   { id: 'socio', label: 'Socio' },
+  { id: 'liga', label: 'Liga' },
   { id: 'consentimientos', label: 'Consentimientos' },
   { id: 'hijos', label: 'Hijos y tutores' },
 ] as const;
@@ -141,6 +143,7 @@ export default function AccountApp() {
         )}
         {current === 'acceso' && <AccessPanel />}
         {current === 'socio' && <MembershipPanel />}
+        {current === 'liga' && <LeaguePanel />}
         {current === 'consentimientos' && <ConsentsPanel />}
         {current === 'hijos' && <GuardiansPanel me={user} />}
       </div>

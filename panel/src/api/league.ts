@@ -103,3 +103,8 @@ export const useAdjust = (id: string) =>
   useLeagueMutation((v: { accountId: string; points: number; reason: string }) => http.post(`${seasonUrl(id)}/adjustments`, v));
 export const useAddOptOut = () => useLeagueMutation((wcaId: string) => http.post(`${base}/opt-outs`, { wcaId: wcaId.trim().toUpperCase() }));
 export const useRemoveOptOut = () => useLeagueMutation((accountId: string) => http.delete(`${base}/opt-outs/${accountId}`));
+
+/** Standings CSV (both tracks); not a league mutation, so nothing is invalidated. */
+export function useExportStandings(id: string) {
+  return useMutation({ mutationFn: () => http.download(`${seasonUrl(id)}/export`, {}) });
+}

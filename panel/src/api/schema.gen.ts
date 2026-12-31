@@ -1410,6 +1410,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/league/seasons/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/league/seasons/{id}/participants": {
         parameters: {
             query?: never;
@@ -5659,6 +5721,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/league/seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicSeason"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/league/seasons/{code}/competitions/{competitionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    track?: string;
+                };
+                header?: never;
+                path: {
+                    code: string;
+                    competitionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicCompetitionResults"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/league/standings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    season?: string;
+                    track?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicStandings"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -6372,6 +6583,50 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/league": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLeague"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8419,6 +8674,36 @@ export interface components {
             state: string;
             username: string;
         };
+        MyCompetitionResult: {
+            category: string;
+            competitionId: string;
+            name: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            sor: number;
+            /** Format: date */
+            startDate: string;
+            tied: boolean;
+        };
+        MyLeague: {
+            /** Format: int32 */
+            division: null | number;
+            /** Format: int32 */
+            divisionSize: null | number;
+            movement: null | string;
+            /** Format: int32 */
+            points: null | number;
+            /** Format: int32 */
+            rank: null | number;
+            results: components["schemas"]["MyCompetitionResult"][];
+            season: null | components["schemas"]["PublicSeason"];
+            status: string;
+            tied: boolean;
+            track: null | string;
+        };
         OptOutBody: {
             wcaId: string;
         };
@@ -8577,6 +8862,26 @@ export interface components {
         ProcessBody: {
             refresh: boolean;
         };
+        PublicCompetition: {
+            category: string;
+            id: string;
+            name: string;
+            processed: boolean;
+            /** Format: date */
+            startDate: string;
+        };
+        PublicCompetitionResults: {
+            competition: components["schemas"]["PublicCompetition"];
+            divisions: components["schemas"]["PublicResultDivision"][];
+            season: components["schemas"]["PublicSeason"];
+            track: string;
+        };
+        PublicDivision: {
+            /** Format: int32 */
+            division: number;
+            rows: components["schemas"]["PublicStandingRow"][];
+            title: string;
+        };
         PublicMemberItem: {
             firstName: string;
             lastName: string;
@@ -8592,6 +8897,57 @@ export interface components {
             shown: number;
             /** Format: int32 */
             totalActive: number;
+        };
+        PublicResultDivision: {
+            /** Format: int32 */
+            division: number;
+            rows: components["schemas"]["PublicResultRow"][];
+            title: string;
+        };
+        PublicResultRow: {
+            fullTie: boolean;
+            name: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            sor: number;
+            /** Format: int64 */
+            tieBreakSorAms: null | number;
+            tied: boolean;
+            wcaId: string;
+        };
+        PublicSeason: {
+            code: string;
+            current: boolean;
+            /** Format: date */
+            endsOn: string;
+            familyHeld: boolean;
+            name: string;
+            /** Format: date */
+            startsOn: string;
+            status: string;
+        };
+        PublicStandingRow: {
+            movement: string;
+            name: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            rank: number;
+            /** Format: int64 */
+            sorAms: null | number;
+            tied: boolean;
+            wcaId: string;
+        };
+        PublicStandings: {
+            competitions: components["schemas"]["PublicCompetition"][];
+            divisions: components["schemas"]["PublicDivision"][];
+            season: components["schemas"]["PublicSeason"];
+            track: string;
+            /** Format: date-time */
+            updatedAt: null | string;
         };
         ReauthResponse: {
             redirectUrl: null | string;

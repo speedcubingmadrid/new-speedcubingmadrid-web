@@ -65,13 +65,16 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
     }
 
     /// <summary>A member with a WCA ID known to the fake WCA (rank <paramref name="rank"/> in 333 and 222).</summary>
+    private readonly Dictionary<Guid, string> _emails = [];
+
     private async Task<(Guid Id, string WcaId)> MemberAsync(string name, int rank, DateTimeOffset? memberSince = null, bool member = true)
     {
         var wcaId = "2099" + Letters() + "01";
+        var email = AuthHost.NewEmail();
         var id = await InScope(async sp =>
         {
             var result = await sp.GetRequiredService<IIdentityApi>().RegisterAsync(
-                new RegisterAccountRequest("Liga", name, AuthHost.NewEmail(), AuthHost.Password), signIn: false);
+                new RegisterAccountRequest("Liga", name, email, AuthHost.Password), signIn: false);
             var accountId = result.AccountId!.Value;
             await sp.GetRequiredService<IdentityDbContext>().Accounts.Where(a => a.Id == accountId)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.WcaId, wcaId));
@@ -93,6 +96,7 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
 
             return accountId;
         });
+        _emails[id] = email;
         _wca.PersonRanks[wcaId] = new WcaPersonRanks($"Liga {name}", new Dictionary<string, WcaEventRanks>
         {
             ["333"] = new(rank, rank - 1),
@@ -342,6 +346,35 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         var participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
         Assert.Equal(4, participants.EnumerateArray().First().GetProperty("points").GetInt32());
 
+        // Public pages: standings (current season by default), cache header, competition results, bad track.
+        using (var anonymous = NewClient())
+        {
+            var standingsResponse = await anonymous.GetAsync("/api/league/standings");
+            Assert.Equal(HttpStatusCode.OK, standingsResponse.StatusCode);
+            Assert.Equal("public, max-age=300", standingsResponse.Headers.CacheControl?.ToString());
+            var standings = await ApiClient.JsonAsync(standingsResponse);
+            Assert.Equal(code, standings.GetProperty("season").GetProperty("code").GetString());
+            var first = standings.GetProperty("divisions")[0].GetProperty("rows")[0];
+            Assert.Equal((people[0].WcaId, 4, 1), (first.GetProperty("wcaId").GetString(), first.GetProperty("points").GetInt32(), first.GetProperty("rank").GetInt32()));
+            Assert.Equal("Liga PanelB", first.GetProperty("name").GetString()); // the public WCA name
+            Assert.True(standings.GetProperty("competitions")[0].GetProperty("processed").GetBoolean());
+
+            var compResults = await ApiClient.JsonAsync(await anonymous.GetAsync($"/api/league/seasons/{code}/competitions/{compId}"));
+            Assert.Equal([4, 2, 0, 0, 0], compResults.GetProperty("divisions")[0].GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("points").GetInt32()));
+            Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.GetAsync("/api/league/standings?track=other")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/league/standings?season=nope")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/me/league")).StatusCode);
+        }
+
+        // Mi cuenta: the first sees their division, rank, points and the competition.
+        using (var member = NewClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await member.LoginAsync(_emails[people[0].Id], AuthHost.Password)).StatusCode);
+            var mine = await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"));
+            Assert.Equal(("participating", 1, 1, 4), (mine.GetProperty("status").GetString(), mine.GetProperty("division").GetInt32(), mine.GetProperty("rank").GetInt32(), mine.GetProperty("points").GetInt32()));
+            Assert.Equal(compId, mine.GetProperty("results")[0].GetProperty("competitionId").GetString());
+        }
+
         // Adjustment with a reason.
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{url}/adjustments", new { accountId = people[4].Id, points = 3, reason = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/adjustments", new { accountId = people[4].Id, points = 3, reason = "Penalización anulada" })).StatusCode);
@@ -384,6 +417,48 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         // Only the board.
         var editor = await AdminAsync(AdminAuth.RoleContentEditor);
         Assert.Equal(HttpStatusCode.Forbidden, (await editor.GetAsync("/api/admin/league/seasons")).StatusCode);
+    }
+
+    private static readonly string[] OnlyCube = ["333"];
+
+    [Fact]
+    public async Task The_standings_export_lists_both_tracks_as_csv()
+    {
+        var people = new List<(Guid Id, string WcaId)>();
+        for (var i = 1; i <= 3; i++)
+        {
+            people.Add(await MemberAsync("Export" + (char)('A' + i), i * 100));
+        }
+
+        var admin = await AdminAsync();
+        var code = "e-" + Letters().ToLowerInvariant();
+        var created = await admin.PostAsync("/api/admin/league/seasons", new
+        {
+            code,
+            name = "Liga export",
+            startsOn = Today.AddDays(-10),
+            endsOn = Today.AddDays(100),
+            maxPerDivision = 4,
+            maxPoints = 2,
+            familyMaxPoints = 3,
+            events = OnlyCube,
+            familyEvents = OnlyCube,
+        });
+        var url = $"/api/admin/league/seasons/{(await ApiClient.JsonAsync(created)).GetProperty("id").GetString()}";
+        await JobAsync(admin, await admin.PostAsync($"{url}/start-proposal", new { rebalance = false }));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/start")).StatusCode);
+        var compId = "LigaExport" + Letters(6) + "2099";
+        _wca.Add(Competition(compId, Today.AddDays(-3)));
+        _wca.Results[compId] = [.. people.Select((p, i) => new WcaResult("333", "f", i + 1, p.WcaId))];
+        await admin.PutAsync($"{url}/competitions/{compId}", new { category = "bronze" });
+        await JobAsync(admin, await admin.PostAsync($"{url}/competitions/{compId}/process", new { refresh = false }));
+
+        var response = await admin.PostAsync($"{url}/export");
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        var csv = await response.Content.ReadAsStringAsync();
+        Assert.StartsWith("División;Puesto;Nombre;WCA ID;Puntos;Empate;Movimiento", csv.TrimStart('\uFEFF'), StringComparison.Ordinal);
+        Assert.Contains($"División 1;1;Liga ExportB;{people[0].WcaId};2;;", csv, StringComparison.Ordinal);
+        Assert.Contains($"División 1;2;Liga ExportC;{people[1].WcaId};1;;", csv, StringComparison.Ordinal);
     }
 
     private Task<int> SnapshotsAsync(string competitionId) => InScope(sp =>

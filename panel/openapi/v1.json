@@ -2018,6 +2018,128 @@
         ],
         "type": "object"
       },
+      "MyCompetitionResult": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "competitionId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sor": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "tied": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "competitionId",
+          "name",
+          "startDate",
+          "category",
+          "sor",
+          "position",
+          "points",
+          "tied"
+        ],
+        "type": "object"
+      },
+      "MyLeague": {
+        "properties": {
+          "division": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "divisionSize": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "movement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "points": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "rank": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MyCompetitionResult"
+            },
+            "type": "array"
+          },
+          "season": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicSeason"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "tied": {
+            "type": "boolean"
+          },
+          "track": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "season",
+          "track",
+          "division",
+          "divisionSize",
+          "rank",
+          "points",
+          "tied",
+          "movement",
+          "results"
+        ],
+        "type": "object"
+      },
       "OptOutBody": {
         "properties": {
           "wcaId": {
@@ -2580,6 +2702,83 @@
         ],
         "type": "object"
       },
+      "PublicCompetition": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "processed": {
+            "type": "boolean"
+          },
+          "startDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "startDate",
+          "category",
+          "processed"
+        ],
+        "type": "object"
+      },
+      "PublicCompetitionResults": {
+        "properties": {
+          "competition": {
+            "$ref": "#/components/schemas/PublicCompetition"
+          },
+          "divisions": {
+            "items": {
+              "$ref": "#/components/schemas/PublicResultDivision"
+            },
+            "type": "array"
+          },
+          "season": {
+            "$ref": "#/components/schemas/PublicSeason"
+          },
+          "track": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "track",
+          "competition",
+          "divisions"
+        ],
+        "type": "object"
+      },
+      "PublicDivision": {
+        "properties": {
+          "division": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PublicStandingRow"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "division",
+          "title",
+          "rows"
+        ],
+        "type": "object"
+      },
       "PublicMemberItem": {
         "properties": {
           "firstName": {
@@ -2633,6 +2832,190 @@
           "totalActive",
           "shown",
           "members"
+        ],
+        "type": "object"
+      },
+      "PublicResultDivision": {
+        "properties": {
+          "division": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PublicResultRow"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "division",
+          "title",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "PublicResultRow": {
+        "properties": {
+          "fullTie": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sor": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tieBreakSorAms": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "tied": {
+            "type": "boolean"
+          },
+          "wcaId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "name",
+          "wcaId",
+          "sor",
+          "points",
+          "tied",
+          "tieBreakSorAms",
+          "fullTie"
+        ],
+        "type": "object"
+      },
+      "PublicSeason": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "endsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "familyHeld": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "startsOn",
+          "endsOn",
+          "status",
+          "familyHeld",
+          "current"
+        ],
+        "type": "object"
+      },
+      "PublicStandingRow": {
+        "properties": {
+          "movement": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sorAms": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "tied": {
+            "type": "boolean"
+          },
+          "wcaId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rank",
+          "name",
+          "wcaId",
+          "points",
+          "tied",
+          "sorAms",
+          "movement"
+        ],
+        "type": "object"
+      },
+      "PublicStandings": {
+        "properties": {
+          "competitions": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCompetition"
+            },
+            "type": "array"
+          },
+          "divisions": {
+            "items": {
+              "$ref": "#/components/schemas/PublicDivision"
+            },
+            "type": "array"
+          },
+          "season": {
+            "$ref": "#/components/schemas/PublicSeason"
+          },
+          "track": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "season",
+          "track",
+          "updatedAt",
+          "competitions",
+          "divisions"
         ],
         "type": "object"
       },
@@ -5449,6 +5832,59 @@
         },
         "tags": [
           "Ams.Api"
+        ]
+      }
+    },
+    "/api/admin/league/seasons/{id}/export": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "LeagueAdminEndpoints"
         ]
       }
     },
@@ -9403,6 +9839,147 @@
         ]
       }
     },
+    "/api/league/seasons": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicSeason"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Ams.Api"
+        ]
+      }
+    },
+    "/api/league/seasons/{code}/competitions/{competitionId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competitionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCompetitionResults"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "LeaguePublicEndpoints"
+        ]
+      }
+    },
+    "/api/league/standings": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStandings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "LeaguePublicEndpoints"
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "responses": {
@@ -9855,6 +10432,35 @@
         },
         "tags": [
           "GuardianEndpoints"
+        ]
+      }
+    },
+    "/api/me/league": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLeague"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "LeaguePublicEndpoints"
         ]
       }
     },
@@ -10823,6 +11429,9 @@
     },
     {
       "name": "ContactEndpoints"
+    },
+    {
+      "name": "LeaguePublicEndpoints"
     },
     {
       "name": "AuthEndpoints"

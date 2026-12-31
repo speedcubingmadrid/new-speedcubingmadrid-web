@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Ams.League.Application;
 using Ams.League.Infrastructure;
+using Ams.League.Public;
 using Ams.SharedKernel.Auditing;
 using Ams.SharedKernel.Results;
 using Ams.SharedKernel.Security;
@@ -75,6 +76,7 @@ internal static class LeagueAdminEndpoints
         season.MapPost("/rescore", Rescore).Produces<LeagueJobView>(202).ProducesProblem(404).ProducesProblem(409);
         season.MapPost("/close-proposal", CloseProposal).Produces<LeagueJobView>(202).ProducesProblem(404).ProducesProblem(409);
         season.MapPost("/close", Close).RequireAuthorization(AdminAuth.PolicyRecentAuth).Produces(204).ProducesProblem(404).ProducesProblem(409);
+        season.MapPost("/export", Export).Produces(StatusCodes.Status200OK, null, "text/csv").ProducesProblem(404);
         season.MapGet("/adjustments", (Guid id, LeagueAdminQueries q, CancellationToken ct) => q.AdjustmentsAsync(id, ct)).Produces<IReadOnlyList<AdjustmentItem>>();
         season.MapPost("/adjustments", Adjust).Produces(204).ProducesProblem(400).ProducesProblem(404).ProducesProblem(409);
 
@@ -235,6 +237,35 @@ internal static class LeagueAdminEndpoints
 
         await audit.RecordAsync("league.adjustment_added", "league_season", id.ToString(), new { body.AccountId, body.Points, body.Reason }, ct);
         return TypedResults.NoContent();
+    }
+
+    private static readonly string[] ExportHeaders = ["División", "Puesto", "Nombre", "WCA ID", "Puntos", "Empate", "Movimiento"];
+
+    /// <summary>Standings CSV (both tracks). Only public data (WCA names and IDs, points), so no recent sign-in; audited.</summary>
+    private static async Task<IResult> Export(Guid id, LeaguePublicQueries q, IAuditLog audit, CancellationToken ct)
+    {
+        if (await q.ExportAsync(id, ct) is not { } export)
+        {
+            return Problem(SeasonSetupService.NotFound);
+        }
+
+        var csv = new System.Text.StringBuilder();
+        csv.Append(string.Join(';', ExportHeaders.Select(Csv))).Append("\r\n");
+        foreach (var row in export.Rows)
+        {
+            csv.Append(string.Join(';', row.Select(Csv))).Append("\r\n");
+        }
+
+        await audit.RecordAsync("league.standings_exported", "league_season", id.ToString(), new { rows = export.Rows.Count }, ct);
+        var bytes = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return TypedResults.File(bytes, "text/csv; charset=utf-8", $"liga-{export.Season.Code}.csv");
+    }
+
+    /// <summary>CSV cell: formula injection guarded (leading = + - @ get an apostrophe), quoted when needed.</summary>
+    internal static string Csv(string value)
+    {
+        var safe = value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
+        return safe.AsSpan().IndexOfAny(";\"\r\n") >= 0 ? "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : safe;
     }
 
     private static async Task<IResult> GetJob(Guid jobId, LeagueJobService jobs, CancellationToken ct) =>
