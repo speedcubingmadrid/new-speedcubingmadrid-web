@@ -108,3 +108,9 @@ internal sealed record AdjustmentBody(Guid AccountId, int Points, string Reason)
 internal sealed record OptOutBody(string WcaId);
 
 internal sealed record CreatedSeason(Guid Id);
+
+/// <summary>Approve a Familiares request from this season (running or draft).</summary>
+internal sealed record FamilyApproveBody(Guid SeasonId);
+
+/// <summary>Reject a Familiares request; the reason is sent to the member.</summary>
+internal sealed record FamilyRejectBody(string? Reason);

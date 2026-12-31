@@ -1,8 +1,10 @@
-// "Mi cuenta → Liga": division, position and points in the current season, and the result of each competition.
+// "Mi cuenta → Liga": division, position and points in the current season, the result of each competition, and the
+// Familiares requests.
 // docs/functional/league.md "Mi cuenta".
 import { Alert } from '../ui';
 import { formatDate } from '../../lib/members';
 import { categoryText, divisionLabel, notParticipatingText, zoneText, type MyLeague } from '../../lib/client/my-league';
+import FamilyRequest from './FamilyRequest';
 import { useResource } from './hooks';
 
 export default function LeaguePanel() {
@@ -22,6 +24,7 @@ export default function LeaguePanel() {
         <p>
           <a href="/liga">Ver la clasificación</a>
         </p>
+        {data.family && <FamilyRequest family={data.family} onChange={league.reload} />}
       </section>
     );
   }
@@ -80,6 +83,7 @@ export default function LeaguePanel() {
       <p>
         <a href={standingsHref}>Ver la clasificación completa</a>
       </p>
+      {data.family && <FamilyRequest family={data.family} onChange={league.reload} />}
     </section>
   );
 }

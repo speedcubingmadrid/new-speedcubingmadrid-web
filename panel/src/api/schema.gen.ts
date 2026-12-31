@@ -324,6 +324,293 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/league/family-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyRequestsView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league/family-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyRequestDetail"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league/family-requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyApproveBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyApproval"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league/family-requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyRejectBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/league/jobs/{jobId}": {
         parameters: {
             query?: never;
@@ -6634,6 +6921,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/league/family-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyRequestBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/membership": {
         parameters: {
             query?: never;
@@ -8460,6 +8828,110 @@ export interface components {
             reason?: null | string;
             state?: null | string;
         };
+        FamilyApproval: {
+            /** Format: uuid */
+            accountId: string;
+            kind: string;
+            proposalReset: boolean;
+            /** Format: uuid */
+            rescoreSeasonId: null | string;
+        };
+        FamilyApproveBody: {
+            /** Format: uuid */
+            seasonId: string;
+        };
+        FamilyLevel: {
+            /** Format: int32 */
+            of: number;
+            /** Format: int32 */
+            position: number;
+            seasonName: string;
+            /** Format: int64 */
+            sorAms: number;
+        };
+        FamilyMemberLeague: {
+            /** Format: int32 */
+            division: number;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            rank: null | number;
+            seasonName: string;
+            track: string;
+        };
+        FamilyProfile: {
+            /** Format: int32 */
+            competitionCount: null | number;
+            events: components["schemas"]["FamilyProfileEvent"][];
+            /** Format: int32 */
+            firstYear: null | number;
+            level: null | components["schemas"]["FamilyLevel"];
+            name: string;
+            wcaId: string;
+        };
+        FamilyProfileEvent: {
+            /** Format: int32 */
+            averageBest: null | number;
+            /** Format: int32 */
+            averageNationalRank: null | number;
+            /** Format: int32 */
+            averageWorldRank: null | number;
+            eventId: string;
+            family: boolean;
+            /** Format: int32 */
+            singleBest: null | number;
+            /** Format: int32 */
+            singleNationalRank: null | number;
+            /** Format: int32 */
+            singleWorldRank: null | number;
+        };
+        FamilyRejectBody: {
+            reason: null | string;
+        };
+        FamilyRequestBody: {
+            comment: null | string;
+            kind: null | string;
+        };
+        FamilyRequestDetail: {
+            isMember: boolean;
+            league: null | components["schemas"]["FamilyMemberLeague"];
+            profile: null | components["schemas"]["FamilyProfile"];
+            profileError: null | string;
+            request: components["schemas"]["FamilyRequestItem"];
+            seasons: components["schemas"]["FamilySeasonOption"][];
+        };
+        FamilyRequestItem: {
+            /** Format: uuid */
+            accountId: string;
+            comment: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            name: string;
+            reason: null | string;
+            requestedByName: null | string;
+            /** Format: date-time */
+            resolvedAt: null | string;
+            seasonName: null | string;
+            status: string;
+            wcaId: null | string;
+        };
+        FamilyRequestsView: {
+            /** Format: int32 */
+            familyParticipants: null | number;
+            items: components["schemas"]["FamilyRequestItem"][];
+            seasonName: null | string;
+        };
+        FamilySeasonOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            standardPoints: null | number;
+            status: string;
+        };
         ForgotPasswordBody: {
             /** @default  */
             email: string;
@@ -8688,11 +9160,29 @@ export interface components {
             startDate: string;
             tied: boolean;
         };
+        MyFamily: {
+            blocked: null | string;
+            inFamily: boolean;
+            last: null | components["schemas"]["MyFamilyRequest"];
+            pending: null | components["schemas"]["MyFamilyRequest"];
+        };
+        MyFamilyRequest: {
+            comment: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            kind: string;
+            reason: null | string;
+            /** Format: date-time */
+            resolvedAt: null | string;
+            seasonName: null | string;
+            status: string;
+        };
         MyLeague: {
             /** Format: int32 */
             division: null | number;
             /** Format: int32 */
             divisionSize: null | number;
+            family?: null | components["schemas"]["MyFamily"];
             movement: null | string;
             /** Format: int32 */
             points: null | number;

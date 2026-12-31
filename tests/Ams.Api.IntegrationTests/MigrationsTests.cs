@@ -50,7 +50,7 @@ public class MigrationsTests(ApiFixture fixture)
     [Fact]
     public async Task League_schema_has_its_tables()
     {
-        foreach (var table in new[] { "seasons", "season_competitions", "participants", "sor_ams_snapshots", "max_rankings_snapshots", "competition_results", "standings", "manual_adjustments", "opt_outs", "person_ranks", "jobs" })
+        foreach (var table in new[] { "seasons", "season_competitions", "participants", "sor_ams_snapshots", "max_rankings_snapshots", "competition_results", "standings", "manual_adjustments", "opt_outs", "person_ranks", "jobs", "family_requests" })
         {
             Assert.True(await TableExists("league", table), table);
         }

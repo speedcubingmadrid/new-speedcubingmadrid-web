@@ -160,7 +160,10 @@ test.describe('Admin panel (board)', () => {
   test('Liga AMS: the board creates a season and edits it while it has not started', async ({ page }) => {
     const code = `e2e-${Date.now().toString(36)}`;
     await adminLogin(page, { email: adminEmail, name: 'Admin E2E' });
-    await page.getByRole('link', { name: 'Liga AMS' }).click();
+    // "Liga" is a group in the menu: Gestionar (seasons) and Familiares.
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    await nav.getByRole('button', { name: 'Liga' }).click();
+    await nav.getByRole('link', { name: 'Gestionar' }).click();
     await expect(page.getByRole('heading', { name: 'Liga AMS', level: 2 })).toBeVisible();
     await page.getByRole('button', { name: 'Nueva temporada' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nueva temporada' });
@@ -183,6 +186,14 @@ test.describe('Admin panel (board)', () => {
 
     await page.getByRole('link', { name: '← Temporadas' }).click();
     await expect(page.getByTestId('league-seasons').getByRole('link', { name: `Liga ${code}` })).toBeVisible();
+
+    // Familiares inbox (requests come from "Mi cuenta").
+    await nav.getByRole('link', { name: 'Familiares' }).click();
+    await expect(page).toHaveURL(/\/liga\/familiares$/);
+    // Only one menu entry is the current page.
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('Familiares');
+    await expect(page.getByRole('heading', { name: 'Familiares', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pendientes', level: 3 })).toBeVisible();
   });
 
   test('"Salir" returns to the gate', async ({ page }) => {

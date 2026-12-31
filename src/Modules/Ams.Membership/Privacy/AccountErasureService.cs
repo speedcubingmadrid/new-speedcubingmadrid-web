@@ -1,8 +1,10 @@
 using Ams.Identity.Contracts;
 using Ams.Membership.Infrastructure;
 using Ams.Membership.PublicList;
+using Ams.Membership.Contracts;
 using Ams.Messaging.Contracts;
 using Ams.SharedKernel.Auditing;
+using Ams.SharedKernel.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -106,6 +108,10 @@ internal sealed partial class AccountErasureService(
 #pragma warning restore EF1002
 
             memberRow = await db.Members.Where(m => m.AccountId == accountId).ExecuteDeleteAsync(ct) > 0;
+
+            // Other modules delete their own data of the account (League: Familiares requests) when this event is delivered.
+            db.Set<OutboxMessage>().Add(OutboxMessage.From(new AccountErased(now, accountId)));
+            await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
 

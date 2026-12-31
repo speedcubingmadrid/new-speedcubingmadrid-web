@@ -1,0 +1,11 @@
+Hola, {{ first_name }}.
+
+{{ if approved }}La junta ha aprobado tu solicitud para {{ if join }}entrar en{{ else }}salir de{{ end }} la División Familiares de la Liga AMS. El cambio se aplica desde la temporada {{ season_name }}.
+
+{{ if join }}En Familiares solo cuentan 3x3, 2x2 y Pyraminx, en una sola división sin ascensos ni descensos. Seguirás en ella las próximas temporadas hasta que pidas salir.{{ else }}Vuelves a la Liga normal, en la división que te corresponda.{{ end }}{{ else }}La junta no ha aprobado tu solicitud para {{ if join }}entrar en{{ else }}salir de{{ end }} la División Familiares de la Liga AMS. Este es el motivo:
+
+{{ reason }}
+
+Si tienes dudas, escríbenos desde la página de contacto de la web.{{ end }}
+
+Ver mi Liga: {{ account_url }}

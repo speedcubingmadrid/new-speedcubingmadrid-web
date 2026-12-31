@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { NavLink as RouterLink, useNavigate } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import { AppShell, Burger, Button, Group, Image, NavLink, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useDisclosure } from '@mantine/hooks';
@@ -8,29 +8,65 @@ import type { Me } from '../api/types';
 import logo1x from '../brand/logo-104.png';
 import logo2x from '../brand/logo-208.png';
 
-const BOARD_MENU = [
+export type MenuLink = { to: string; label: string; end: boolean };
+export type MenuItem = MenuLink | { label: string; children: MenuLink[] };
+
+const BOARD_MENU: MenuItem[] = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/personas', label: 'Personas', end: false },
   { to: '/socios', label: 'Socios', end: false },
   { to: '/documentos-socios', label: 'Documentos de socios', end: false },
   { to: '/exportar', label: 'Exportar', end: false },
   { to: '/informe-iva', label: 'Informe de IVA', end: false },
-  { to: '/liga', label: 'Liga AMS', end: false },
+  {
+    label: 'Liga',
+    children: [
+      { to: '/liga', label: 'Gestionar', end: false },
+      { to: '/liga/familiares', label: 'Familiares', end: false },
+    ],
+  },
   { to: '/privacidad', label: 'Privacidad', end: false },
   { to: '/registros-legales', label: 'Registros legales', end: false },
   { to: '/sistema', label: 'Sistema', end: false },
 ];
 
 /** Menu per role: `board` sees everything built; `content_editor` has nothing in the MVP (no member data ever). */
-export function menuFor(roles: readonly string[]): { to: string; label: string; end: boolean }[] {
+export function menuFor(roles: readonly string[]): MenuItem[] {
   if (roles.includes('board')) return BOARD_MENU;
   return BOARD_MENU.slice(0, 1);
+}
+
+/** Whether `link` is the current page: the longest matching link of the menu wins, so /liga/familiares is not also "Gestionar". */
+export function isActive(link: MenuLink, pathname: string, menu: readonly MenuItem[]): boolean {
+  const matches = (l: MenuLink) => (l.end ? pathname === l.to : pathname === l.to || pathname.startsWith(`${l.to}/`));
+  const links = menu.flatMap((item) => ('children' in item ? item.children : [item]));
+  const best = links.filter(matches).sort((a, b) => b.to.length - a.to.length)[0];
+  return best === link;
+}
+
+/** A menu group: a real button (keyboard, `aria-expanded`) that shows or hides its links; open when one of them is current. */
+function MenuGroup({ label, startOpened, children }: { label: string; startOpened: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(startOpened);
+  return (
+    <NavLink
+      component="button"
+      type="button"
+      label={label}
+      opened={opened}
+      onChange={setOpened}
+      aria-expanded={opened}
+      childrenOffset="md"
+    >
+      {children}
+    </NavLink>
+  );
 }
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   const menu = menuFor(me.roles);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // After signing out the gate is rendered by App (the `me` query is null); also reset the URL to the panel root.
   const signOut = () => {
@@ -69,16 +105,33 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       </AppShell.Header>
       <AppShell.Navbar p="sm">
         <nav aria-label="Principal">
-          {menu.map((item) => (
-            <NavLink
-              key={item.to}
-              component={RouterLink}
-              to={item.to}
-              end={item.end}
-              label={item.label}
-              onClick={close}
-            />
-          ))}
+          {menu.map((item) =>
+            'children' in item ? (
+              <MenuGroup key={item.label} label={item.label} startOpened={item.children.some((link) => isActive(link, pathname, menu))}>
+                {item.children.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    component={RouterLink}
+                    to={link.to}
+                    label={link.label}
+                    active={isActive(link, pathname, menu)}
+                    aria-current={isActive(link, pathname, menu) ? 'page' : undefined}
+                    onClick={close}
+                  />
+                ))}
+              </MenuGroup>
+            ) : (
+              <NavLink
+                key={item.to}
+                component={RouterLink}
+                to={item.to}
+                label={item.label}
+                active={isActive(item, pathname, menu)}
+                aria-current={isActive(item, pathname, menu) ? 'page' : undefined}
+                onClick={close}
+              />
+            ),
+          )}
         </nav>
       </AppShell.Navbar>
       <AppShell.Main>{children}</AppShell.Main>

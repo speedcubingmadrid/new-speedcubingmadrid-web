@@ -14,3 +14,11 @@ public sealed record MembershipRenewed(DateTimeOffset OccurredAt, Guid AccountId
 /// <param name="EndedAt">When the paid time ended (the period's <c>ends_at</c>), not when the job noticed.</param>
 public sealed record MembershipEnded(DateTimeOffset OccurredAt, Guid AccountId, DateTimeOffset EndedAt, string Cause)
     : DomainEvent(OccurredAt);
+
+/// <summary>
+/// The account is being erased (right to erasure): published by the Membership step of <c>AccountErasureService</c>, in the
+/// same transaction that deletes the membership data. Handlers delete what their module keeps of the account (League: the
+/// Familiares requests; the scores stay, board decision 2026-12-31). An erasure that is run again publishes it again, so
+/// handlers must be idempotent.
+/// </summary>
+public sealed record AccountErased(DateTimeOffset OccurredAt, Guid AccountId) : DomainEvent(OccurredAt);

@@ -32,6 +32,7 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
     private static readonly DateOnly Today = MadridTime.DateOf(Now);
     private readonly WebApplicationFactory<Program> _factory;
     private readonly FakeWcaClient _wca = new();
+    private readonly CapturingEmailTransport _mail = new();
 
     public LeagueSeasonTests(ApiFixture fixture)
     {
@@ -40,6 +41,8 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
             services.RemoveOutboxDispatcher();
             services.RemoveAll<IWcaClient>();
             services.AddSingleton<IWcaClient>(_wca);
+            services.RemoveAll<Ams.Messaging.Contracts.IEmailTransport>();
+            services.AddSingleton<Ams.Messaging.Contracts.IEmailTransport>(_mail);
             services.AddTransient<IStartupFilter, TestAdminLoginFilter>();
         }));
     }
@@ -50,7 +53,7 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<LeagueDbContext>();
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE league.seasons, league.opt_outs, league.person_ranks CASCADE");
+            "TRUNCATE league.seasons, league.opt_outs, league.person_ranks, league.family_requests CASCADE");
     }
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
@@ -97,11 +100,19 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
             return accountId;
         });
         _emails[id] = email;
-        _wca.PersonRanks[wcaId] = new WcaPersonRanks($"Liga {name}", new Dictionary<string, WcaEventRanks>
-        {
-            ["333"] = new(rank, rank - 1),
-            ["222"] = new(rank, rank - 1),
-        });
+        _wca.PersonRanks[wcaId] = new WcaPersonRanks(
+            $"Liga {name}",
+            new Dictionary<string, WcaEventRanks>
+            {
+                ["333"] = new(rank, rank - 1),
+                ["222"] = new(rank, rank - 1),
+            },
+            new Dictionary<string, WcaEventRecord>
+            {
+                ["333"] = new(rank * 10, rank - 1, null, rank * 12, rank, null),
+                ["222"] = new(rank * 5, rank - 1, null, rank * 6, rank, null),
+            },
+            CompetitionCount: 5);
         return (id, wcaId);
     }
 
@@ -461,7 +472,174 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         Assert.Contains($"División 1;2;Liga ExportC;{people[1].WcaId};1;;", csv, StringComparison.Ordinal);
     }
 
-    private Task<int> SnapshotsAsync(string competitionId) => InScope(sp =>
+    [Fact]
+    public async Task Familiares_requests_go_from_mi_cuenta_to_the_board_and_back()
+    {
+        var people = new List<(Guid Id, string WcaId)>();
+        for (var i = 1; i <= 4; i++)
+        {
+            people.Add(await MemberAsync("Fam" + (char)('A' + i), i * 100));
+        }
+
+        var outsider = await MemberAsync("FamNoSocio", 900, member: false);
+        var admin = await AdminAsync();
+        var code = "f-" + Letters().ToLowerInvariant();
+        var created = await admin.PostAsync("/api/admin/league/seasons", new
+        {
+            code,
+            name = "Liga familiares",
+            startsOn = Today.AddDays(-10),
+            endsOn = Today.AddDays(100),
+            maxPerDivision = 4,
+            maxPoints = 2,
+            familyMaxPoints = 3,
+            events = OnlyCube,
+            familyEvents = OnlyCube,
+        });
+        var seasonId = (await ApiClient.JsonAsync(created)).GetProperty("id").GetString()!;
+        var url = $"/api/admin/league/seasons/{seasonId}";
+        await JobAsync(admin, await admin.PostAsync($"{url}/start-proposal", new { rebalance = false }));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/start")).StatusCode);
+        var compId = "LigaFam" + Letters(6) + "2099";
+        _wca.Add(Competition(compId, Today.AddDays(-3)));
+        _wca.Results[compId] = [.. people.Select((p, i) => new WcaResult("333", "f", i + 1, p.WcaId))];
+        await admin.PutAsync($"{url}/competitions/{compId}", new { category = "bronze" });
+        await JobAsync(admin, await admin.PostAsync($"{url}/competitions/{compId}/process", new { refresh = false }));
+        const string requests = "/api/admin/league/family-requests";
+
+        // The fourth asks to join from "Mi cuenta".
+        var d = people[3];
+        using (var member = NewClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await member.LoginAsync(_emails[d.Id], AuthHost.Password)).StatusCode);
+            var family = (await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"))).GetProperty("family");
+            Assert.False(family.GetProperty("inFamily").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, family.GetProperty("blocked").ValueKind);
+            var wrong = await member.PostAsync("/api/me/league/family-request", new { kind = "leave" });
+            Assert.Equal("family_request_invalid", (await ApiClient.JsonAsync(wrong)).GetProperty("code").GetString());
+            Assert.Equal(HttpStatusCode.BadRequest, (await member.PostAsync("/api/me/league/family-request", new { kind = "join", comment = new string('x', 501) })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await member.PostAsync("/api/me/league/family-request", new { kind = "join", comment = "Madre de un socio" })).StatusCode);
+            var again = await member.PostAsync("/api/me/league/family-request", new { kind = "join" });
+            Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+            family = (await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"))).GetProperty("family");
+            Assert.Equal(("pending", "join"), (family.GetProperty("blocked").GetString(), family.GetProperty("pending").GetProperty("kind").GetString()));
+        }
+
+        // The board sees it with the WCA profile and the level it would have.
+        var inbox = await ApiClient.JsonAsync(await admin.GetAsync(requests));
+        var item = inbox.GetProperty("items").EnumerateArray().Single(r => r.GetProperty("accountId").GetGuid() == d.Id);
+        Assert.Equal(("pending", "Madre de un socio", 0), (item.GetProperty("status").GetString(), item.GetProperty("comment").GetString(), inbox.GetProperty("familyParticipants").GetInt32()));
+        var requestId = item.GetProperty("id").GetString();
+        var detail = await ApiClient.JsonAsync(await admin.GetAsync($"{requests}/{requestId}"));
+        Assert.True(detail.GetProperty("isMember").GetBoolean());
+        Assert.Equal(("standard", 1), (detail.GetProperty("league").GetProperty("track").GetString(), detail.GetProperty("league").GetProperty("division").GetInt32()));
+        var profile = detail.GetProperty("profile");
+        Assert.Equal((5, 2099), (profile.GetProperty("competitionCount").GetInt32(), profile.GetProperty("firstYear").GetInt32()));
+        Assert.Equal(("333", true, 4000), (profile.GetProperty("events")[0].GetProperty("eventId").GetString(), profile.GetProperty("events")[0].GetProperty("family").GetBoolean(), profile.GetProperty("events")[0].GetProperty("singleBest").GetInt32()));
+        Assert.Equal((1, 1), (profile.GetProperty("level").GetProperty("position").GetInt32(), profile.GetProperty("level").GetProperty("of").GetInt32()));
+        Assert.Contains(detail.GetProperty("seasons").EnumerateArray(), s => s.GetProperty("id").GetString() == seasonId && s.GetProperty("status").GetString() == "running");
+
+        // Approved for the running season: the track changes at once, the season is rescored and the member is told.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{requests}/{requestId}/approve", new { seasonId = Guid.NewGuid() })).StatusCode);
+        var approved = await admin.PostAsync($"{requests}/{requestId}/approve", new { seasonId });
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(seasonId, (await ApiClient.JsonAsync(approved)).GetProperty("rescoreSeasonId").GetString());
+        await WaitIdleAsync(admin, seasonId);
+        var participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
+        var moved = participants.EnumerateArray().Single(p => p.GetProperty("wcaId").GetString() == d.WcaId);
+        Assert.Equal("family", moved.GetProperty("track").GetString());
+        var results = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/competitions/{compId}/results"));
+        Assert.DoesNotContain(results.EnumerateArray(), r => r.GetProperty("wcaId").GetString() == d.WcaId && r.GetProperty("track").GetString() == "standard");
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{requests}/{requestId}/approve", new { seasonId })).StatusCode);
+        var mail = await _mail.WaitForAsync(_emails[d.Id], m => m.Subject.Contains("aprobada", StringComparison.Ordinal));
+        Assert.Contains("desde la temporada Liga familiares", mail.TextBody, StringComparison.Ordinal);
+
+        // Asking to leave, rejected with a reason.
+        using (var member = NewClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await member.LoginAsync(_emails[d.Id], AuthHost.Password)).StatusCode);
+            var family = (await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"))).GetProperty("family");
+            Assert.True(family.GetProperty("inFamily").GetBoolean());
+            Assert.Equal("approved", family.GetProperty("last").GetProperty("status").GetString());
+            Assert.Equal(HttpStatusCode.NoContent, (await member.PostAsync("/api/me/league/family-request", new { kind = "leave" })).StatusCode);
+            var leaveId = (await ApiClient.JsonAsync(await admin.GetAsync(requests))).GetProperty("items")[0].GetProperty("id").GetString();
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{requests}/{leaveId}/reject", new { reason = "x" })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{requests}/{leaveId}/reject", new { reason = "Hasta final de temporada" })).StatusCode);
+            var rejected = await _mail.WaitForAsync(_emails[d.Id], m => m.Subject.Contains("rechazada", StringComparison.Ordinal));
+            Assert.Contains("Hasta final de temporada", rejected.TextBody, StringComparison.Ordinal);
+            family = (await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"))).GetProperty("family");
+            Assert.Equal(("rejected", "Hasta final de temporada"), (family.GetProperty("last").GetProperty("status").GetString(), family.GetProperty("last").GetProperty("reason").GetString()));
+        }
+
+        // The third asks, withdraws, asks again and is approved for the next season (not started): nothing moves now.
+        var c = people[2];
+        using (var member = NewClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await member.LoginAsync(_emails[c.Id], AuthHost.Password)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await member.PostAsync("/api/me/league/family-request", new { kind = "join" })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await member.DeleteAsync("/api/me/league/family-request")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await member.DeleteAsync("/api/me/league/family-request")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await member.PostAsync("/api/me/league/family-request", new { kind = "join" })).StatusCode);
+        }
+
+        var next = await admin.PostAsync("/api/admin/league/seasons", new
+        {
+            code = code + "-2",
+            name = "Liga familiares 2",
+            startsOn = Today.AddDays(101),
+            endsOn = Today.AddDays(400),
+            maxPerDivision = 4,
+            maxPoints = 2,
+            familyMaxPoints = 3,
+            events = OnlyCube,
+            familyEvents = OnlyCube,
+        });
+        var nextId = (await ApiClient.JsonAsync(next)).GetProperty("id").GetString()!;
+        var cRequest = (await ApiClient.JsonAsync(await admin.GetAsync(requests))).GetProperty("items").EnumerateArray()
+            .Single(r => r.GetProperty("accountId").GetGuid() == c.Id && r.GetProperty("status").GetString() == "pending");
+        var nextApproval = await ApiClient.JsonAsync(await admin.PostAsync($"{requests}/{cRequest.GetProperty("id").GetString()}/approve", new { seasonId = nextId }));
+        Assert.Equal(JsonValueKind.Null, nextApproval.GetProperty("rescoreSeasonId").ValueKind);
+        participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
+        Assert.Equal("standard", participants.EnumerateArray().Single(p => p.GetProperty("wcaId").GetString() == c.WcaId).GetProperty("track").GetString());
+
+        // Its start proposal puts both in Familiares (the fourth carries over, the third by the approval).
+        await JobAsync(admin, await admin.PostAsync($"/api/admin/league/seasons/{nextId}/start-proposal", new { rebalance = false }));
+        var nextParticipants = await ApiClient.JsonAsync(await admin.GetAsync($"/api/admin/league/seasons/{nextId}/participants"));
+        foreach (var wcaId in new[] { c.WcaId, d.WcaId })
+        {
+            Assert.Equal("family", nextParticipants.EnumerateArray().Single(p => p.GetProperty("wcaId").GetString() == wcaId).GetProperty("track").GetString());
+        }
+
+        // Only members with a WCA ID can ask.
+        using (var member = NewClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await member.LoginAsync(_emails[outsider.Id], AuthHost.Password)).StatusCode);
+            var family = (await ApiClient.JsonAsync(await member.GetAsync("/api/me/league"))).GetProperty("family");
+            Assert.Equal("not_a_member", family.GetProperty("blocked").GetString());
+            var refused = await member.PostAsync("/api/me/league/family-request", new { kind = "join" });
+            Assert.Equal("not_a_member", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+        }
+        // Erasing the account deletes its Familiares requests (comment and reason with them) through the Membership outbox;
+        // the scoring data stays.
+        Assert.True(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().FamilyRequests.AnyAsync(r => r.AccountId == d.Id)));
+        await InScope(sp => sp.GetRequiredService<Ams.Membership.Privacy.AccountErasureService>()
+            .EraseAsync(d.Id, Ams.Membership.Privacy.ErasureSources.Admin, "prueba", CancellationToken.None));
+        await InScope(async sp =>
+        {
+            var type = $"{typeof(Ams.Membership.Contracts.AccountErased).FullName}, {typeof(Ams.Membership.Contracts.AccountErased).Assembly.GetName().Name}";
+            var messages = await sp.GetRequiredService<MembershipDbContext>().Set<Ams.SharedKernel.Outbox.OutboxMessage>().AsNoTracking()
+                .Where(m => m.Type == type).ToListAsync();
+            var message = messages.Single(m => m.Payload.Contains(d.Id.ToString(), StringComparison.Ordinal));
+            await Ams.SharedKernel.Outbox.OutboxMessageHandler.HandleAsync(
+                message, sp.GetRequiredService<Ams.SharedKernel.Domain.IDomainEventPublisher>(), CancellationToken.None);
+            return true;
+        });
+        Assert.False(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().FamilyRequests.AnyAsync(r => r.AccountId == d.Id)));
+        Assert.True(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().Participants.AnyAsync(p => p.AccountId == d.Id)));
+    }
+
+    private Task<int> SnapshotsAsync(
+string competitionId) => InScope(sp =>
         sp.GetRequiredService<CompetitionsDbContext>().ResultsSnapshots.CountAsync(s => s.CompetitionId == competitionId));
 
     private Task<Dictionary<Guid, StandingRow>> StandingsAsync(Guid seasonId) => InScope(sp =>

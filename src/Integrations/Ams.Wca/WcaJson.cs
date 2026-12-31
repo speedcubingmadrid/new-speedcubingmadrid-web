@@ -104,7 +104,9 @@ internal static class WcaJson
 
         var name = (Optional(person, "name") ?? string.Empty).Trim();
         var result = new Dictionary<string, WcaEventRanks>(StringComparer.Ordinal);
-        var ranks = new WcaPersonRanks(name.Length > 200 ? name[..200] : name, result);
+        var personal = new Dictionary<string, WcaEventRecord>(StringComparer.Ordinal);
+        int? count = e.TryGetProperty("competition_count", out var c) && c.TryGetInt32(out var n) && n >= 0 ? n : null;
+        var ranks = new WcaPersonRanks(name.Length > 200 ? name[..200] : name, result, personal, count);
         if (!e.TryGetProperty("personal_records", out var records) || records.ValueKind != JsonValueKind.Object)
         {
             return ranks;
@@ -117,11 +119,25 @@ internal static class WcaJson
             if (average is not null || single is not null)
             {
                 result[ev.Name] = new WcaEventRanks(average, single);
+                personal[ev.Name] = new WcaEventRecord(
+                    Number(ev.Value, "single", "best"),
+                    single,
+                    Number(ev.Value, "single", "national_rank"),
+                    Number(ev.Value, "average", "best"),
+                    average,
+                    Number(ev.Value, "average", "national_rank"));
             }
         }
 
         return ranks;
     }
+
+    private static int? Number(JsonElement record, string kind, string field) =>
+        record.ValueKind == JsonValueKind.Object
+        && record.TryGetProperty(kind, out var k) && k.ValueKind == JsonValueKind.Object
+        && k.TryGetProperty(field, out var v) && v.TryGetInt32(out var value) && value > 0
+            ? value
+            : null;
 
     private static int? WorldRank(JsonElement record, string kind) =>
         record.ValueKind == JsonValueKind.Object

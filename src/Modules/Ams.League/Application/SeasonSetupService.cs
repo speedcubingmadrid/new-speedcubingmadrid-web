@@ -194,7 +194,15 @@ internal sealed partial class SeasonSetupService(
         await db.MaxRankingsSnapshots.Where(s => s.SeasonId == seasonId && s.Kind == SorAmsKind.Start).ExecuteDeleteAsync(ct);
 
         var engineRanks = people.Values.Select(id => personRanks[id].ToEngine()).ToList();
-        var family = people.Where(kv => history.TryGetValue(kv.Key, out var h) && h.Track == TrackCode.Family).Select(kv => kv.Key).ToHashSet();
+        // Familiares carries over from the last season played, unless an approved request effective by this season says
+        // otherwise (PR 4b).
+        var requested = await FamilyRequestService.RequestedTracksAsync(db, season.StartsOn, people.Keys.ToList(), ct);
+        var family = people
+            .Where(kv => requested.TryGetValue(kv.Key, out var track)
+                ? track == TrackCode.Family
+                : history.TryGetValue(kv.Key, out var h) && h.Track == TrackCode.Family)
+            .Select(kv => kv.Key)
+            .ToHashSet();
         var tracks = new[]
         {
             (Track: TrackCode.Standard, Events: (IReadOnlyCollection<string>)season.Events),
@@ -239,7 +247,7 @@ internal sealed partial class SeasonSetupService(
             .Select(kv => new Divisions.Candidate(
                 kv.Key.ToString(),
                 sorAms[kv.Key],
-                rebalance ? null : history.TryGetValue(kv.Key, out var h) ? h.NextDivision : null))
+                rebalance ? null : history.TryGetValue(kv.Key, out var h) ? h.StandardDivision : null))
             .ToList();
         var divisions = rebalance
             ? Divisions.BySorAms(candidates, season.MaxPerDivision, season.MaxPoints)
@@ -312,8 +320,11 @@ internal sealed partial class SeasonSetupService(
         events.Where(person.Ranks.ContainsKey).ToDictionary(e => e, e => person.Ranks[e]),
         PersonRanksProvider.Json);
 
-    /// <summary>Last season each account played before this one: track and resulting division.</summary>
-    private async Task<Dictionary<Guid, (string Track, int NextDivision)>> PreviousAsync(Season season, List<Guid> accounts, CancellationToken ct)
+    /// <summary>
+    /// Last season each account played before this one: its track, and the resulting division of the last standard season
+    /// (a member back from Familiares returns to it; null = never played the standard league).
+    /// </summary>
+    private async Task<Dictionary<Guid, (string Track, int? StandardDivision)>> PreviousAsync(Season season, List<Guid> accounts, CancellationToken ct)
     {
         var rows = await (
             from st in db.Standings
@@ -323,7 +334,12 @@ internal sealed partial class SeasonSetupService(
             .ToListAsync(ct);
         return rows
             .GroupBy(r => r.AccountId)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.EndsOn).Select(r => (r.Track, r.NextDivision)).First());
+            .ToDictionary(g => g.Key, g =>
+            {
+                var ordered = g.OrderByDescending(r => r.EndsOn).ToList();
+                var standard = ordered.FirstOrDefault(r => r.Track == TrackCode.Standard);
+                return (ordered[0].Track, standard is null ? (int?)null : standard.NextDivision);
+            });
     }
 
     private static void Apply(Season season, SeasonInput input)

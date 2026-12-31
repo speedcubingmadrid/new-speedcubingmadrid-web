@@ -103,3 +103,83 @@ export function groupByDivision<T extends { track: string; division: number }>(r
 export function maxPointsRange(maxPerDivision: number): { min: number; max: number } {
   return { min: Math.ceil(maxPerDivision / 2), max: Math.max(maxPerDivision - 1, 0) };
 }
+
+// Familiares requests (PR 4b).
+
+export function familyKindLabel(kind: string): string {
+  return kind === "join" ? "Entrar" : kind === "leave" ? "Salir" : kind;
+}
+
+const FAMILY_STATUS: Record<string, { label: string; color: string }> = {
+  pending: { label: "Pendiente", color: "blue" },
+  approved: { label: "Aprobada", color: "green" },
+  rejected: { label: "Rechazada", color: "red" },
+  cancelled: { label: "Retirada", color: "gray" },
+};
+
+export function familyStatusLabel(status: string): string {
+  return FAMILY_STATUS[status]?.label ?? status;
+}
+
+export function familyStatusColor(status: string): string {
+  return FAMILY_STATUS[status]?.color ?? "gray";
+}
+
+const EVENT_NAMES: Record<string, string> = {
+  "333": "3x3",
+  "222": "2x2",
+  "444": "4x4",
+  "555": "5x5",
+  "666": "6x6",
+  "777": "7x7",
+  "333bf": "3x3 a ciegas",
+  "333fm": "Menos movimientos",
+  "333oh": "3x3 a una mano",
+  clock: "Clock",
+  minx: "Megaminx",
+  pyram: "Pyraminx",
+  skewb: "Skewb",
+  sq1: "Square-1",
+  "444bf": "4x4 a ciegas",
+  "555bf": "5x5 a ciegas",
+  "333mbf": "3x3 multi a ciegas",
+  fto: "FTO",
+};
+
+export function eventName(eventId: string): string {
+  return EVENT_NAMES[eventId] ?? eventId;
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** Centiseconds as the WCA shows them: 7.05, 1:02.30, 1:00:00.00. */
+function centiseconds(value: number): string {
+  const cs = value % 100;
+  const totalSeconds = Math.floor(value / 100);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}:${pad(minutes)}:${pad(seconds)}.${pad(cs)}`;
+  if (minutes > 0) return `${minutes}:${pad(seconds)}.${pad(cs)}`;
+  return `${seconds}.${pad(cs)}`;
+}
+
+/**
+ * A WCA personal record as the WCA shows it: times in centiseconds, Fewest Moves in moves (the average ×100) and
+ * Multi-Blind encoded as 0DDTTTTTMM (99 − points, seconds, missed). Empty results are a dash.
+ */
+export function formatWcaResult(eventId: string, kind: "single" | "average", value: number | null | undefined): string {
+  if (value === null || value === undefined || value <= 0) return "—";
+  if (eventId === "333fm") return kind === "single" ? String(value) : (value / 100).toFixed(2).replace(".", ",");
+  if (eventId === "333mbf") {
+    const missed = value % 100;
+    const seconds = Math.floor(value / 100) % 100000;
+    const points = 99 - Math.floor(value / 10_000_000);
+    const solved = points + missed;
+    const time = seconds === 99999 ? "" : ` ${centiseconds(seconds * 100).replace(/\.00$/, "")}`;
+    return `${solved}/${solved + missed}${time}`;
+  }
+  return centiseconds(value);
+}

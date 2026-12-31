@@ -22,6 +22,9 @@ test.describe('Members area', () => {
     await page.getByRole('tab', { name: 'Liga' }).click();
     await expect(page.getByRole('heading', { name: 'Liga AMS', level: 2 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ver la clasificación' })).toHaveAttribute('href', '/liga');
+    await expect(page.getByRole('heading', { name: 'División Familiares', level: 3 })).toBeVisible();
+    await expect(page.getByText('Para pedirlo necesitas tener vinculado tu WCA ID')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pedir entrar en Familiares' })).toHaveCount(0);
   });
 
   test('cancel at period end, keep the membership, one mail each @smoke', async ({ page }) => {

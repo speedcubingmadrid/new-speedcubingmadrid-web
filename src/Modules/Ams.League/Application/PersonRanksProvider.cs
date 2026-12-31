@@ -26,7 +26,17 @@ internal sealed partial class PersonRanksProvider(LeagueDbContext db, IWcaClient
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyDictionary<string, PersonRanksView>> GetAsync(IEnumerable<string> wcaIds, CancellationToken ct)
+    /// <summary>The WCA profile of one person (Familiares requests in the panel): personal records and competition count.</summary>
+    public async Task<(PersonRanksView Ranks, IReadOnlyDictionary<string, WcaEventRecord> Records, int? CompetitionCount)> GetProfileAsync(
+        string wcaId, CancellationToken ct)
+    {
+        var view = (await GetAsync([wcaId], ct, needProfile: true))[wcaId];
+        var row = await db.PersonRanks.AsNoTracking().FirstAsync(p => p.WcaId == wcaId, ct);
+        var records = JsonSerializer.Deserialize<Dictionary<string, WcaEventRecord>>(row.Records, Json) ?? [];
+        return (view, records, row.CompetitionCount);
+    }
+
+    public async Task<IReadOnlyDictionary<string, PersonRanksView>> GetAsync(IEnumerable<string> wcaIds, CancellationToken ct, bool needProfile = false)
     {
         ArgumentNullException.ThrowIfNull(wcaIds);
         var ids = wcaIds.Distinct(StringComparer.Ordinal).ToList();
@@ -35,7 +45,7 @@ internal sealed partial class PersonRanksProvider(LeagueDbContext db, IWcaClient
         var fetched = 0;
         foreach (var id in ids)
         {
-            if (cached.TryGetValue(id, out var row) && now - row.FetchedAt < MaxAge)
+            if (cached.TryGetValue(id, out var row) && now - row.FetchedAt < MaxAge && (!needProfile || row.NotFound || row.CompetitionCount is not null))
             {
                 continue;
             }
@@ -54,6 +64,8 @@ internal sealed partial class PersonRanksProvider(LeagueDbContext db, IWcaClient
                 (person?.Ranks ?? new Dictionary<string, WcaEventRanks>())
                     .ToDictionary(r => r.Key, r => new StoredRanks(r.Value.AverageWorldRank, r.Value.SingleWorldRank)),
                 Json);
+            row.Records = JsonSerializer.Serialize(person?.Records ?? new Dictionary<string, WcaEventRecord>(), Json);
+            row.CompetitionCount = person?.CompetitionCount;
             row.FetchedAt = now;
             fetched++;
         }

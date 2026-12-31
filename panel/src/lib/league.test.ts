@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   categoryLabel,
+  eventName,
+  familyKindLabel,
+  familyStatusColor,
+  familyStatusLabel,
+  formatWcaResult,
   groupByDivision,
   jobActive,
   jobOutcome,
@@ -56,5 +61,27 @@ describe("league helpers", () => {
   it("gives the allowed range of X", () => {
     expect(maxPointsRange(10)).toEqual({ min: 5, max: 9 });
     expect(maxPointsRange(7)).toEqual({ min: 4, max: 6 });
+  });
+});
+
+describe("Familiares helpers", () => {
+  it("labels requests", () => {
+    expect([familyKindLabel("join"), familyKindLabel("leave")]).toEqual(["Entrar", "Salir"]);
+    expect(["pending", "approved", "rejected", "cancelled"].map(familyStatusLabel)).toEqual(["Pendiente", "Aprobada", "Rechazada", "Retirada"]);
+    expect(familyStatusColor("approved")).toBe("green");
+    expect(eventName("pyram")).toBe("Pyraminx");
+    expect(eventName("xyz")).toBe("xyz");
+  });
+
+  it("formats WCA results like the WCA", () => {
+    expect(formatWcaResult("333", "single", 705)).toBe("7.05");
+    expect(formatWcaResult("333", "average", 6230)).toBe("1:02.30");
+    expect(formatWcaResult("666", "average", 360000)).toBe("1:00:00.00");
+    expect(formatWcaResult("333fm", "single", 28)).toBe("28");
+    expect(formatWcaResult("333fm", "average", 3033)).toBe("30,33");
+    // 0DDTTTTTMM: 99 − 8 points = 91, 3456 s, 1 missed → 9/10 in 57:36.
+    expect(formatWcaResult("333mbf", "single", 910345601)).toBe("9/10 57:36");
+    expect(formatWcaResult("333", "average", null)).toBe("—");
+    expect(formatWcaResult("333", "single", -1)).toBe("—");
   });
 });

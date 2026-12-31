@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Ams.Competitions\Ams.Competitions.csproj" />
     <ProjectReference Include="..\Ams.Identity\Ams.Identity.csproj" />
     <ProjectReference Include="..\Ams.Membership\Ams.Membership.csproj" />
+    <ProjectReference Include="..\Ams.Messaging\Ams.Messaging.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ams.League.Tests" />

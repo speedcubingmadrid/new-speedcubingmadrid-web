@@ -2,7 +2,7 @@
 
 The Liga AMS ranks the association's members by their results in Madrid competitions, in divisions, over a season. The
 rules are the reglamento's; how they are computed is in [the technical page](../technical/league.md). This page covers the
-board's screens (panel, "Liga AMS"), the public pages and "Mi cuenta". Familiares requests come in phase 2, PR 4b.
+board's screens (panel, "Liga AMS" and "Familiares"), the public pages and "Mi cuenta".
 
 ## Seasons
 
@@ -26,6 +26,9 @@ board's screens (panel, "Liga AMS"), the public pages and "Mi cuenta". Familiare
      are not marked "no participa".
    - Everyone goes to the division they earned at the close of the last season they played. New people go where their SOR
      AMS puts them.
+   - Familiares: who was in it last season stays, plus the requests approved for this season (or earlier); someone whose
+     request to leave was approved goes back to the division of the last Liga season they played (or where their SOR AMS
+     puts them).
    - **Reequilibrar por SOR AMS** ignores the previous divisions and orders everyone by SOR AMS.
    - Familiares is held only with 3 or more participants.
 3. Check the proposed divisions below. Recalculate as often as needed.
@@ -104,6 +107,35 @@ they are in the promotion or relegation zone; below, each competition where they
 position and points (linked to that competition's standings). Without a WCA ID, marked "no participa" or not in the season,
 it explains why. A guardian acting on a child's account sees the child's league.
 
+Below, **División Familiares**: what it is and a button "Pedir entrar en Familiares" (or "Pedir salir de Familiares" for
+someone in it). The dialog has an optional comment ("¿de quién eres familiar?", up to 500 characters). Only members with
+the fee paid and a WCA ID can ask, one request at a time; the pending request can be withdrawn. Afterwards it shows the
+pending request, or the board's last answer (approved from which season, or not approved with the reason). A guardian
+acting on a child's account asks for the child.
+
+## Familiares requests
+
+Panel, **Liga → Familiares** (board; the home page lists the pending ones under "Pendientes"):
+
+- **Inbox**: pending requests first, then the last resolved ones: date, member, WCA ID, join or leave, who sent it (the
+  member or a guardian), comment and status. Above, how many people Familiares has in the running season (it is held with
+  3 or more).
+- **Request card**: the member (fee paid or not; their division, points and position in the running season) and their **WCA
+  profile**: link to the WCA, number of competitions and year of the first one, a table per event with the best single and
+  average and their world and national ranks (3x3, 2x2 and Pyraminx first, marked "Familiares"), and the **level they
+  would have in Familiares** (SOR AMS and place among its participants). If the WCA does not answer, the card says so.
+- **Aprobar**: choose the season it applies from (the running one or one not started yet). It asks for confirmation.
+  - Running season: the change is immediate. The person's level for the new league is calculated, they move (to
+    Familiares, or back to the division of the last Liga season they played, else where their SOR AMS puts them), and every
+    processed competition is recalculated in the background. Someone joining Familiares loses the points they had in the
+    Liga that season (the card warns of it). Refused while another action of the season is running.
+  - Season not started yet: applied when its start proposal is calculated; if it was already calculated, it is voided
+    and has to be calculated again.
+  - The person stays in Familiares season after season until a request to leave is approved.
+- **Rechazar**: with a reason of 3 to 500 characters.
+- Either way the member gets an e-mail ("Solicitud de la División Familiares aprobada / rechazada", with the season or the
+  reason), sent to the member if they have their own access and to their guardians.
+
 ## Exporting
 
 **Exportar CSV** (season page, once started) downloads the standings of both leagues: division, position, name, WCA ID,
@@ -113,10 +145,12 @@ points, tie and movement. It opens in Excel or LibreOffice. The download is reco
 
 The league results are kept, in every season: they are public WCA data and the history would look wrong without them
 (board decision 2026-12-31). The person no longer takes part in later seasons because they are no longer a member.
+Only the scoring data stays: their Familiares requests (with their comment and the board's reason) are deleted. A
+"no participa" mark also stays, so they stay out of the public standings.
 
 ## Records
 
 Every action (create, edit, add or remove a competition, each background action, start, close, adjustment, "no
-participa") is in the audit log (Sistema), without personal data beyond the account id.
+participa", Familiares requests sent, withdrawn, approved or rejected) is in the audit log (Sistema), without personal data beyond the account id.
 
 Back to [functional index](README.md).
