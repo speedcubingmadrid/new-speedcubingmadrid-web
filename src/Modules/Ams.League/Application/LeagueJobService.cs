@@ -28,6 +28,7 @@ internal sealed partial class LeagueJobService(
     ILeagueJobScheduler scheduler,
     SeasonSetupService setup,
     SeasonScoringService scoring,
+    LeagueNightlyService nightly,
     TimeProvider time,
     ILogger<LeagueJobService> logger)
 {
@@ -97,6 +98,7 @@ internal sealed partial class LeagueJobService(
                 LeagueJobKind.ProcessCompetition => Outcome(await scoring.ProcessCompetitionAsync(job.SeasonId, job.CompetitionId!, job.Flag, ct)),
                 LeagueJobKind.CloseProposal => Outcome(await scoring.ProposeCloseAsync(job.SeasonId, ct)),
                 LeagueJobKind.Rescore => Outcome(await scoring.RescoreAsync(job.SeasonId, ct)),
+                LeagueJobKind.Nightly => Outcome(await nightly.RunAsync(job.SeasonId, ct)),
                 _ => ("job_kind_unknown", null),
             };
         }

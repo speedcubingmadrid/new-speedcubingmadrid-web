@@ -294,9 +294,16 @@ function CompetitionsCard({ season: s, busy, version }: { season: SeasonDetail; 
                   </Table.Td>
                   <Table.Td>
                     {c.processedAt ? (
-                      <Text size="sm">
-                        {formatDateTime(c.processedAt)} · {c.scored} puntúan
-                      </Text>
+                      <>
+                        <Text size="sm">
+                          {formatDateTime(c.processedAt)} · {c.scored} puntúan
+                        </Text>
+                        {c.rescorePending ? (
+                          <Text size="xs" c="orange">
+                            Categoría cambiada: los puntos se recalculan (si hay otra acción en marcha, esta noche).
+                          </Text>
+                        ) : null}
+                      </>
                     ) : (
                       "—"
                     )}

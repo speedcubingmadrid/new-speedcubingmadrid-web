@@ -457,6 +457,27 @@ namespace Ams.League.Infrastructure.Migrations
                     b.ToTable("person_ranks", "league");
                 });
 
+            modelBuilder.Entity("Ams.League.Infrastructure.RemovedCompetition", b =>
+                {
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<string>("CompetitionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_wca_id");
+
+                    b.Property<DateTimeOffset>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.HasKey("SeasonId", "CompetitionId")
+                        .HasName("pk_removed_competitions");
+
+                    b.ToTable("removed_competitions", "league");
+                });
+
             modelBuilder.Entity("Ams.League.Infrastructure.Season", b =>
                 {
                     b.Property<Guid>("Id")
@@ -593,6 +614,12 @@ namespace Ams.League.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("ProcessedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("processed_at");
+
+                    b.Property<bool>("RescorePending")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("rescore_pending");
 
                     b.Property<Guid?>("ResultsSnapshotId")
                         .HasColumnType("uuid")
@@ -788,6 +815,16 @@ namespace Ams.League.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_participants_seasons_season_id");
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.RemovedCompetition", b =>
+                {
+                    b.HasOne("Ams.League.Infrastructure.Season", null)
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_removed_competitions_seasons_season_id");
                 });
 
             modelBuilder.Entity("Ams.League.Infrastructure.SeasonCompetition", b =>

@@ -1,0 +1,13 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    {{ if family }}
+    <mj-text>Ya participas en la División Familiares de la temporada {{ season_name }} de la Liga AMS. Sumas puntos en 3x3, 2x2 y Pyraminx en las competiciones de Madrid.</mj-text>
+    {{ else }}
+    <mj-text>Ya participas en la temporada {{ season_name }} de la Liga AMS, en la división {{ division }}. Sumas puntos en las competiciones de Madrid según tu puesto dentro de tu división.</mj-text>
+    {{ end }}
+    <mj-text>Cuentan las competiciones que empezaron cuando ya eras socio, también las que ya se han celebrado esta temporada.</mj-text>
+    <mj-button href="{{ account_url }}">Ver mi Liga</mj-button>
+    <mj-text>Clasificación: <a href="{{ league_url }}">{{ league_url }}</a></mj-text>
+  </mj-column>
+</mj-section>

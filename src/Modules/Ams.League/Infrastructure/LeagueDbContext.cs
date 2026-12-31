@@ -10,6 +10,8 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
 
     public DbSet<SeasonCompetition> SeasonCompetitions => Set<SeasonCompetition>();
 
+    public DbSet<RemovedCompetition> RemovedCompetitions => Set<RemovedCompetition>();
+
     public DbSet<Participant> Participants => Set<Participant>();
 
     public DbSet<SorAmsSnapshot> SorAmsSnapshots => Set<SorAmsSnapshot>();
@@ -57,6 +59,15 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
             b.HasKey(c => new { c.SeasonId, c.CompetitionId });
             b.Property(c => c.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64);
             b.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            b.Property(c => c.RescorePending).HasDefaultValue(false);
+            b.HasOne<Season>().WithMany().HasForeignKey(c => c.SeasonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RemovedCompetition>(b =>
+        {
+            b.ToTable("removed_competitions");
+            b.HasKey(c => new { c.SeasonId, c.CompetitionId });
+            b.Property(c => c.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64);
             b.HasOne<Season>().WithMany().HasForeignKey(c => c.SeasonId).OnDelete(DeleteBehavior.Cascade);
         });
 

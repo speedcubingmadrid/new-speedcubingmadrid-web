@@ -1,0 +1,8 @@
+Hola, {{ first_name }}.
+
+{{ if family }}Ya participas en la División Familiares de la temporada {{ season_name }} de la Liga AMS. Sumas puntos en 3x3, 2x2 y Pyraminx en las competiciones de Madrid.{{ else }}Ya participas en la temporada {{ season_name }} de la Liga AMS, en la división {{ division }}. Sumas puntos en las competiciones de Madrid según tu puesto dentro de tu división.{{ end }}
+
+Cuentan las competiciones que empezaron cuando ya eras socio, también las que ya se han celebrado esta temporada.
+
+Ver mi Liga: {{ account_url }}
+Clasificación: {{ league_url }}

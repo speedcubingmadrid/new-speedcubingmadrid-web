@@ -9,7 +9,7 @@ The rules come from the **Reglamento Liga AMS** ([PDF](../../web/public/docs/reg
 older notes and the reglamento differ, the reglamento wins.
 
 Status: engine (PR 1), data layer with the WCA import (PR 2), panel (PR 3), public pages and "Mi cuenta" (PR 4a) and
-Familiares requests (PR 4b) done. The nightly job and mid-season joins (PR 5) and the history import (PR 6) come next.
+Familiares requests (PR 4b) and the nightly job with mid-season joins (PR 5a) done. Members without a WCA ID (PR 5b) and the history import (PR 6) come next.
 
 ## Pieces
 
@@ -140,7 +140,8 @@ competitions and results snapshots are referenced by id only.
 | Table | Content |
 | --- | --- |
 | `seasons` | code (URL), name, dates, N, X, Familiares maximum, `events` and `family_events` (`text[]`), status `draft` → `running` → `closing` → `closed`, `rebalanced`, `family_held`, proposal/start/close instants |
-| `season_competitions` | competition WCA id, name and dates (copied), category 1-3, `results_snapshot_id` used, `processed_at` |
+| `season_competitions` | competition WCA id, name and dates (copied), category 1-3, `rescore_pending` (the category changed after processing: points to recompute), `results_snapshot_id` used, `processed_at` |
+| `removed_competitions` | competitions the board took out of a season: the nightly job does not add them again (adding one by hand deletes the row) |
 | `participants` | account id, WCA ID, public WCA name, track (`standard`, `family`), division, season SOR AMS, `start` or `mid_season_join` |
 | `sor_ams_snapshots` | value and the WCA ranks used, per account, track and kind (`start`, `mid_season_join`, `close`) |
 | `max_rankings_snapshots` | worst member rank per event, per track and kind |
@@ -164,7 +165,8 @@ when the board asks for a refresh, which stores a new snapshot.
 | `LeagueJobService` | Background jobs of the panel (see below) |
 | `OptOutService` | "No participa" list; removes the person from draft and running seasons |
 | `FamilyRequestService` | Familiares requests: member state, create and withdraw, board inbox and card (WCA profile, level in Familiares), approve and reject, the e-mail. `RequestedTracksAsync` gives the track decided by approved requests for a season |
-| `ILeagueApi` | Public entry for Hangfire: `RunJobAsync` (panel jobs), `ProcessCompetitionAsync` (nightly job in PR 5) |
+| `LeagueNightlyService` | The nightly job (see "Nightly job") |
+| `ILeagueApi` | Public entry for Hangfire: `RunJobAsync` (league jobs), `RunNightlyAsync` (`league-nightly`), `ProcessCompetitionAsync` |
 
 **Start proposal.** Only for a draft season. It can be recomputed; each run replaces the previous one.
 - **Participants.** Accounts with a WCA ID (Identity) that are not opted out, that are members at the season start (or
@@ -203,7 +205,7 @@ when the board asks for a refresh, which stores a new snapshot.
 The start proposal, processing a competition, the close proposal and "rescore" call the WCA (1 request per second, ranks of
 every participant), so they run in the background:
 
-- Table `league.jobs` (`LeagueJob`): kind (`start_proposal`, `process_competition`, `close_proposal`, `rescore`), season,
+- Table `league.jobs` (`LeagueJob`): kind (`start_proposal`, `process_competition`, `close_proposal`, `rescore`, `nightly`), season,
   competition, flag (rebalance or refresh), status (`queued`, `running`, `succeeded`, `failed`), error code, summary
   (jsonb, the service's result), who asked, times.
 - `LeagueJobService.EnqueueAsync` refuses a second job for the same season while one is queued or running
@@ -216,6 +218,40 @@ every participant), so they run in the background:
 - **Rescore** reprocesses every processed competition from its stored snapshot (no WCA call for the results), or just
   rewrites the standings when there are none. It runs after "no participa" so everyone else's positions close the gap.
   It also runs after a Familiares request approved for the running season.
+
+## Nightly job
+
+Hangfire recurring job `league-nightly` (`ILeagueApi.RunNightlyAsync`, `LeagueJobs.NightlyCron` = 01:45 Madrid, default
+queue), after `sync-competitions` (01:15) and `wca-id-check` (01:30). Functional spec "Liga, en detalle" (D-086).
+
+1. `LeagueNightlyService.AddMadridCompetitionsAsync` (no WCA call): stored Madrid competitions (`ICompetitionsApi.ListAsync`,
+   `madridOnly`) whose **start date** is inside each `draft` or `running` season (the end date is ignored), not cancelled,
+   not already in it and not in `removed_competitions`, are added with category 1 (Bronce). `SetCompetitionAsync` (the
+   board) clears a removal; `RemoveCompetitionAsync` records it.
+2. A `nightly` league job is queued for the running season (`LeagueJobService.EnqueueAsync`, so it never overlaps a board
+   action: when one is in progress the night is skipped and logged). `LeagueNightlyService.RunAsync`:
+   - **Leaves**: participants whose account has no WCA ID now, or a different one, are deleted with their results and
+     standing rows (manual adjustments stay and count again if they come back).
+   - **Joins**: accounts with a WCA ID (`IIdentityApi.GetWcaIdsAsync`), not opted out, not participants, whose WCA ID is not
+     used by another participant, members **now** with the 48-hour gap rule, known to the WCA (6-hour rank cache; a WCA
+     failure skips the joins until the next night, `joinsSkipped`). Track: `FamilyRequestService.RequestedTracksAsync` for
+     the season start, else the last season played (`SeasonSetupService.PreviousAsync`), else standard. SOR AMS over the
+     season's **start** max-rankings snapshot of that track, stored as a `mid_season_join` snapshot. Division 1 in
+     Familiares; else `Divisions.PlaceMidSeason` with the last closed standard season's resulting division. `JoinedAs =
+     mid_season_join`. One transaction for all joins.
+   - `family_held` recomputed (3 or more), and when anyone joined or left a **rescore** (every processed competition from its
+     snapshot): a newcomer scores every competition whose first day found them a member (eligibility), so "al vincular la
+     WCA a mitad de temporada se recalculan las competiciones desde su fecha de alta".
+   - **Due competitions**: not processed and ended before today (Madrid), or `rescore_pending`. Each is processed (results
+     fetched once; a re-processing uses the stored snapshot); `results_not_published` or a WCA failure leaves it for the next night.
+   - E-mail `league/joined` (category `league`, deduplicated per season and account) to each newcomer with own access and
+     their guardians: season, track and division.
+   - Summary (job row): `joined`, `left`, `wcaIdChanged`, `rescored`, `processed`, `notPublished`, `failed`,
+     `joinsSkipped`.
+
+**Category change.** `SetCompetitionAsync` on a processed competition with a different category sets `rescore_pending`
+and returns true; the endpoint then queues a `process_competition` job (from the stored snapshot). If another action of
+the season is running, the job is not queued and the nightly job picks it up. Processing clears the flag.
 
 ## Familiares requests
 
@@ -263,8 +299,8 @@ mutation audited (`league.*`). Errors are problem details with a Spanish `title`
 | `GET /seasons`, `POST /seasons` | List; create a draft season |
 | `GET /seasons/{id}`, `PUT /seasons/{id}` | Detail (settings, competitions with processing summary, division sizes, last job); update while draft |
 | `GET /seasons/{id}/candidates` | Madrid competitions inside the season dates (marks the ones already added) |
-| `PUT /seasons/{id}/competitions/{competitionId}` | Add or recategorize (`bronze`, `silver`, `gold`) |
-| `DELETE /seasons/{id}/competitions/{competitionId}` | Remove; rewrites the standings if the season is running |
+| `PUT /seasons/{id}/competitions/{competitionId}` | Add or recategorize (`bronze`, `silver`, `gold`); recategorizing a processed competition queues its re-processing (`rescorePending` in the detail until done) |
+| `DELETE /seasons/{id}/competitions/{competitionId}` | Remove (remembered in `removed_competitions`); rewrites the standings if the season is running |
 | `POST /seasons/{id}/competitions/{competitionId}/process` | `{refresh}` → job (202 with the job) |
 | `GET /seasons/{id}/competitions/{competitionId}/results` | Scored rows by track and division |
 | `POST /seasons/{id}/start-proposal` | `{rebalance}` → job |
@@ -321,7 +357,7 @@ of the public standings. Requests that this account sent or resolved for someone
 
 `tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
 PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
-close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", `The_standings_export_lists_both_tracks_as_csv` checks the CSV export, and `Familiares_requests_go_from_mi_cuenta_to_the_board_and_back` covers a request from "Mi cuenta", the inbox and card (WCA profile, level), approval for the running season (track change, rescore, e-mail), a rejected leave request with its reason, a withdrawn request, an approval for a draft season applied by its start proposal, a non-member refused, and the erasure of a requester deleting their requests and keeping their scores. They include both reglamento examples:
+close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", `The_standings_export_lists_both_tracks_as_csv` checks the CSV export, and `Familiares_requests_go_from_mi_cuenta_to_the_board_and_back` covers a request from "Mi cuenta", the inbox and card (WCA profile, level), approval for the running season (track change, rescore, e-mail), a rejected leave request with its reason, a withdrawn request, an approval for a draft season applied by its start proposal, a non-member refused, and the erasure of a requester deleting their requests and keeping their scores. `The_nightly_job_adds_madrid_competitions_follows_the_accounts_and_scores_finished_competitions` covers the added competitions (Bronce, by start date: one starting the day before the season is left out, a removed one is not added again), a mid-season join that scores an earlier competition, a recent member who does not, a participant who lost the WCA ID, the e-mails, a category changed after processing recomputed by the next night, and the recurring entry point queuing the job. The panel API test checks that a category change recomputes the points at once. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.

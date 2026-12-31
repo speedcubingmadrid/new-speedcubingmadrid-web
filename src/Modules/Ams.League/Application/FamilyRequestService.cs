@@ -578,24 +578,12 @@ internal sealed class FamilyRequestService(
     /// <summary>"Solicitud de Familiares resuelta": to the member with their own access and to their guardians.</summary>
     private async Task NotifyAsync(FamilyRequest request, string? seasonName, CancellationToken ct)
     {
-        if (await identity.GetMailInfoAsync(request.AccountId, ct) is not { } info)
+        if (await LeagueMail.RecipientsAsync(identity, request.AccountId, ct) is not { } recipients)
         {
             return;
         }
 
-        var to = new List<string>();
-        foreach (var address in (info.HasOwnAccess ? new[] { info.Email } : []).Concat(info.GuardianEmails ?? []))
-        {
-            if (!string.IsNullOrWhiteSpace(address) && !to.Contains(address.Trim(), StringComparer.OrdinalIgnoreCase))
-            {
-                to.Add(address.Trim());
-            }
-        }
-
-        if (to.Count == 0)
-        {
-            return;
-        }
+        var (firstName, to) = recipients;
 
         var approved = request.Status == FamilyRequestStatus.Approved;
         await email.EnqueueAsync(
@@ -605,7 +593,7 @@ internal sealed class FamilyRequestService(
                 approved ? "Solicitud de la División Familiares aprobada" : "Solicitud de la División Familiares rechazada",
                 new Dictionary<string, object?>
                 {
-                    ["first_name"] = info.FirstName,
+                    ["first_name"] = firstName,
                     ["approved"] = approved,
                     ["join"] = request.Kind == FamilyRequestKind.Join,
                     ["season_name"] = seasonName,

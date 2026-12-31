@@ -8,6 +8,7 @@ import {
   formatWcaResult,
   groupByDivision,
   jobActive,
+  jobKindLabel,
   jobOutcome,
   maxPointsRange,
   movementLabel,
@@ -83,5 +84,11 @@ describe("Familiares helpers", () => {
     expect(formatWcaResult("333mbf", "single", 910345601)).toBe("9/10 57:36");
     expect(formatWcaResult("333", "average", null)).toBe("—");
     expect(formatWcaResult("333", "single", -1)).toBe("—");
+  });
+});
+
+describe("nightly job", () => {
+  it("names the nightly job", () => {
+    expect(jobKindLabel("nightly")).toBe("Proceso nocturno");
   });
 });

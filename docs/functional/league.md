@@ -18,7 +18,7 @@ board's screens (panel, "Liga AMS" and "Familiares"), the public pages and "Mi c
 
 ## Starting a season
 
-1. Add the competitions (see below). They can also be added later.
+1. Add the competitions (see below). They can also be added later, and the nightly job adds the Madrid ones by itself.
 2. **Calcular la propuesta de inicio.** It runs in the background (a few seconds per new participant, because it asks the
    WCA for each person's ranks). The banner at the top shows that it is running and then the result: participants, the
    size of each division and the Familiares participants.
@@ -39,8 +39,9 @@ board's screens (panel, "Liga AMS" and "Familiares"), the public pages and "Mi c
 
 - The list offers the Madrid competitions inside the season dates; any other can be added by its WCA identifier. It must
   start inside the season and not be cancelled.
-- Each competition has a category: Bronce (points × 1), Plata (× 2) or Oro (× 3). It can be changed at any time; the
-  points change the next time it is processed.
+- Each competition has a category: Bronce (points × 1), Plata (× 2) or Oro (× 3). It can be changed at any time. If the
+  competition was already processed, its points are recalculated at once (in the background); if another action of the
+  season is running, the nightly job does it, and the list says "Categoría cambiada: los puntos se recalculan".
 - **Procesar** (running season) takes the results from the WCA and gives the points. It fails with a clear message when
   the WCA has not published the results yet. Only people who were members on the competition's first day score.
 - **Reprocesar** recomputes from the stored results. **Descargar de nuevo** fetches them again from the WCA, for when the
@@ -50,7 +51,33 @@ board's screens (panel, "Liga AMS" and "Familiares"), the public pages and "Mi c
   higher place's points). With the same SOR and the same SOR AMS ("empate total") all of them get the points of the
   highest place they share and the places below give points to nobody (board decision 2026-12-31): two people tied 2nd
   with X = 6 in Oro get 15 each, the 12 of 3rd place go to nobody and the next person gets the 9 of 4th place.
-- **Quitar** takes a competition out of the season and its points out of the standings.
+- **Quitar** takes a competition out of the season and its points out of the standings. The nightly job does not add it again.
+
+## Every night
+
+The **proceso nocturno** runs every day at 01:45 (after the competitions list and the WCA ID check are refreshed):
+
+- **Madrid competitions are added by themselves** to the seasons in preparation and the running one, as **Bronce** (the
+  board can change it). A competition goes to the season whose dates include its **first day** (only the start date
+  counts: one that starts the day before the season and ends inside it does not belong to it). Cancelled ones are not
+  added.
+  A competition the board took out (**Quitar**) is not added again; adding it by hand brings it back.
+- **Members join the running season by themselves**: a member with a WCA ID who is not taking part (and not marked "no
+  participa") enters with their SOR AMS, calculated with the season's start rankings. Someone who played before goes back
+  to the division they earned (at most the last one); someone new goes where their SOR AMS puts them; Familiares when an
+  approved request or their last season says so. They get an e-mail ("Ya participas en la Liga AMS", with the division;
+  for minors, to their guardians).
+- They score **every competition of the season that started when they were already a member**, also those already
+  held: when someone joins, every processed competition is recalculated, and the others' positions and points change
+  with it.
+- Someone whose account no longer has a WCA ID leaves the running season (their results go; their manual adjustments
+  come back if they return). A changed WCA ID leaves and joins again with the new one.
+- **Category changes**: a processed competition whose category the board changed and that could not be recalculated at
+  that moment is recalculated.
+- **Finished competitions are processed by themselves**: the day after they end, when the WCA has published the results. If the results are not there yet, or the WCA does not answer, it tries again the next
+  night.
+- Each night shows in the season as the action "Proceso nocturno", with what it did. It does not run if a board action of
+  that season is in progress at that moment (it runs the next night).
 
 ## During the season
 
