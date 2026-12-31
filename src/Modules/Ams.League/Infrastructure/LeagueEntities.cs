@@ -270,6 +270,12 @@ internal sealed class PersonRanksCache
     /// <summary>World ranks per event, same shape as <see cref="SorAmsSnapshot.Ranks"/>.</summary>
     public string Ranks { get; set; } = "{}";
 
+    /// <summary>Personal records per event (bests and ranks, <see cref="Ams.Wca.WcaEventRecord"/>) for the Familiares profile.</summary>
+    public string Records { get; set; } = "{}";
+
+    /// <summary>Number of WCA competitions; null when fetched before it was stored (the profile then refetches).</summary>
+    public int? CompetitionCount { get; set; }
+
     /// <summary>The WCA answered 404 for this WCA ID.</summary>
     public bool NotFound { get; set; }
 
@@ -330,4 +336,53 @@ internal sealed class LeagueJob
     public DateTimeOffset? StartedAt { get; set; }
 
     public DateTimeOffset? FinishedAt { get; set; }
+}
+
+/// <summary>Kinds of <see cref="FamilyRequest"/>.</summary>
+internal static class FamilyRequestKind
+{
+    public const string Join = "join";
+    public const string Leave = "leave";
+}
+
+/// <summary>Status values of <see cref="FamilyRequest"/>.</summary>
+internal static class FamilyRequestStatus
+{
+    public const string Pending = "pending";
+    public const string Approved = "approved";
+    public const string Rejected = "rejected";
+    public const string Cancelled = "cancelled";
+}
+
+/// <summary>
+/// A request to join or leave Familiares (league.family_requests), made in "Mi cuenta" by the member or a guardian and
+/// resolved by the board. An approved request decides the track from its effective season on (until a later one).
+/// </summary>
+internal sealed class FamilyRequest
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    public string Kind { get; set; } = FamilyRequestKind.Join;
+
+    public string Status { get; set; } = FamilyRequestStatus.Pending;
+
+    /// <summary>Free text of the member (who they are related to); personal data, never logged.</summary>
+    public string? Comment { get; set; }
+
+    /// <summary>Real account that sent it: the member, or a guardian acting as the member.</summary>
+    public Guid? RequestedBy { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Season the change applies from (approved only).</summary>
+    public Guid? EffectiveSeasonId { get; set; }
+
+    /// <summary>Reason sent to the member (rejected only).</summary>
+    public string? Reason { get; set; }
+
+    public Guid? ResolvedBy { get; set; }
+
+    public DateTimeOffset? ResolvedAt { get; set; }
 }

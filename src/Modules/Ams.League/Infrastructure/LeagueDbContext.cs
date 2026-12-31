@@ -28,6 +28,8 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
 
     public DbSet<LeagueJob> Jobs => Set<LeagueJob>();
 
+    public DbSet<FamilyRequest> FamilyRequests => Set<FamilyRequest>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -150,6 +152,26 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
             b.Property(p => p.WcaId).HasMaxLength(10);
             b.Property(p => p.Name).HasMaxLength(200).IsRequired();
             b.Property(p => p.Ranks).HasColumnType("jsonb").IsRequired();
+            b.Property(p => p.Records).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<FamilyRequest>(b =>
+        {
+            b.ToTable("family_requests", t =>
+            {
+                t.HasCheckConstraint("ck_family_requests_kind", "kind IN ('join','leave')");
+                t.HasCheckConstraint("ck_family_requests_status", "status IN ('pending','approved','rejected','cancelled')");
+                t.HasCheckConstraint("ck_family_requests_approved", "status <> 'approved' OR effective_season_id IS NOT NULL");
+            });
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Kind).HasMaxLength(8).IsRequired();
+            b.Property(r => r.Status).HasMaxLength(16).IsRequired();
+            b.Property(r => r.Comment).HasMaxLength(500);
+            b.Property(r => r.Reason).HasMaxLength(500);
+            b.HasIndex(r => r.AccountId, "ix_family_requests_account").HasDatabaseName("ix_family_requests_account");
+            b.HasIndex(r => r.AccountId, "ux_family_requests_pending").HasDatabaseName("ux_family_requests_pending").IsUnique().HasFilter("status = 'pending'");
+            b.HasIndex(r => new { r.Status, r.CreatedAt }).HasDatabaseName("ix_family_requests_status");
+            b.HasOne<Season>().WithMany().HasForeignKey(r => r.EffectiveSeasonId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

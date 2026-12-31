@@ -47,6 +47,12 @@ internal static class LeagueAdminEndpoints
         ["wca_id_not_linked"] = "Ninguna cuenta tiene vinculado ese WCA ID.",
         ["league_rescore_pending"] = "Se ha marcado, pero hay otra acción en marcha: cuando termine, pulsa «Recalcular todas las competiciones».",
         ["job_not_found"] = "No existe esa acción.",
+        ["family_request_not_found"] = "No existe esa solicitud.",
+        ["family_request_not_pending"] = "La solicitud ya está resuelta.",
+        ["family_season_invalid"] = "Elige la temporada en curso o una que aún no haya empezado.",
+        ["family_reason_invalid"] = "Indica un motivo de 3 a 500 caracteres.",
+        ["family_rescore_pending"] = "Se ha aprobado, pero hay otra acción en marcha: cuando termine, pulsa «Recalcular todas las competiciones».",
+        ["wca_unavailable"] = "La WCA no responde. Inténtalo de nuevo en unos minutos.",
     };
 
     public static IEndpointRouteBuilder Map(IEndpointRouteBuilder endpoints)
@@ -84,6 +90,12 @@ internal static class LeagueAdminEndpoints
         league.MapGet("/opt-outs", (OptOutService s, CancellationToken ct) => s.ListAsync(ct)).Produces<IReadOnlyList<OptOutItem>>();
         league.MapPost("/opt-outs", AddOptOut).Produces(204).ProducesProblem(404).ProducesProblem(409);
         league.MapDelete("/opt-outs/{accountId:guid}", RemoveOptOut).Produces(204).ProducesProblem(404);
+
+        var family = league.MapGroup("/family-requests");
+        family.MapGet("/", (FamilyRequestService s, CancellationToken ct) => s.ListAsync(ct)).Produces<FamilyRequestsView>();
+        family.MapGet("/{requestId:guid}", GetFamilyRequest).Produces<FamilyRequestDetail>().ProducesProblem(404);
+        family.MapPost("/{requestId:guid}/approve", ApproveFamilyRequest).Produces<FamilyApproval>().ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        family.MapPost("/{requestId:guid}/reject", RejectFamilyRequest).Produces(204).ProducesProblem(400).ProducesProblem(404).ProducesProblem(409);
         return endpoints;
     }
 
@@ -297,6 +309,64 @@ internal static class LeagueAdminEndpoints
             }
         }
 
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> GetFamilyRequest(Guid requestId, FamilyRequestService family, CancellationToken ct) =>
+        await family.DetailAsync(requestId, ct) is { } detail
+            ? TypedResults.Ok(detail)
+            : Problem(Error.NotFound("family_request_not_found", "No such request."));
+
+    /// <summary>
+    /// Approves from a season. For the running season the track changes at once and everyone is rescored, so (like "no
+    /// participa") it waits for any running action of the season. The new SOR AMS may need the WCA (6-hour cache).
+    /// </summary>
+    private static async Task<IResult> ApproveFamilyRequest(
+        Guid requestId, FamilyApproveBody body, ClaimsPrincipal user, FamilyRequestService family, LeagueJobService jobs, IAuditLog audit, CancellationToken ct)
+    {
+        if (await jobs.RunningSeasonBusyAsync(ct))
+        {
+            return Problem(Error.Conflict("league_job_running", "An action of the running season is in progress."));
+        }
+
+        Result<FamilyApproval> result;
+        try
+        {
+            result = await family.ApproveAsync(requestId, body.SeasonId, ActorId(user), ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TimeoutException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return TypedResults.Problem(
+                title: Titles["wca_unavailable"], statusCode: 503, extensions: new Dictionary<string, object?> { ["code"] = "wca_unavailable" });
+        }
+
+        if (result.IsFailure)
+        {
+            return Problem(result.Error);
+        }
+
+        var approval = result.Value;
+        await audit.RecordAsync(
+            "league.family_request_approved", "account", approval.AccountId.ToString(), new { requestId, approval.Kind, body.SeasonId }, ct);
+        if (approval.RescoreSeasonId is { } seasonId
+            && (await jobs.EnqueueAsync(seasonId, LeagueJobKind.Rescore, null, false, ActorId(user), ct)).IsFailure)
+        {
+            return Problem(Error.Conflict("family_rescore_pending", "Approved, but the season could not be rescored yet."));
+        }
+
+        return TypedResults.Ok(approval);
+    }
+
+    private static async Task<IResult> RejectFamilyRequest(
+        Guid requestId, FamilyRejectBody body, ClaimsPrincipal user, FamilyRequestService family, IAuditLog audit, CancellationToken ct)
+    {
+        var result = await family.RejectAsync(requestId, body.Reason, ActorId(user), ct);
+        if (result.IsFailure)
+        {
+            return Problem(result.Error);
+        }
+
+        await audit.RecordAsync("league.family_request_rejected", "account", result.Value.AccountId.ToString(), new { requestId }, ct);
         return TypedResults.NoContent();
     }
 

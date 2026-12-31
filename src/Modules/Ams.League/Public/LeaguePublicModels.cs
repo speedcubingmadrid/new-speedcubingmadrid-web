@@ -28,7 +28,10 @@ internal sealed record PublicCompetitionResults(
     PublicCompetition Competition,
     IReadOnlyList<PublicResultDivision> Divisions);
 
-/// <summary>"Mi cuenta → Liga". <c>Status</c>: participating, no_season, no_wca_id, opted_out, not_participating.</summary>
+/// <summary>
+/// "Mi cuenta → Liga". <c>Status</c>: participating, no_season, no_wca_id, opted_out, not_participating. <c>Family</c>:
+/// Familiares requests (filled by the endpoint).
+/// </summary>
 internal sealed record MyLeague(
     string Status,
     PublicSeason? Season,
@@ -39,6 +42,10 @@ internal sealed record MyLeague(
     int? Points,
     bool Tied,
     string? Movement,
-    IReadOnlyList<MyCompetitionResult> Results);
+    IReadOnlyList<MyCompetitionResult> Results,
+    Ams.League.Application.MyFamily? Family = null);
 
 internal sealed record MyCompetitionResult(string CompetitionId, string Name, DateOnly StartDate, string Category, int Sor, int Position, int Points, bool Tied);
+
+/// <summary>A Familiares request from "Mi cuenta": <c>join</c> or <c>leave</c>, with an optional comment (who the member is related to).</summary>
+internal sealed record FamilyRequestBody(string? Kind, string? Comment);

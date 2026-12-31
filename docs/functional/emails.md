@@ -1,3 +1,10 @@
+
+## Liga AMS
+
+| E-mail | When | Recipient |
+| --- | --- | --- |
+| Solicitud de la División Familiares aprobada | The board approved a request to join or leave Familiares; says from which season | The member (if they have their own sign-in) and every guardian |
+| Solicitud de la División Familiares rechazada | The board rejected it; carries the reason | Same |
 # E-mails sent by the website
 
 All e-mails are in Spanish, come from **"Asociación Madrileña de Speedcubing" <no-reply@speedcubingmadrid.org>**, and look the same: a header with the association name, the message, and a footer ("Este correo se ha enviado desde la web de la AMS"). Each has an HTML and a plain-text version. How they are queued and sent: [technical/messaging.md](../technical/messaging.md).

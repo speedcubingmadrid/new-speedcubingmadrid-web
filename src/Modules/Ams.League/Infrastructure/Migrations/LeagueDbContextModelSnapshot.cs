@@ -96,6 +96,86 @@ namespace Ams.League.Infrastructure.Migrations
                     b.ToTable("competition_results", "league");
                 });
 
+            modelBuilder.Entity("Ams.League.Infrastructure.FamilyRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("EffectiveSeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("effective_season_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_family_requests");
+
+                    b.HasIndex("EffectiveSeasonId")
+                        .HasDatabaseName("ix_family_requests_effective_season_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_family_requests_status");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_family_requests_account")
+                        .HasDatabaseName("ix_family_requests_account");
+
+                    b.HasIndex(new[] { "AccountId" }, "ux_family_requests_pending")
+                        .IsUnique()
+                        .HasDatabaseName("ux_family_requests_pending")
+                        .HasFilter("status = 'pending'");
+
+                    b.ToTable("family_requests", "league", t =>
+                        {
+                            t.HasCheckConstraint("ck_family_requests_approved", "status <> 'approved' OR effective_season_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_family_requests_kind", "kind IN ('join','leave')");
+
+                            t.HasCheckConstraint("ck_family_requests_status", "status IN ('pending','approved','rejected','cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("Ams.League.Infrastructure.LeagueJob", b =>
                 {
                     b.Property<Guid>("Id")
@@ -341,6 +421,10 @@ namespace Ams.League.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("wca_id");
 
+                    b.Property<int?>("CompetitionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("competition_count");
+
                     b.Property<DateTimeOffset>("FetchedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fetched_at");
@@ -359,6 +443,13 @@ namespace Ams.League.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("ranks");
+
+                    b.Property<string>("Records")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("records")
+                        .HasDefaultValueSql("'{}'::jsonb");
 
                     b.HasKey("WcaId")
                         .HasName("pk_person_ranks");
@@ -648,6 +739,15 @@ namespace Ams.League.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_competition_results_season_competitions_season_id_competiti");
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.FamilyRequest", b =>
+                {
+                    b.HasOne("Ams.League.Infrastructure.Season", null)
+                        .WithMany()
+                        .HasForeignKey("EffectiveSeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_family_requests_seasons_effective_season_id");
                 });
 
             modelBuilder.Entity("Ams.League.Infrastructure.LeagueJob", b =>

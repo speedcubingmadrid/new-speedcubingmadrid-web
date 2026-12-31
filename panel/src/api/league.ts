@@ -14,6 +14,10 @@ export type AdjustmentItem = components["schemas"]["AdjustmentItem"];
 export type CandidateCompetition = components["schemas"]["CandidateCompetition"];
 export type OptOutItem = components["schemas"]["OptOutItem"];
 export type LeagueJob = components["schemas"]["LeagueJobView"];
+export type FamilyRequestsView = components["schemas"]["FamilyRequestsView"];
+export type FamilyRequestItem = components["schemas"]["FamilyRequestItem"];
+export type FamilyRequestDetail = components["schemas"]["FamilyRequestDetail"];
+export type FamilyApproval = components["schemas"]["FamilyApproval"];
 
 const base = "/api/admin/league";
 const seasonUrl = (id: string) => `${base}/seasons/${id}`;
@@ -108,3 +112,23 @@ export const useRemoveOptOut = () => useLeagueMutation((accountId: string) => ht
 export function useExportStandings(id: string) {
   return useMutation({ mutationFn: () => http.download(`${seasonUrl(id)}/export`, {}) });
 }
+
+// Familiares requests (PR 4b): inbox, card with the WCA profile, approve from a season, reject with a reason.
+const familyUrl = `${base}/family-requests`;
+
+export function useFamilyRequests() {
+  return useQuery({ queryKey: ["league", "family-requests"], queryFn: () => http.get<FamilyRequestsView>(familyUrl), staleTime: 0 });
+}
+
+export function useFamilyRequest(id: string) {
+  return useQuery({
+    queryKey: ["league", "family-request", id],
+    queryFn: () => http.get<FamilyRequestDetail>(`${familyUrl}/${id}`),
+    staleTime: 0,
+  });
+}
+
+export const useApproveFamilyRequest = (id: string) =>
+  useLeagueMutation((seasonId: string) => http.post<FamilyApproval>(`${familyUrl}/${id}/approve`, { seasonId }));
+export const useRejectFamilyRequest = (id: string) =>
+  useLeagueMutation((reason: string) => http.post(`${familyUrl}/${id}/reject`, { reason }));

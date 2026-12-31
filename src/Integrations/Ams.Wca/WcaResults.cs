@@ -5,8 +5,27 @@ namespace Ams.Wca;
 /// <c>0</c>/<c>h</c> qualification, <c>b</c> B-final).</param>
 public sealed record WcaResult(string EventId, string RoundTypeId, int Position, string WcaId);
 
-/// <summary>Public name and world ranks per event of a person (<c>/persons/{wcaId}</c>).</summary>
-public sealed record WcaPersonRanks(string Name, IReadOnlyDictionary<string, WcaEventRanks> Ranks);
+/// <summary>
+/// Public name and world ranks per event of a person (<c>/persons/{wcaId}</c>). <paramref name="Records"/> (bests and ranks,
+/// for the Familiares profile in the panel) and <paramref name="CompetitionCount"/> are filled by the real client.
+/// </summary>
+public sealed record WcaPersonRanks(
+    string Name,
+    IReadOnlyDictionary<string, WcaEventRanks> Ranks,
+    IReadOnlyDictionary<string, WcaEventRecord>? Records = null,
+    int? CompetitionCount = null);
+
+/// <summary>
+/// Personal records of a person in one event: best result (WCA encoding: centiseconds, moves, or the multi-blind number) and
+/// world and national ranks, for the single and the average (null = no result of that kind).
+/// </summary>
+public sealed record WcaEventRecord(
+    int? SingleBest,
+    int? SingleWorldRank,
+    int? SingleNationalRank,
+    int? AverageBest,
+    int? AverageWorldRank,
+    int? AverageNationalRank);
 
 /// <summary>World ranks of a person in one event (null = no result of that kind).</summary>
 public sealed record WcaEventRanks(int? AverageWorldRank, int? SingleWorldRank);

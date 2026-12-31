@@ -8,8 +8,8 @@ returns results; with the same inputs it always returns the same output, so any 
 The rules come from the **Reglamento Liga AMS** ([PDF](../../web/public/docs/reglamento-liga-ams.pdf)). Where the
 older notes and the reglamento differ, the reglamento wins.
 
-Status: engine (PR 1) and data layer with the WCA import (PR 2) done. Panel, public pages and the nightly job come in the
-next PRs.
+Status: engine (PR 1), data layer with the WCA import (PR 2), panel (PR 3), public pages and "Mi cuenta" (PR 4a) and
+Familiares requests (PR 4b) done. The nightly job and mid-season joins (PR 5) and the history import (PR 6) come next.
 
 ## Pieces
 
@@ -148,7 +148,8 @@ competitions and results snapshots are referenced by id only.
 | `standings` | points, rank, tie, season SOR AMS, movement (`up`, `down`, `stay`) and next division |
 | `manual_adjustments` | points (±), reason (3-500 characters), who and when |
 | `opt_outs` | members who asked not to take part (kept until removed) |
-| `person_ranks` | cache of the WCA name and world ranks per WCA ID, refreshed after 6 hours (`not_found` when the WCA answers 404) |
+| `person_ranks` | cache of the WCA name and world ranks per WCA ID, refreshed after 6 hours (`not_found` when the WCA answers 404); also `records` (jsonb: best single and average with world and national ranks per event) and `competition_count` for the Familiares profile (a row without `competition_count` is refetched for it) |
+| `family_requests` | Familiares requests: account, kind (`join`, `leave`), status (`pending`, `approved`, `rejected`, `cancelled`), comment (≤ 500), who sent it (the member or a guardian), effective season (approved; FK to `seasons`, restrict), reason (rejected, ≤ 500), who resolved it and when. One pending request per account (partial unique index `ux_family_requests_pending`) |
 
 The results themselves live in `competitions.results_snapshots`. They are fetched once when published, and again only
 when the board asks for a refresh, which stores a new snapshot.
@@ -162,6 +163,7 @@ when the board asks for a refresh, which stores a new snapshot.
 | `SeasonScoringService` | Process a competition, recalculate the standings, manual adjustments, close proposal and confirm. |
 | `LeagueJobService` | Background jobs of the panel (see below) |
 | `OptOutService` | "No participa" list; removes the person from draft and running seasons |
+| `FamilyRequestService` | Familiares requests: member state, create and withdraw, board inbox and card (WCA profile, level in Familiares), approve and reject, the e-mail. `RequestedTracksAsync` gives the track decided by approved requests for a season |
 | `ILeagueApi` | Public entry for Hangfire: `RunJobAsync` (panel jobs), `ProcessCompetitionAsync` (nightly job in PR 5) |
 
 **Start proposal.** Only for a draft season. It can be recomputed; each run replaces the previous one.
@@ -173,7 +175,10 @@ when the board asks for a refresh, which stores a new snapshot.
 - **Divisions.**
   - The resulting division of the last closed season each person played (`Divisions.Continue`).
   - With "rebalance", by SOR AMS (`Divisions.BySorAms`).
-  - Familiares is everyone whose last season was in Familiares. It is held with 3 or more.
+  - Familiares: per person, the last approved request effective on or before this season (by the effective season's
+    start, then resolution time; `join` = Familiares, `leave` = Liga), else the track of the last season played. It is
+    held with 3 or more. The Liga division comes from the last closed **standard** season played, so someone back from
+    Familiares returns to it.
 - **Fallback.** When no member has a result of a kind in an event, the fallback is 0. Any value is added to every member
   alike, so it cannot change an order (D-082).
 
@@ -210,6 +215,43 @@ every participant), so they run in the background:
   `wca_unavailable`; anything else is `job_failed` (logged).
 - **Rescore** reprocesses every processed competition from its stored snapshot (no WCA call for the results), or just
   rewrites the standings when there are none. It runs after "no participa" so everyone else's positions close the gap.
+  It also runs after a Familiares request approved for the running season.
+
+## Familiares requests
+
+Functional spec "División Familiares" (PR 4b, D-085). Track of a person:
+
+1. The last approved request (`FamilyRequestService.RequestedTracksAsync` for a season start; `InFamilyAsync` for "now",
+   which also counts an approval for a season not started yet).
+2. Else the running season's participant row, else the last closed season played (standings).
+
+**Create** (`POST /api/me/league/family-request`, the account being acted on; the real account is `requested_by`):
+`kind` must match the state (`join` only when not in Familiares, else 409 `family_request_invalid`); refused when
+there is a pending one (`family_request_pending`), without a WCA ID (`no_wca_id`), without a current membership period
+(`not_a_member`) or opted out (`opted_out`); comment ≤ 500 (400 `family_comment_too_long`). Withdraw:
+`DELETE` (status `cancelled`).
+
+**Approve** from a `running` or `draft` season (else 409 `family_season_invalid`), refused while the running season has
+an action in progress (`league_job_running`). In one transaction:
+
+- Running season and the person is a participant on the other track: SOR AMS of the new track from their ranks
+  (`PersonRanksProvider`, 6-hour cache; WCA failure → 503 `wca_unavailable`, nothing changed) over the season's **start**
+  max-rankings snapshot of that track, stored as a `mid_season_join` snapshot; track, division (Familiares 1; Liga:
+  `Divisions.PlaceMidSeason` with the last closed standard season's resulting division) and SOR AMS updated; their
+  results and standing rows deleted; `family_held` recomputed (3 or more). Then a `rescore` job is queued (if another
+  action started in between: 409 `family_rescore_pending`, the approval stays). Manual adjustments are kept.
+- Running season but not a participant: only recorded (they enter on that track when they join).
+- Draft season: recorded; a computed start proposal is voided (`proposed_at` = null) so it is recomputed.
+
+**Reject** with a reason of 3-500 characters (`family_reason_invalid`). Both send `league/family-request-resolved`
+(category `league`, deduplicated per request) to the member when they have their own access and to every guardian.
+
+**Card** (`GET /family-requests/{id}`): request, membership now, place in the running season, the seasons it can be
+approved from (with the member's Liga points there), and the WCA profile (`PersonRanksProvider.GetProfileAsync`: records,
+competition count, first year = the WCA ID's first four digits, events with Familiares first) with the **level in
+Familiares**: SOR AMS over the family events and the family start max rankings of the running season (else the first
+draft season with a proposal), and the place among that season's Familiares participants by SOR AMS. A WCA failure
+leaves `profile` null with `profileError: wca_unavailable`.
 
 ## Panel API
 
@@ -233,9 +275,13 @@ mutation audited (`league.*`). Errors are problem details with a Spanish `title`
 | `GET /seasons/{id}/adjustments`, `POST /seasons/{id}/adjustments` | Manual adjustments `{accountId, points, reason}` |
 | `GET /jobs/{jobId}` | Job status (the panel polls the season detail every second while its last job runs) |
 | `GET /opt-outs`, `POST /opt-outs`, `DELETE /opt-outs/{accountId}` | "No participa" by WCA ID; adding one removes the person from draft and running seasons and queues a rescore (all positions and points recomputed); refused with 409 `league_job_running` while the running season has an action in progress |
+| `GET /family-requests` | Familiares inbox: pending (oldest first) and the last 100 resolved, with names, who sent it, and the Familiares size of the running season |
+| `GET /family-requests/{id}` | Request card with the WCA profile (see "Familiares requests") |
+| `POST /family-requests/{id}/approve` | `{seasonId}` → `{accountId, kind, rescoreSeasonId, proposalReset}` |
+| `POST /family-requests/{id}/reject` | `{reason}` → 204 |
 
 Code: `Admin/LeagueAdminEndpoints.cs`, `Admin/LeagueAdminQueries.cs` (read models), `Admin/LeagueAdminModels.cs`,
-`Application/LeagueJobService.cs`, `Application/OptOutService.cs`. Panel: `panel/src/api/league.ts`,
+`Application/LeagueJobService.cs`, `Application/OptOutService.cs`, `Application/FamilyRequestService.cs`. Panel: `panel/src/api/league.ts`,
 `panel/src/lib/league.ts` (labels, tested), `panel/src/pages/league/`. Screens: [functional page](../functional/league.md).
 
 ## Public API
@@ -248,7 +294,8 @@ closing) one, else the last closed one. Names are the public WCA names; nothing 
 | `GET /api/league/seasons` | Seasons with code, dates, status, whether Familiares is held, and which one is current |
 | `GET /api/league/standings?season=&track=` | Standings of a season (none = current) and track (`standard`, default, or `family`): divisions with rank, name, WCA ID, points, tie flag (with the SOR AMS that orders it), movement (`up`/`down`, the zone while running); the season's competitions; `updatedAt` = last competition processed (or the start). 404 unknown season, 400 unknown track |
 | `GET /api/league/seasons/{code}/competitions/{competitionId}?track=` | One competition: per division position, name, WCA ID, SOR, points, tie and full-tie flags |
-| `GET /api/me/league` | Signed in (the account being acted on): status (`participating`, `no_season`, `no_wca_id`, `opted_out`, `not_participating`), division, size, rank, points, movement and the competitions scored. Never cached |
+| `GET /api/me/league` | Signed in (the account being acted on): status (`participating`, `no_season`, `no_wca_id`, `opted_out`, `not_participating`), division, size, rank, points, movement and the competitions scored. `family`: in Familiares or not, why a request cannot be sent (`blocked`), the pending request and the last resolved one. Never cached |
+| `POST /api/me/league/family-request`, `DELETE /api/me/league/family-request` | Ask to join or leave Familiares `{kind, comment}`; withdraw the pending request. CSRF; audited `league.family_request_created` / `_cancelled` |
 
 Code: `Public/LeaguePublicEndpoints.cs`, `Public/LeaguePublicQueries.cs`, `Public/LeaguePublicModels.cs`. Web pages:
 [web frontend](web-frontend.md); screens: [functional page](../functional/league.md#public-pages).
@@ -264,11 +311,17 @@ League data is **kept** when an account is erased, in every season (running, clo
 data-protection question 16). The rows keep the account id, which then points to the anonymised account row; the names
 shown are the stored WCA names. An erased person is no longer a member, so they do not enter later seasons.
 
+Only the scoring data stays (board decision 2026-12-31, data-protection question 17): the **Familiares requests** of the
+account (with the member's comment and the board's reason) are deleted. `AccountErasureService` (Membership) writes
+`AccountErased` (Membership contracts) to its outbox inside the erasure transaction; `LeagueErasureHandler` deletes the
+rows (idempotent: running the erasure again publishes it again). The "no participa" mark stays, so the person stays out
+of the public standings. Requests that this account sent or resolved for someone else stay (they belong to that person).
+
 ## Tests
 
 `tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
 PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
-close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", and `The_standings_export_lists_both_tracks_as_csv` checks the CSV export. They include both reglamento examples:
+close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", `The_standings_export_lists_both_tracks_as_csv` checks the CSV export, and `Familiares_requests_go_from_mi_cuenta_to_the_board_and_back` covers a request from "Mi cuenta", the inbox and card (WCA profile, level), approval for the running season (track change, rescore, e-mail), a rejected leave request with its reason, a withdrawn request, an approval for a draft season applied by its start proposal, a non-member refused, and the erasure of a requester deleting their requests and keeping their scores. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.

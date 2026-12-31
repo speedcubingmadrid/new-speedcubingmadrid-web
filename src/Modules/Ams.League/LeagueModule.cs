@@ -3,6 +3,8 @@ using Ams.League.Application;
 using Ams.League.Contracts;
 using Ams.League.Infrastructure;
 using Ams.League.Public;
+using Ams.Membership.Contracts;
+using Ams.SharedKernel.Domain;
 using Ams.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +26,8 @@ public static class LeagueModule
         services.AddScoped<SeasonScoringService>();
         services.AddScoped<LeagueJobService>();
         services.AddScoped<OptOutService>();
+        services.AddScoped<FamilyRequestService>();
+        services.AddScoped<IDomainEventHandler<AccountErased>, LeagueErasureHandler>();
         services.AddScoped<LeagueAdminQueries>();
         services.AddScoped<LeaguePublicQueries>();
         services.AddScoped<ILeagueApi, LeagueApi>();

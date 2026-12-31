@@ -57,6 +57,9 @@ public class WcaLeagueDataTests
         Assert.Equal("Ana", ranks.Name);
         Assert.Equal(new WcaEventRanks(2000, 1500), ranks.Ranks["333"]);
         Assert.Equal(new WcaEventRanks(null, 9000), ranks.Ranks["333bf"]);
+        Assert.Equal(3, ranks.CompetitionCount);
+        Assert.Equal(new WcaEventRecord(700, 1500, 50, 800, 2000, 60), ranks.Records!["333"]);
+        Assert.Equal(new WcaEventRecord(60000, 9000, null, null, null, null), ranks.Records["333bf"]);
         Assert.EndsWith("/api/v0/persons/2015ANAA01", handler.Requests[0].Uri.AbsolutePath);
     }
 

@@ -13,6 +13,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 
 - **Home** (Inicio): active members, scheduled cancellations, payment pending, joined and ended in the last 30 days, minors. Below, **Pendientes**, each with its count ("Nada pendiente" when empty) and newest first:
   - **Peticiones de borrado**: open data-deletion requests, with a link to Privacidad.
+  - **Solicitudes de Familiares**: pending requests to join or leave the División Familiares, with a link to Familiares.
   - **Conflictos de WCA ID**: someone tried to use a WCA ID that another account already has (the same cases as the mail "WCA ID ya vinculado"): date, WCA ID, what happened and both people (links to their files). After fixing it on the files, **Marcar como revisado** removes it from the list (it stays in the audit log).
   - **Posibles personas repetidas**: accounts with the same name, surnames and birth date (case, accents and spaces ignored), for example the same child created by two guardians; the birth date itself is not shown, only the age. If they are the same person, keep one (add the other guardian on its file) and erase the other from its file; otherwise **No es la misma persona** (with a confirmation) hides that group for good.
   - **Mayores de 18 sin acceso propio**: tutored accounts already 18 or older that still cannot sign in by themselves, with their age and guardians (who were mailed at the birthday and must give them own access).
@@ -50,7 +51,10 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 ## Liga AMS
 
-- **Liga AMS** (board): seasons, competitions and categories, start and close, standings, adjustments and "no participa". See [Liga AMS](league.md).
+The menu entry **Liga** opens two pages:
+
+- **Gestionar** (board): seasons, competitions and categories, start and close, standings, adjustments and "no participa". See [Liga AMS](league.md).
+- **Familiares** (board): requests to join or leave the División Familiares, each with the member's WCA profile; approve from a season or reject with a reason. See [Liga AMS](league.md#familiares-requests).
 
 ## Confirming identity, signing out, system and history
 

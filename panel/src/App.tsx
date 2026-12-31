@@ -17,6 +17,8 @@ import { SystemPage } from './pages/SystemPage';
 import { VatReportPage } from './pages/VatReportPage';
 import { LeagueSeasonsPage } from './pages/league/LeagueSeasonsPage';
 import { LeagueSeasonPage } from './pages/league/LeagueSeasonPage';
+import { FamilyRequestsPage } from './pages/league/FamilyRequestsPage';
+import { FamilyRequestPage } from './pages/league/FamilyRequestPage';
 
 /** Login screen: Google (Workspace account of the association) and, in local development only, the dev form. */
 function LoginGate({ expired }: { expired: boolean }) {
@@ -105,6 +107,8 @@ export function App() {
             <Route path="informe-iva" element={<VatReportPage />} />
             <Route path="liga" element={<LeagueSeasonsPage />} />
             <Route path="liga/:id" element={<LeagueSeasonPage />} />
+            <Route path="liga/familiares" element={<FamilyRequestsPage />} />
+            <Route path="liga/familiares/:id" element={<FamilyRequestPage />} />
             <Route path="privacidad" element={<PrivacyPage />} />
             <Route path="registros-legales" element={<LegalRecordsPage />} />
             <Route path="sistema" element={<SystemPage />} />
