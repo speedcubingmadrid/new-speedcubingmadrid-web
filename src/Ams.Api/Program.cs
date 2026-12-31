@@ -3,6 +3,7 @@ using Ams.Audit;
 using Ams.Competitions;
 using Ams.Content;
 using Ams.Identity;
+using Ams.League;
 using Ams.Membership;
 using Ams.Messaging;
 using Ams.SharedKernel.Configuration;
@@ -24,6 +25,7 @@ builder.Services
     .AddContentModule(config)
     .AddMessagingModule(config)
     .AddCompetitionsModule(config)
+    .AddLeagueModule(config)
     .AddAuditModule(config)
     .AddHangfireJobs(config);
 
@@ -42,6 +44,7 @@ app.MapIdentityEndpoints()
     .MapContentEndpoints()
     .MapMessagingEndpoints()
     .MapCompetitionsEndpoints()
+    .MapLeagueEndpoints()
     .MapAuditEndpoints();
 
 await app.RunAsync();

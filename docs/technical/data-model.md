@@ -10,8 +10,9 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 | `membership` | Membership | `members`, `consents`, `membership_periods`, `subscriptions`, `payments`, `stripe_events`, `deletion_requests`, `retention_notices`, `group_sync_addresses`, `group_sync_runs`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `content` | Content | `outbox_messages`, `__ef_migrations_history` |
 | `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
-| `competitions` | Competitions | `competitions`, `outbox_messages`, `__ef_migrations_history` (see below) |
+| `competitions` | Competitions | `competitions`, `results_snapshots`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `audit` | Audit | `audit_log`, `legal_records`, `alert_state`, `__ef_migrations_history` |
+| `league` | League | `seasons`, `season_competitions`, `participants`, `sor_ams_snapshots`, `max_rankings_snapshots`, `competition_results`, `standings`, `manual_adjustments`, `opt_outs`, `person_ranks`, `__ef_migrations_history` (no outbox; see [league.md](league.md#data)) |
 | `hangfire` | Hangfire.PostgreSql | managed by Hangfire (created on first start) |
 
 ## Conventions
@@ -222,6 +223,13 @@ Local mirror of WCA competitions (migration `AddCompetitionsTable`). Written onl
 | `url` | varchar(500) null | WCA competition URL |
 | `raw` | jsonb | WCA payload without delegates/organizers (no personal emails) |
 | `first_seen_at`, `last_synced_at` | timestamptz | |
+
+## `competitions.results_snapshots`
+
+Official results of a competition as fetched from the WCA for the League (phase 2). One row per fetch, never updated:
+`id`, `competition_wca_id`, `source` (`results`), `payload` (jsonb: rounds with event, round type, round order and the
+places as WCA ID + position; no names or times), `result_count`, `fetched_at`. Index on (`competition_wca_id`, `fetched_at`).
+The League keeps the id of the snapshot each processing used.
 
 ## `membership` schema
 

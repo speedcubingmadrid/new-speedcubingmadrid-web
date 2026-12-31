@@ -6,11 +6,12 @@ Library `src/Integrations/Ams.Wca`: a typed client for the public WCA API, the O
 
 | Type | Purpose |
 | --- | --- |
-| `IWcaClient` | `GetUpcomingCompetitionsAsync(countryIso2, start, ct)` (cancelled skipped), same with `includeCancelled`, `GetCompetitionAsync(id, ct)` (null on 404) and `GetUserWcaIdAsync(userId, ct)` (`GET users/{id}`, reads only `wca_id`; null on 404 or when never competed; the payload's e-mail is never read) |
+| `IWcaClient` | `GetUpcomingCompetitionsAsync(countryIso2, start, ct)` (cancelled skipped), same with `includeCancelled`, `GetCompetitionAsync(id, ct)` (null on 404) and `GetUserWcaIdAsync(userId, ct)` (`GET users/{id}`, reads only `wca_id`; null on 404 or when never competed; the payload's e-mail is never read). League (phase 2): `GetCompetitionResultsAsync(id, ct)` (`GET competitions/{id}/results`; event, round type, `pos`, WCA ID only; empty while unpublished or on 404) and `GetPersonRanksAsync(wcaId, ct)` (`GET persons/{wcaId}`; public name and the world rank of the single and average per event; null on 404) |
+| `WcaResult`, `WcaPersonRanks`, `WcaEventRanks`, `WcaRoundTypes` | League records; `WcaRoundTypes.Order` is the WCA round type rank (qualification `h`/`0` < first `d`/`1` < `b` < second `2`/`e` < `g` < semi `3` < final `c`/`f`) |
 | `WcaCompetition` | record: `Id, Name, City, CountryIso2, StartDate, EndDate, AnnouncedAt, CancelledAt, Url, Venue, Raw` (+ `IsCancelled`) |
 | `MadridDetector` | `IsMadrid(city)` / `IsMadrid(competition)` |
 | `AddWcaClient(services, configuration)` | registers options, client, resilience, rate limiter, detector |
-| `Ams.Wca.Testing.FakeWcaClient` | in-memory double (`Add(...)`, `UserWcaIds`, `FailWith`, `CallCount`) |
+| `Ams.Wca.Testing.FakeWcaClient` | in-memory double (`Add(...)`, `UserWcaIds`, `Results`, `PersonRanks`, `FailWith`, `CallCount`) |
 | `IWcaOAuthClient`, `WcaOAuthOptions`, `WcaPerson`, `WcaPkce`, `WcaIds` | OAuth sign-in with the WCA, see below |
 | `AddWcaOAuth(services, configuration)` | registers the OAuth options and client (the simulator fake when `Wca:OAuth:Simulator=true`) |
 | `Ams.Wca.Testing.FakeWcaOAuthClient` | test/simulator double: `IssueCode(person, challenge, redirectUri)` plays the consent screen; codes are single use and checked against the PKCE verifier |
@@ -21,6 +22,8 @@ Library `src/Integrations/Ams.Wca`: a typed client for the public WCA API, the O
 
 - `GET {BaseUrl}competitions?country_iso2=ES&start=YYYY-MM-DD&page=N`
 - `GET {BaseUrl}competitions/{id}`
+- `GET {BaseUrl}competitions/{id}/results` (League)
+- `GET {BaseUrl}persons/{wcaId}` (League, SOR AMS ranks; cached 6 hours in `league.person_ranks`)
 
 Only public data; no authentication.
 

@@ -10,6 +10,8 @@ internal sealed class CompetitionsDbContext(DbContextOptions<CompetitionsDbConte
 
     public DbSet<Competition> Competitions => Set<Competition>();
 
+    public DbSet<ResultsSnapshot> ResultsSnapshots => Set<ResultsSnapshot>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -30,6 +32,16 @@ internal sealed class CompetitionsDbContext(DbContextOptions<CompetitionsDbConte
             b.Ignore(c => c.IsCancelled);
             b.Ignore(c => c.PublicUrl);
             b.HasIndex(c => c.StartDate).HasDatabaseName("ix_competitions_start_date");
+        });
+
+        modelBuilder.Entity<ResultsSnapshot>(b =>
+        {
+            b.ToTable("results_snapshots");
+            b.HasKey(s => s.Id);
+            b.Property(s => s.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64).IsRequired();
+            b.Property(s => s.Source).HasMaxLength(16).IsRequired();
+            b.Property(s => s.Payload).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(s => new { s.CompetitionId, s.FetchedAt }).HasDatabaseName("ix_results_snapshots_competition");
         });
     }
 }

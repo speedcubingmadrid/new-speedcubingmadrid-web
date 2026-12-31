@@ -3,6 +3,7 @@ using Ams.Audit;
 using Ams.Competitions;
 using Ams.Content;
 using Ams.Identity;
+using Ams.League;
 using Ams.Membership;
 using Ams.Messaging;
 
@@ -10,7 +11,7 @@ namespace Ams.ArchitectureTests;
 
 internal static class Modules
 {
-    public static readonly string[] Names = ["Identity", "Membership", "Content", "Messaging", "Competitions", "Audit"];
+    public static readonly string[] Names = ["Identity", "Membership", "Content", "Messaging", "Competitions", "Audit", "League"];
 
     public static readonly Dictionary<string, Assembly> Assemblies = new()
     {
@@ -20,6 +21,7 @@ internal static class Modules
         ["Messaging"] = typeof(MessagingModule).Assembly,
         ["Competitions"] = typeof(CompetitionsModule).Assembly,
         ["Audit"] = typeof(AuditModule).Assembly,
+        ["League"] = typeof(LeagueModule).Assembly,
     };
 
     public static TheoryData<string> Theory()

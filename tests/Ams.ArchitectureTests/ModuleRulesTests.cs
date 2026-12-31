@@ -93,7 +93,7 @@ public class ModuleRulesTests
         var result = Types.InAssembly(assembly)
             .Should().NotHaveDependencyOnAny(
                 "Ams.Api", "Ams.Identity", "Ams.Membership", "Ams.Content", "Ams.Messaging",
-                "Ams.Competitions", "Ams.Audit", "Ams.Wca", "Ams.Stripe", "Ams.Google", "Ams.Pdf")
+                "Ams.Competitions", "Ams.Audit", "Ams.League", "Ams.Wca", "Ams.Stripe", "Ams.Google", "Ams.Pdf")
             .GetResult();
         Assert.True(result.IsSuccessful);
     }

@@ -21,7 +21,8 @@ public static class CompetitionsModule
         services.AddWcaClient(configuration);
         services.AddSingleton<UpcomingCompetitionsCache>();
         services.AddScoped<CompetitionSyncService>();
-        services.AddScoped<ICompetitionsApi>(sp => sp.GetRequiredService<CompetitionSyncService>());
+        services.AddScoped<CompetitionResultsService>();
+        services.AddScoped<ICompetitionsApi, CompetitionsApi>();
         services.AddScoped<UpcomingCompetitionsQuery>();
         return services;
     }

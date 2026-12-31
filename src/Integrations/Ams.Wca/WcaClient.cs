@@ -84,4 +84,35 @@ internal sealed class WcaClient(HttpClient http, IOptions<WcaOptions> options) :
             ? WcaJson.ParsePerson(user).WcaId
             : throw new JsonException("WCA user response has no 'user' object.");
     }
+
+    public async Task<IReadOnlyList<WcaResult>> GetCompetitionResultsAsync(string competitionId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(competitionId);
+        using var response = await http.GetAsync($"competitions/{Uri.EscapeDataString(competitionId)}/results", cancellationToken)
+            .ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return [];
+        }
+
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return WcaJson.ParseResults(doc.RootElement);
+    }
+
+    public async Task<WcaPersonRanks?> GetPersonRanksAsync(string wcaId, CancellationToken cancellationToken)
+    {
+        var id = WcaJson.NormalizeWcaId(wcaId) ?? throw new ArgumentException("Not a WCA ID.", nameof(wcaId));
+        using var response = await http.GetAsync($"persons/{id}", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return WcaJson.ParsePersonRanks(doc.RootElement);
+    }
 }

@@ -85,6 +85,9 @@ public interface IIdentityApi
     /// absent from the result. Personal data: for the admin API only, never log it.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, PersonSummary>> GetPeopleAsync(IReadOnlyCollection<Guid> accountIds, CancellationToken ct = default);
+
+    /// <summary>Every live account with a WCA ID (League, phase 2): account id to WCA ID. No personal data beyond the public WCA ID.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetWcaIdsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Identity facts of a person for admin lists. <see cref="Email"/> is the login e-mail. Personal data: never log it.</summary>

@@ -14,4 +14,20 @@ public interface ICompetitionsApi
     /// known. Used to show the "link your WCA account" notice again after a Madrid competition (phase 1).
     /// </summary>
     Task<DateOnly?> LastMadridCompetitionEndAsync(DateOnly today, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A competition by WCA id. When it is not stored yet and <paramref name="fetchIfUnknown"/>, it is fetched from the WCA and
+    /// stored (any country). Null when it does not exist.
+    /// </summary>
+    Task<CompetitionInfo?> GetCompetitionAsync(string id, bool fetchIfUnknown, CancellationToken cancellationToken);
+
+    /// <summary>Stored competitions starting between <paramref name="startFrom"/> and <paramref name="startTo"/> (inclusive), cancelled ones included.</summary>
+    Task<IReadOnlyList<CompetitionInfo>> ListAsync(DateOnly startFrom, DateOnly startTo, bool madridOnly, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The latest results snapshot of a competition. Without a snapshot (or with <paramref name="refresh"/>) the results are
+    /// fetched from the WCA and stored as a new snapshot. Null when the competition is unknown or cancelled, or the results are
+    /// not published yet. Throws when the WCA is unreachable.
+    /// </summary>
+    Task<CompetitionResults?> GetResultsAsync(string id, bool refresh, CancellationToken cancellationToken);
 }
