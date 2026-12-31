@@ -61,9 +61,19 @@ public sealed record MembershipResult(MembershipOutcome Outcome, IReadOnlyDictio
 }
 
 /// <summary>Public surface of the Membership module: profile data, guardian data and consents.</summary>
+/// <summary>One membership period as instants (start inclusive, end exclusive).</summary>
+public sealed record MembershipSpan(DateTimeOffset StartsAt, DateTimeOffset EndsAt);
+
 public interface IMembershipApi
 {
     Task<MemberProfile?> GetProfileAsync(Guid accountId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Membership periods (start inclusive, end exclusive; an early close already truncated the end) of the given accounts that
+    /// end after <paramref name="endsAfter"/>. Used by the League to decide who was a member at each competition.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<MembershipSpan>>> GetMembershipSpansAsync(
+        IReadOnlyCollection<Guid> accountIds, DateTimeOffset endsAfter, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets NIF, phone and (once) the birth date. Null clears NIF/phone; a null birth date leaves it untouched. An adult

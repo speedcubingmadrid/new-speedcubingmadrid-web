@@ -6,6 +6,7 @@
     <ProjectReference Include="..\Modules\Ams.Content\Ams.Content.csproj" />
     <ProjectReference Include="..\Modules\Ams.Messaging\Ams.Messaging.csproj" />
     <ProjectReference Include="..\Modules\Ams.Competitions\Ams.Competitions.csproj" />
+    <ProjectReference Include="..\Modules\Ams.League\Ams.League.csproj" />
     <ProjectReference Include="..\Modules\Ams.Audit\Ams.Audit.csproj" />
     <ProjectReference Include="..\Integrations\Ams.Wca\Ams.Wca.csproj" />
     <ProjectReference Include="..\Integrations\Ams.Stripe\Ams.Stripe.csproj" />

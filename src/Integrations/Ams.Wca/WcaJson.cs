@@ -71,6 +71,65 @@ internal static class WcaJson
                 : null;
     }
 
+    /// <summary>Results array: only event, round type, position and WCA ID are kept (names and times are not needed).</summary>
+    public static IReadOnlyList<WcaResult> ParseResults(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Array)
+        {
+            throw new JsonException("WCA results response is not a JSON array.");
+        }
+
+        var list = new List<WcaResult>();
+        foreach (var r in e.EnumerateArray())
+        {
+            var wcaId = NormalizeWcaId(Optional(r, "wca_id"));
+            if (wcaId is null || !r.TryGetProperty("pos", out var pos) || !pos.TryGetInt32(out var position) || position <= 0)
+            {
+                continue;
+            }
+
+            list.Add(new WcaResult(Required(r, "event_id"), Required(r, "round_type_id"), position, wcaId));
+        }
+
+        return list;
+    }
+
+    /// <summary>Public name and <c>personal_records</c> of a person: world rank of the single and the average per event.</summary>
+    public static WcaPersonRanks ParsePersonRanks(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("person", out var person) || person.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException("WCA person response has no 'person' object.");
+        }
+
+        var name = (Optional(person, "name") ?? string.Empty).Trim();
+        var result = new Dictionary<string, WcaEventRanks>(StringComparer.Ordinal);
+        var ranks = new WcaPersonRanks(name.Length > 200 ? name[..200] : name, result);
+        if (!e.TryGetProperty("personal_records", out var records) || records.ValueKind != JsonValueKind.Object)
+        {
+            return ranks;
+        }
+
+        foreach (var ev in records.EnumerateObject())
+        {
+            var average = WorldRank(ev.Value, "average");
+            var single = WorldRank(ev.Value, "single");
+            if (average is not null || single is not null)
+            {
+                result[ev.Name] = new WcaEventRanks(average, single);
+            }
+        }
+
+        return ranks;
+    }
+
+    private static int? WorldRank(JsonElement record, string kind) =>
+        record.ValueKind == JsonValueKind.Object
+        && record.TryGetProperty(kind, out var k) && k.ValueKind == JsonValueKind.Object
+        && k.TryGetProperty("world_rank", out var rank) && rank.TryGetInt32(out var value) && value > 0
+            ? value
+            : null;
+
     private static string? Optional(JsonElement e, string name) =>
         e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
 

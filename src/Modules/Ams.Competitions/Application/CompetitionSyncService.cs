@@ -20,7 +20,7 @@ internal sealed partial class CompetitionSyncService(
     MadridDetector madrid,
     UpcomingCompetitionsCache cache,
     TimeProvider time,
-    ILogger<CompetitionSyncService> logger) : ICompetitionsApi
+    ILogger<CompetitionSyncService> logger)
 {
     public const string CountryIso2 = "ES";
 

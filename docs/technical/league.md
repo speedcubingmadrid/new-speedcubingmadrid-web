@@ -8,7 +8,8 @@ returns results; with the same inputs it always returns the same output, so any 
 The rules come from the **Reglamento Liga AMS** ([PDF](../../web/public/docs/reglamento-liga-ams.pdf)). Where the
 older notes and the reglamento differ, the reglamento wins.
 
-Status: engine done (PR 1). Data, WCA import, panel, public pages and the nightly job come in the next PRs.
+Status: engine (PR 1) and data layer with the WCA import (PR 2) done. Panel, public pages and the nightly job come in the
+next PRs.
 
 ## Pieces
 
@@ -127,9 +128,71 @@ The data layer also leaves out people marked "no participa" and people without a
     the reglamento's "Pepe" example.
   - A newcomer is placed with the same SOR AMS rule as above.
 
+## Data
+
+Schema `league` (D-082). SOR AMS and max-rankings snapshots are never updated; results and standings are derived and
+rewritten by every recalculation, in one transaction. There are no foreign keys to other schemas: accounts,
+competitions and results snapshots are referenced by id only.
+
+| Table | Content |
+| --- | --- |
+| `seasons` | code (URL), name, dates, N, X, Familiares maximum, `events` and `family_events` (`text[]`), status `draft` → `running` → `closing` → `closed`, `rebalanced`, `family_held`, proposal/start/close instants |
+| `season_competitions` | competition WCA id, name and dates (copied), category 1-3, `results_snapshot_id` used, `processed_at` |
+| `participants` | account id, WCA ID, public WCA name, track (`standard`, `family`), division, season SOR AMS, `start` or `mid_season_join` |
+| `sor_ams_snapshots` | value and the WCA ranks used, per account, track and kind (`start`, `mid_season_join`, `close`) |
+| `max_rankings_snapshots` | worst member rank per event, per track and kind |
+| `competition_results` | SOR, overall and division position, tie-broken order, tie flag and the SOR AMS that broke it, points, `needs_review` |
+| `standings` | points, rank, tie, season SOR AMS, movement (`up`, `down`, `stay`) and next division |
+| `manual_adjustments` | points (±), reason (3-500 characters), who and when |
+| `opt_outs` | members who asked not to take part (kept until removed) |
+| `person_ranks` | cache of the WCA name and world ranks per WCA ID, refreshed after 6 hours (`not_found` when the WCA answers 404) |
+
+The results themselves live in `competitions.results_snapshots`. They are fetched once when published, and again only
+when the board asks for a refresh, which stores a new snapshot.
+
+## Services
+
+| Service | What it does |
+| --- | --- |
+| `PersonRanksProvider` | WCA name and ranks with the 6-hour cache. Missing entries are fetched one by one (the WCA client keeps 1 request per second). If the WCA fails, the whole call fails. |
+| `SeasonSetupService` | Create and update a draft season (validation of code, dates, N and X, events). Add or recategorize a competition, which must start inside the season and not be cancelled. Start proposal and confirm. |
+| `SeasonScoringService` | Process a competition, recalculate the standings, manual adjustments, close proposal and confirm. |
+| `ILeagueApi.ProcessCompetitionAsync` | Public entry for the Hangfire jobs (panel actions in PR 3, nightly job in PR 5) |
+
+**Start proposal.** Only for a draft season. It can be recomputed; each run replaces the previous one.
+- **Participants.** Accounts with a WCA ID (Identity) that are not opted out, that are members at the season start (or
+  now, if the start has passed) with the 48-hour gap rule (Membership periods), and that the WCA knows.
+- **Snapshots.**
+  - One max-rankings snapshot per track over all participants.
+  - A start SOR AMS per participant for their track.
+- **Divisions.**
+  - The resulting division of the last closed season each person played (`Divisions.Continue`).
+  - With "rebalance", by SOR AMS (`Divisions.BySorAms`).
+  - Familiares is everyone whose last season was in Familiares. It is held with 3 or more.
+- **Fallback.** When no member has a result of a kind in an event, the fallback is 0. Any value is added to every member
+  alike, so it cannot change an order (D-082).
+
+**Confirm start.** Only one season can be `running` or `closing` at a time.
+
+**Process a competition.**
+1. Takes the stored results snapshot, or the first fetch.
+2. Keeps the participants who were members at the first day (Madrid 00:00), using membership periods ending after first
+   day − 49 h.
+3. Scores each track with the engine (Familiares only when held).
+4. Replaces the competition's rows and rewrites the standings.
+
+**Close.**
+- **Proposal.**
+  - Fresh ranks (cache of 6 hours), close max rankings and the close SOR AMS of the standard participants.
+  - Standings whose promotion ties are broken by the close SOR AMS. The season goes to `closing`.
+  - It can be recomputed.
+- **Confirm.** The season goes to `closed`, and its `next_division` values feed the next season's start proposal.
+
 ## Tests
 
-`tests/Ams.League.Tests` has one or more tests per rule. They include both reglamento examples:
+`tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
+PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
+close, next season and rebalance) and the validations. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.

@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Integrations\Ams.Wca\Ams.Wca.csproj" />
+    <ProjectReference Include="..\Ams.Competitions\Ams.Competitions.csproj" />
+    <ProjectReference Include="..\Ams.Identity\Ams.Identity.csproj" />
+    <ProjectReference Include="..\Ams.Membership\Ams.Membership.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ams.League.Tests" />

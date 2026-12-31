@@ -20,6 +20,21 @@ internal sealed class MembershipService(
 {
     private static readonly string[] NifField = ["nif"];
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MembershipSpan>>> GetMembershipSpansAsync(
+        IReadOnlyCollection<Guid> accountIds, DateTimeOffset endsAfter, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(accountIds);
+        var ids = accountIds.Distinct().ToArray();
+        var rows = await db.Periods.AsNoTracking()
+            .Where(p => ids.Contains(p.AccountId) && p.EndsAt > endsAfter)
+            .OrderBy(p => p.StartsAt)
+            .Select(p => new { p.AccountId, p.StartsAt, p.EndsAt })
+            .ToListAsync(cancellationToken);
+        return rows
+            .GroupBy(r => r.AccountId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<MembershipSpan>)g.Select(r => new MembershipSpan(r.StartsAt, r.EndsAt)).ToList());
+    }
+
     public async Task<MemberProfile?> GetProfileAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.AccountId == accountId, cancellationToken);
