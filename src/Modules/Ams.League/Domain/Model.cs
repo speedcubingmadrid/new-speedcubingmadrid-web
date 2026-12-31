@@ -49,7 +49,7 @@ internal sealed record Entrant(string WcaId, int Division, long SorAms);
 /// <param name="DivisionPosition">Shown position in the division (equal SOR share it).</param>
 /// <param name="DivisionOrder">Order after the SOR AMS tie-break; the points follow it.</param>
 /// <param name="TieBreakSorAms">SOR AMS that broke the tie (only when <paramref name="Tied"/>).</param>
-/// <param name="NeedsReview">Equal SOR and equal SOR AMS: ordered by WCA ID, the board should look at it.</param>
+/// <param name="FullTie">Equal SOR and equal SOR AMS: everyone in it gets the points of the highest place they share.</param>
 internal sealed record CompetitionScore(
     string WcaId,
     int Division,
@@ -60,7 +60,7 @@ internal sealed record CompetitionScore(
     bool Tied,
     long? TieBreakSorAms,
     int Points,
-    bool NeedsReview);
+    bool FullTie);
 
 /// <summary>A participant of the season in a track, with the SOR AMS used during the season (start or mid-season join).</summary>
 internal sealed record SeasonParticipant(string WcaId, int Division, long SorAms);

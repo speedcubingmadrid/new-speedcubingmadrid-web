@@ -1,0 +1,86 @@
+# Liga AMS
+
+The Liga AMS ranks the association's members by their results in Madrid competitions, in divisions, over a season. The
+rules are the reglamento's; how they are computed is in [the technical page](../technical/league.md). This page covers the
+board's screens (panel, "Liga AMS"). The public pages and Mi cuenta come later (phase 2, PR 4).
+
+## Seasons
+
+- **Liga AMS** (board) lists the seasons with their dates, state (En preparación, En curso, Cerrándose, Cerrada), number
+  of participants and competitions.
+- **Nueva temporada** asks for:
+  - a code (it goes in the public address, e.g. `2027`) and a name;
+  - the first and last day;
+  - N (most people per division), X (most points per competition, between half of N and N − 1; it is also the fewest
+    people a division can have) and the most points of Familiares;
+  - the WCA events that count, for the Liga and for Familiares.
+- While the season has not started, **Editar** changes any of this.
+
+## Starting a season
+
+1. Add the competitions (see below). They can also be added later.
+2. **Calcular la propuesta de inicio.** It runs in the background (a few seconds per new participant, because it asks the
+   WCA for each person's ranks). The banner at the top shows that it is running and then the result: participants, the
+   size of each division and the Familiares participants.
+   - Participants are the members on the first day (or today, if it has passed) with a WCA ID, the WCA knows them and they
+     are not marked "no participa".
+   - Everyone goes to the division they earned at the close of the last season they played. New people go where their SOR
+     AMS puts them.
+   - **Reequilibrar por SOR AMS** ignores the previous divisions and orders everyone by SOR AMS.
+   - Familiares is held only with 3 or more participants.
+3. Check the proposed divisions below. Recalculate as often as needed.
+4. **Empezar la temporada** (after a confirmation; it asks to confirm your sign-in if it is older than 15 minutes). Only
+   one season can be running at a time.
+
+## Competitions
+
+- The list offers the Madrid competitions inside the season dates; any other can be added by its WCA identifier. It must
+  start inside the season and not be cancelled.
+- Each competition has a category: Bronce (points × 1), Plata (× 2) or Oro (× 3). It can be changed at any time; the
+  points change the next time it is processed.
+- **Procesar** (running season) takes the results from the WCA and gives the points. It fails with a clear message when
+  the WCA has not published the results yet. Only people who were members on the competition's first day score.
+- **Reprocesar** recomputes from the stored results. **Descargar de nuevo** fetches them again from the WCA, for when the
+  WCA has corrected them.
+- **Resultados** shows each division: position in the division (ties marked), name, SOR, overall position and points.
+  Equal SOR share the shown position ("empate"), but the points follow the season SOR AMS (the better one gets the
+  higher place's points). With the same SOR and the same SOR AMS ("empate total") all of them get the points of the
+  highest place they share and the places below give points to nobody (board decision 2026-12-31): two people tied 2nd
+  with X = 6 in Oro get 15 each, the 12 of 3rd place go to nobody and the next person gets the 9 of 4th place.
+- **Quitar** takes a competition out of the season and its points out of the standings.
+
+## During the season
+
+- **Clasificación**: each division with position, points, SOR AMS and, once the close proposal exists, who goes up or down.
+- **Ajustar puntos**: adds or subtracts points to one person with a reason (3-500 characters). The adjustments are listed
+  and recorded.
+- **Recalcular todas las competiciones**: reprocesses every competition from the stored results.
+- Only one of these background actions runs at a time per season; the buttons are disabled meanwhile.
+
+## Closing a season
+
+1. **Calcular la propuesta de cierre** (in the background): takes fresh ranks for the close SOR AMS, decides ties for a
+   promotion place and marks who goes up and down. The season goes to "Cerrándose". It can be recalculated.
+2. Review the movements. When the last division would end too big, its lowest people start a new division (board decision
+   of 2026-12-31: whoever would go down if there were one more division goes to it).
+3. **Cerrar la temporada** (after a confirmation and a recent sign-in). It cannot be undone. The divisions of the next
+   season start from here.
+
+## "No participa"
+
+- A member who asks the board not to take part is marked by WCA ID in **No participan** (Liga AMS page), after a
+  confirmation that explains the effect.
+- The person leaves the running season at once, with their results and adjustments. Every processed competition is then
+  recalculated in the background from the stored results: the others move up in each competition **and get the points of
+  their new place**, and the standings are rewritten.
+- While another action of the running season is in progress the mark is refused ("Ya hay una acción de esta temporada en
+  marcha"), so the recalculation can always start at once.
+- The person is not in later seasons until the mark is removed. **Quitar la marca** also asks for a confirmation (name and
+  WCA ID shown) so nobody is added by mistake. It does not put them back into the running season.
+
+## Records
+
+Every action (create, edit, add or remove a competition, each background action, start, close, adjustment, "no
+participa") is in the audit log (Sistema), without personal data beyond the account id.
+
+Back to [functional index](README.md).

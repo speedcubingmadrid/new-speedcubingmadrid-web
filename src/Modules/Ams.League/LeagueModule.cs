@@ -1,3 +1,4 @@
+using Ams.League.Admin;
 using Ams.League.Application;
 using Ams.League.Contracts;
 using Ams.League.Infrastructure;
@@ -5,6 +6,7 @@ using Ams.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Ams.League;
 
@@ -19,14 +21,20 @@ public static class LeagueModule
         services.AddScoped<PersonRanksProvider>();
         services.AddScoped<SeasonSetupService>();
         services.AddScoped<SeasonScoringService>();
+        services.AddScoped<LeagueJobService>();
+        services.AddScoped<OptOutService>();
+        services.AddScoped<LeagueAdminQueries>();
         services.AddScoped<ILeagueApi, LeagueApi>();
+
+        // The host replaces it with Hangfire's heavy queue when Hangfire is on.
+        services.TryAddSingleton<ILeagueJobScheduler, InProcessLeagueJobScheduler>();
         return services;
     }
 
-    /// <summary>No endpoints yet: the panel (PR 3) and the public pages (PR 4) add them.</summary>
+    /// <summary>Panel API (PR 3); the public pages come with PR 4.</summary>
     public static IEndpointRouteBuilder MapLeagueEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        return endpoints;
+        return LeagueAdminEndpoints.Map(endpoints);
     }
 }

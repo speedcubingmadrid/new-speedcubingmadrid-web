@@ -1,4 +1,5 @@
 using Ams.Api.IntegrationTests.Infrastructure;
+using Ams.Api.IntegrationTests.Membership;
 using Ams.Competitions.Infrastructure;
 using Ams.Identity.Contracts;
 using Ams.Identity.Infrastructure;
@@ -8,6 +9,10 @@ using Ams.League.Infrastructure;
 using Ams.Membership.Infrastructure;
 using Ams.Wca;
 using Ams.Wca.Testing;
+using System.Net;
+using System.Text.Json;
+using Ams.SharedKernel.Security;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +40,7 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
             services.RemoveOutboxDispatcher();
             services.RemoveAll<IWcaClient>();
             services.AddSingleton<IWcaClient>(_wca);
+            services.AddTransient<IStartupFilter, TestAdminLoginFilter>();
         }));
     }
 
@@ -218,6 +224,166 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         Assert.Equal("season_no_proposal", (await InScope(sp => setup(sp).ConfirmStartAsync(seasonId, default))).Error.Code);
         Assert.Equal("season_not_running",
             (await InScope(sp => sp.GetRequiredService<SeasonScoringService>().RecalculateStandingsAsync(seasonId, default))).Error.Code);
+    }
+
+    private ApiClient NewClient() => new(_factory.CreateClient(new WebApplicationFactoryClientOptions
+    {
+        BaseAddress = new Uri("https://localhost"),
+        HandleCookies = false,
+        AllowAutoRedirect = false,
+    }));
+
+    private async Task<ApiClient> AdminAsync(string roles = AdminAuth.RoleBoard)
+    {
+        var client = NewClient();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync($"/__test/admin-login?email=junta@example.test&roles={roles}&accountId={Guid.NewGuid()}")).StatusCode);
+        var csrf = await client.GetAsync("/api/admin/csrf");
+        if (csrf.IsSuccessStatusCode)
+        {
+            client.SetCsrfToken((await ApiClient.JsonAsync(csrf)).GetProperty("token").GetString()!);
+        }
+
+        return client;
+    }
+
+    /// <summary>Waits for a background league job (in-process scheduler in tests) and returns its final view.</summary>
+    private static async Task<JsonElement> JobAsync(ApiClient admin, HttpResponseMessage accepted)
+    {
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+        var id = (await ApiClient.JsonAsync(accepted)).GetProperty("id").GetString();
+        for (var i = 0; i < 200; i++)
+        {
+            var job = await ApiClient.JsonAsync(await admin.GetAsync($"/api/admin/league/jobs/{id}"));
+            if (job.GetProperty("status").GetString() is "succeeded" or "failed")
+            {
+                return job;
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("League job did not finish.");
+    }
+
+    private static async Task WaitIdleAsync(ApiClient admin, string seasonId)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var detail = await ApiClient.JsonAsync(await admin.GetAsync($"/api/admin/league/seasons/{seasonId}"));
+            var last = detail.GetProperty("lastJob");
+            if (last.ValueKind == JsonValueKind.Null || last.GetProperty("status").GetString() is "succeeded" or "failed")
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("League job did not finish.");
+    }
+
+    [Fact]
+    public async Task The_board_runs_a_season_through_the_panel_api()
+    {
+        var people = new List<(Guid Id, string WcaId)>();
+        for (var i = 1; i <= 5; i++)
+        {
+            people.Add(await MemberAsync("Panel" + (char)('A' + i), i * 100));
+        }
+
+        var admin = await AdminAsync();
+        var code = "p-" + Letters().ToLowerInvariant();
+        var body = new
+        {
+            code,
+            name = "Liga panel",
+            startsOn = Today.AddDays(-10),
+            endsOn = Today.AddDays(100),
+            maxPerDivision = 4,
+            maxPoints = 2,
+            familyMaxPoints = 3,
+            events = new[] { "333", "222" },
+            familyEvents = new[] { "333" },
+        };
+        var bad = await admin.PostAsync("/api/admin/league/seasons", body with { maxPoints = 4 });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var problem = await ApiClient.JsonAsync(bad);
+        Assert.Equal("max_points_out_of_range", problem.GetProperty("code").GetString());
+        Assert.StartsWith("Los puntos máximos", problem.GetProperty("title").GetString(), StringComparison.Ordinal);
+
+        var created = await admin.PostAsync("/api/admin/league/seasons", body);
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var seasonId = (await ApiClient.JsonAsync(created)).GetProperty("id").GetString()!;
+        var url = $"/api/admin/league/seasons/{seasonId}";
+
+        // Start: proposal in the background, then confirm.
+        var proposal = await JobAsync(admin, await admin.PostAsync($"{url}/start-proposal", new { rebalance = false }));
+        Assert.Equal("succeeded", proposal.GetProperty("status").GetString());
+        var detail = await ApiClient.JsonAsync(await admin.GetAsync(url));
+        Assert.Equal([5], detail.GetProperty("divisionSizes").EnumerateArray().Select(x => x.GetInt32()));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/start")).StatusCode);
+
+        // A silver competition: invalid category refused, then processed.
+        var compId = "LigaPanel" + Letters(6) + "2099";
+        _wca.Add(Competition(compId, Today.AddDays(-3)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsync($"{url}/competitions/{compId}", new { category = "platinum" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"{url}/competitions/{compId}", new { category = "silver" })).StatusCode);
+        var candidates = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/candidates"));
+        Assert.Contains(candidates.EnumerateArray(), c => c.GetProperty("id").GetString() == compId && c.GetProperty("added").GetBoolean());
+
+        var early = await JobAsync(admin, await admin.PostAsync($"{url}/competitions/{compId}/process", new { refresh = false }));
+        Assert.Equal(("failed", "results_not_published"), (early.GetProperty("status").GetString(), early.GetProperty("errorCode").GetString()));
+        _wca.Results[compId] = [.. people.Select((p, i) => new WcaResult("333", "f", i + 1, p.WcaId))];
+        var processed = await JobAsync(admin, await admin.PostAsync($"{url}/competitions/{compId}/process", new { refresh = false }));
+        Assert.Equal("succeeded", processed.GetProperty("status").GetString());
+
+        var results = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/competitions/{compId}/results"));
+        Assert.Equal([4, 2, 0, 0, 0], results.EnumerateArray().Select(r => r.GetProperty("points").GetInt32())); // X = 2, silver × 2
+        var participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
+        Assert.Equal(4, participants.EnumerateArray().First().GetProperty("points").GetInt32());
+
+        // Adjustment with a reason.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{url}/adjustments", new { accountId = people[4].Id, points = 3, reason = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/adjustments", new { accountId = people[4].Id, points = 3, reason = "Penalización anulada" })).StatusCode);
+        var adjustments = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/adjustments"));
+        Assert.Equal("Penalización anulada", adjustments.EnumerateArray().Single().GetProperty("reason").GetString());
+
+        // "No participa": the first leaves the season and the rest are rescored (the second now wins the 4 points).
+        // "No participa": refused while an action of the running season is in progress (the rescore must be queued at once).
+        var busy = await InScope(async sp =>
+        {
+            var db = sp.GetRequiredService<LeagueDbContext>();
+            var job = new LeagueJob { Id = Guid.CreateVersion7(), SeasonId = Guid.Parse(seasonId), Kind = LeagueJobKind.Rescore, CreatedAt = DateTimeOffset.UtcNow };
+            db.Jobs.Add(job);
+            await db.SaveChangesAsync();
+            return job.Id;
+        });
+        var refused = await admin.PostAsync("/api/admin/league/opt-outs", new { wcaId = people[0].WcaId });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("league_job_running", (await ApiClient.JsonAsync(refused)).GetProperty("code").GetString());
+        await InScope(sp => sp.GetRequiredService<LeagueDbContext>().Jobs.Where(j => j.Id == busy).ExecuteDeleteAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/admin/league/opt-outs", new { wcaId = "2099ZZZZ99" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync("/api/admin/league/opt-outs", new { wcaId = people[0].WcaId })).StatusCode);
+        await WaitIdleAsync(admin, seasonId);
+        participants = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/participants"));
+        Assert.DoesNotContain(participants.EnumerateArray(), p => p.GetProperty("wcaId").GetString() == people[0].WcaId);
+        results = await ApiClient.JsonAsync(await admin.GetAsync($"{url}/competitions/{compId}/results"));
+        Assert.Equal(4, results.EnumerateArray().Single(r => r.GetProperty("wcaId").GetString() == people[1].WcaId).GetProperty("points").GetInt32());
+        var optOuts = await ApiClient.JsonAsync(await admin.GetAsync("/api/admin/league/opt-outs"));
+        Assert.Contains(optOuts.EnumerateArray(), o => o.GetProperty("accountId").GetGuid() == people[0].Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/league/opt-outs/{people[0].Id}")).StatusCode);
+
+        // Close.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/close")).StatusCode);
+        var close = await JobAsync(admin, await admin.PostAsync($"{url}/close-proposal"));
+        Assert.Equal("succeeded", close.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/close")).StatusCode);
+        Assert.Equal("closed", (await ApiClient.JsonAsync(await admin.GetAsync(url))).GetProperty("status").GetString());
+
+        // Only the board.
+        var editor = await AdminAsync(AdminAuth.RoleContentEditor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await editor.GetAsync("/api/admin/league/seasons")).StatusCode);
     }
 
     private Task<int> SnapshotsAsync(string competitionId) => InScope(sp =>
