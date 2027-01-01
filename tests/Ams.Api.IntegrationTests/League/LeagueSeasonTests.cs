@@ -55,7 +55,7 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<LeagueDbContext>();
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE league.seasons, league.opt_outs, league.person_ranks, league.family_requests CASCADE");
+            "TRUNCATE league.seasons, league.opt_outs, league.person_ranks, league.family_requests, league.wca_reminders, league.competition_reminders, league.wca_matches CASCADE");
     }
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
@@ -748,6 +748,66 @@ public sealed class LeagueSeasonTests : IAsyncLifetime
         Assert.Equal("succeeded", job?.Status);
         using var summary = JsonDocument.Parse(job!.Summary!);
         Assert.Equal((0, 0), (summary.RootElement.GetProperty("processed").GetInt32(), summary.RootElement.GetProperty("joined").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Members_without_a_wca_id_are_reminded_after_a_madrid_competition_and_told_about_name_matches()
+    {
+        // A member with no WCA account, one whose WCA account waits for its ID, and a newcomer of the competition named like the first.
+        var unlinked = await MemberAsync("Sinwca" + Letters(), 100);
+        var waiting = await MemberAsync("Espera" + Letters(), 100);
+        await InScope(async sp =>
+        {
+            var accounts = sp.GetRequiredService<IdentityDbContext>().Accounts;
+            await accounts.Where(a => a.Id == unlinked.Id).ExecuteUpdateAsync(s => s.SetProperty(a => a.WcaId, (string?)null));
+            return await accounts.Where(a => a.Id == waiting.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.WcaId, (string?)null).SetProperty(a => a.WcaUserId, 900_000 + Random.Shared.Next(99_999)));
+        });
+        var lastName = await InScope(sp => sp.GetRequiredService<IdentityDbContext>().Accounts.Where(a => a.Id == unlinked.Id).Select(a => a.LastName).SingleAsync());
+
+        var start = Today.AddDays(-5);
+        var compId = "Aviso" + Letters(6) + "2099";
+        var newcomer = start.Year + Letters() + "01";
+        var veteran = "2010" + Letters() + "01";
+        _wca.Add(Competition(compId, start));
+        _wca.Results[compId] = [new WcaResult("333", "f", 1, newcomer), new WcaResult("333", "f", 2, veteran)];
+        _wca.PersonRanks[newcomer] = new WcaPersonRanks($"Liga {lastName} (新人)", new Dictionary<string, WcaEventRanks> { ["333"] = new(9000, 8000) });
+        _wca.PersonRanks[veteran] = new WcaPersonRanks($"Liga {lastName}", new Dictionary<string, WcaEventRanks> { ["333"] = new(10, 9) });
+        await InScope(sp => sp.GetRequiredService<ICompetitionsApi>().GetCompetitionAsync(compId, fetchIfUnknown: true, default));
+
+        var night = await InScope(sp => sp.GetRequiredService<WcaReminderService>().RunNightlyAsync(default));
+        Assert.True(night.Reminded >= 1);
+        var reminder = await _mail.WaitForAsync(_emails[unlinked.Id], m => m.Subject == "Vincula tu cuenta de la WCA para sumar puntos en la Liga AMS");
+        Assert.Contains("Si has competido en ", reminder.TextBody, StringComparison.Ordinal); // one a day: the latest Madrid competition
+        var match = await _mail.WaitForAsync(_emails[unlinked.Id], m => m.Subject == "¿Eres tú? Vincula tu cuenta de la WCA");
+        Assert.Contains(newcomer, match.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain(veteran, match.TextBody, StringComparison.Ordinal); // an older WCA ID is not new
+        Assert.False(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().WcaReminders.AnyAsync(r => r.AccountId == waiting.Id)));
+
+        // A second night does nothing more for that competition.
+        await InScope(sp => sp.GetRequiredService<WcaReminderService>().RunNightlyAsync(default));
+        Assert.Equal(1, await InScope(sp => sp.GetRequiredService<LeagueDbContext>().WcaReminders.CountAsync(r => r.AccountId == unlinked.Id)));
+        Assert.Equal(1, await InScope(sp => sp.GetRequiredService<LeagueDbContext>().WcaMatches.CountAsync(m => m.AccountId == unlinked.Id)));
+
+        // The panel lists both groups and the match; a reminder by hand the same day is skipped; the match can be dismissed.
+        var admin = await AdminAsync();
+        var pending = await ApiClient.JsonAsync(await admin.GetAsync("/api/admin/league/wca-pending"));
+        Assert.Contains(pending.GetProperty("withoutWcaAccount").EnumerateArray(), m => m.GetProperty("accountId").GetGuid() == unlinked.Id && m.GetProperty("lastReminderAt").ValueKind == JsonValueKind.String);
+        Assert.Contains(pending.GetProperty("waitingWcaId").EnumerateArray(), m => m.GetProperty("accountId").GetGuid() == waiting.Id);
+        var item = pending.GetProperty("matches").EnumerateArray().Single(m => m.GetProperty("accountId").GetGuid() == unlinked.Id);
+        Assert.Equal((newcomer, compId), (item.GetProperty("wcaId").GetString(), item.GetProperty("competitionName").GetString()));
+        var sent = await ApiClient.JsonAsync(await admin.PostAsync("/api/admin/league/wca-pending/remind", new { accountIds = new[] { unlinked.Id, waiting.Id } }));
+        Assert.Equal((0, 1), (sent.GetProperty("sent").GetInt32(), sent.GetProperty("skipped").GetInt32())); // the waiting one is not a target
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/league/wca-pending/matches/{item.GetProperty("id").GetString()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/league/wca-pending/matches/{item.GetProperty("id").GetString()}")).StatusCode);
+        pending = await ApiClient.JsonAsync(await admin.GetAsync("/api/admin/league/wca-pending"));
+        Assert.DoesNotContain(pending.GetProperty("matches").EnumerateArray(), m => m.GetProperty("accountId").GetGuid() == unlinked.Id);
+
+        // Once the member links a WCA ID the nightly job forgets the match.
+        await InScope(sp => sp.GetRequiredService<IdentityDbContext>().Accounts.Where(a => a.Id == unlinked.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.WcaId, newcomer)));
+        await InScope(sp => sp.GetRequiredService<WcaReminderService>().RunNightlyAsync(default));
+        Assert.False(await InScope(sp => sp.GetRequiredService<LeagueDbContext>().WcaMatches.AnyAsync(m => m.AccountId == unlinked.Id)));
     }
 
     private Task<int> SnapshotsAsync(

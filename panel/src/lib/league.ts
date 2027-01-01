@@ -184,3 +184,9 @@ export function formatWcaResult(eventId: string, kind: "single" | "average", val
   }
   return centiseconds(value);
 }
+
+/** Toast after "Enviar recordatorio" (members without a WCA ID). */
+export function remindersSentText(sent: number, skipped: number): string {
+  const main = sent === 0 ? "No se ha enviado ningún recordatorio" : sent === 1 ? "Recordatorio enviado a 1 socio" : `Recordatorio enviado a ${sent} socios`;
+  return skipped > 0 ? `${main} (${skipped} ya lo había${skipped === 1 ? "" : "n"} recibido hoy).` : `${main}.`;
+}

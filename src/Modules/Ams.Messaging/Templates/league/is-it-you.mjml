@@ -1,0 +1,10 @@
+<mj-section>
+  <mj-column>
+    <mj-text>Hola, {{ first_name }}.</mj-text>
+    <mj-text>En los resultados de {{ competition_name }} aparece una persona nueva con un nombre como el tuyo: {{ wca_name }} (WCA ID {{ wca_id }}). ¿Eres tú?</mj-text>
+    <mj-text>Si eres tú, vincula tu cuenta de la WCA en la web de la AMS (Mi cuenta → Acceso, entrando con la WCA) para sumar puntos en la Liga AMS. No vinculamos nada sin que lo confirmes.</mj-text>
+    <mj-button href="{{ account_url }}">Vincular mi cuenta de la WCA</mj-button>
+    <mj-text>Perfil en la WCA: <a href="{{ wca_url }}">{{ wca_url }}</a></mj-text>
+    <mj-text>Si no eres tú, no tienes que hacer nada.</mj-text>
+  </mj-column>
+</mj-section>

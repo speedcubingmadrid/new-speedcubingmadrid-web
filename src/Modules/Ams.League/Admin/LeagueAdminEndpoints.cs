@@ -96,7 +96,30 @@ internal static class LeagueAdminEndpoints
         family.MapGet("/{requestId:guid}", GetFamilyRequest).Produces<FamilyRequestDetail>().ProducesProblem(404);
         family.MapPost("/{requestId:guid}/approve", ApproveFamilyRequest).Produces<FamilyApproval>().ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
         family.MapPost("/{requestId:guid}/reject", RejectFamilyRequest).Produces(204).ProducesProblem(400).ProducesProblem(404).ProducesProblem(409);
+
+        var wca = league.MapGroup("/wca-pending");
+        wca.MapGet("/", (WcaReminderService s, CancellationToken ct) => s.ListAsync(ct)).Produces<UnlinkedMembersView>();
+        wca.MapPost("/remind", SendWcaReminders).Produces<RemindersSent>();
+        wca.MapDelete("/matches/{matchId:guid}", DismissWcaMatch).Produces(204).ProducesProblem(404);
         return endpoints;
+    }
+
+    private static async Task<IResult> SendWcaReminders(WcaRemindBody body, ClaimsPrincipal user, WcaReminderService s, IAuditLog audit, CancellationToken ct)
+    {
+        var result = await s.SendAsync(body.AccountIds, ActorId(user), ct);
+        await audit.RecordAsync("league.wca_reminders_sent", "league", "wca-pending", new { result.Sent, result.Skipped, all = body.AccountIds is null }, ct);
+        return TypedResults.Ok(result);
+    }
+
+    private static async Task<IResult> DismissWcaMatch(Guid matchId, ClaimsPrincipal user, WcaReminderService s, IAuditLog audit, CancellationToken ct)
+    {
+        if (!await s.DismissAsync(matchId, ActorId(user), ct))
+        {
+            return Problem(Error.NotFound("wca_match_not_found", "No such pending match."));
+        }
+
+        await audit.RecordAsync("league.wca_match_dismissed", "league_wca_match", matchId.ToString(), null, ct);
+        return TypedResults.NoContent();
     }
 
     private static ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

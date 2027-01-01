@@ -12,7 +12,7 @@ One PostgreSQL 17 database, **one schema per module**, no foreign keys across sc
 | `messaging` | Messaging | `email_log` (+ `scrubbed_at`), `email_bounces`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `competitions` | Competitions | `competitions`, `results_snapshots`, `outbox_messages`, `__ef_migrations_history` (see below) |
 | `audit` | Audit | `audit_log`, `legal_records`, `alert_state`, `__ef_migrations_history` |
-| `league` | League | `seasons`, `season_competitions`, `participants`, `sor_ams_snapshots`, `max_rankings_snapshots`, `competition_results`, `standings`, `manual_adjustments`, `opt_outs`, `person_ranks`, `jobs`, `family_requests`, `removed_competitions`, `__ef_migrations_history` (no outbox; see [league.md](league.md#data)) |
+| `league` | League | `seasons`, `season_competitions`, `participants`, `sor_ams_snapshots`, `max_rankings_snapshots`, `competition_results`, `standings`, `manual_adjustments`, `opt_outs`, `person_ranks`, `jobs`, `family_requests`, `removed_competitions`, `wca_reminders`, `competition_reminders`, `wca_matches`, `__ef_migrations_history` (no outbox; see [league.md](league.md#data)) |
 | `hangfire` | Hangfire.PostgreSql | managed by Hangfire (created on first start) |
 
 ## Conventions

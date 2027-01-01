@@ -115,3 +115,6 @@ internal sealed record FamilyApproveBody(Guid SeasonId);
 
 /// <summary>Reject a Familiares request; the reason is sent to the member.</summary>
 internal sealed record FamilyRejectBody(string? Reason);
+
+/// <summary><c>POST /wca-pending/remind</c>: the members to remind; null = every member without a WCA account linked.</summary>
+internal sealed record WcaRemindBody(IReadOnlyList<Guid>? AccountIds = null);

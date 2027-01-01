@@ -12,6 +12,7 @@ import {
   jobOutcome,
   maxPointsRange,
   movementLabel,
+  remindersSentText,
   seasonStatusLabel,
   trackLabel,
 } from "./league";
@@ -90,5 +91,13 @@ describe("Familiares helpers", () => {
 describe("nightly job", () => {
   it("names the nightly job", () => {
     expect(jobKindLabel("nightly")).toBe("Proceso nocturno");
+  });
+});
+
+describe("members without a WCA ID", () => {
+  it("summarises the reminders sent", () => {
+    expect(remindersSentText(3, 0)).toBe("Recordatorio enviado a 3 socios.");
+    expect(remindersSentText(1, 1)).toBe("Recordatorio enviado a 1 socio (1 ya lo había recibido hoy).");
+    expect(remindersSentText(0, 2)).toBe("No se ha enviado ningún recordatorio (2 ya lo habían recibido hoy).");
   });
 });

@@ -28,6 +28,7 @@ public static class LeagueModule
         services.AddScoped<OptOutService>();
         services.AddScoped<FamilyRequestService>();
         services.AddScoped<LeagueNightlyService>();
+        services.AddScoped<WcaReminderService>();
         services.AddScoped<IDomainEventHandler<AccountErased>, LeagueErasureHandler>();
         services.AddScoped<LeagueAdminQueries>();
         services.AddScoped<LeaguePublicQueries>();

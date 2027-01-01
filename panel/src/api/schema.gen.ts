@@ -2035,6 +2035,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/league/wca-pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnlinkedMembersView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league/wca-pending/matches/{matchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    matchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league/wca-pending/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WcaRemindBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemindersSent"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/legal-records": {
         parameters: {
             query?: never;
@@ -9481,6 +9653,12 @@ export interface components {
             nif?: null | string;
             phone?: null | string;
         };
+        RemindersSent: {
+            /** Format: int32 */
+            sent: number;
+            /** Format: int32 */
+            skipped: number;
+        };
         ResendWelcomeResponse: {
             queued: boolean;
         };
@@ -9673,6 +9851,20 @@ export interface components {
             /** @default  */
             password: string;
         };
+        UnlinkedMember: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: date-time */
+            lastReminderAt: null | string;
+            name: string;
+            username: string;
+            wcaAccountLinked: boolean;
+        };
+        UnlinkedMembersView: {
+            matches: components["schemas"]["WcaMatchItem"][];
+            waitingWcaId: components["schemas"]["UnlinkedMember"][];
+            withoutWcaAccount: components["schemas"]["UnlinkedMember"][];
+        };
         UpcomingCompetitionsResponse: {
             competitions: components["schemas"]["CompetitionDto"][];
             /** Format: date-time */
@@ -9815,6 +10007,19 @@ export interface components {
             password: string;
             returnUrl?: null | string;
         };
+        WcaMatchItem: {
+            /** Format: uuid */
+            accountId: string;
+            competitionId: string;
+            competitionName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            wcaId: string;
+            wcaName: string;
+        };
         WcaPendingLinkResponse: {
             name: string;
             wcaId: null | string;
@@ -9823,6 +10028,9 @@ export interface components {
         };
         WcaRedirectResponse: {
             redirectUrl: string;
+        };
+        WcaRemindBody: {
+            accountIds?: null | string[];
         };
         WcaUnlinkBody: {
             /** @default  */

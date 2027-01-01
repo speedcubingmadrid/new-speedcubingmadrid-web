@@ -406,3 +406,64 @@ internal sealed class FamilyRequest
 
     public DateTimeOffset? ResolvedAt { get; set; }
 }
+
+/// <summary>A "Vincula tu cuenta de la WCA" reminder sent to a member without a WCA ID (league.wca_reminders).</summary>
+internal sealed class WcaReminder
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    /// <summary>The Madrid competition that triggered it; null when the board sent it from the panel.</summary>
+    public string? CompetitionId { get; set; }
+
+    public DateTimeOffset SentAt { get; set; }
+
+    /// <summary>Board account that sent it from the panel; null for the nightly job.</summary>
+    public Guid? SentBy { get; set; }
+}
+
+/// <summary>What the nightly job already did for a Madrid competition (league.competition_reminders).</summary>
+internal sealed class CompetitionReminder
+{
+    public string CompetitionId { get; set; } = string.Empty;
+
+    /// <summary>When the reminders went out (3 days after the end).</summary>
+    public DateTimeOffset? RemindedAt { get; set; }
+
+    /// <summary>When its new WCA IDs were compared with the members' names (once the results are published).</summary>
+    public DateTimeOffset? MatchedAt { get; set; }
+}
+
+/// <summary>Status values of <see cref="WcaMatch"/>.</summary>
+internal static class WcaMatchStatus
+{
+    public const string Pending = "pending";
+    public const string Dismissed = "dismissed";
+}
+
+/// <summary>
+/// A "¿Eres tú?" match (league.wca_matches): a new WCA ID of a Madrid competition whose public name looks like a member
+/// without a WCA ID. Only an e-mail is sent; nothing is linked. Deleted when the account gets a WCA ID or is erased.
+/// </summary>
+internal sealed class WcaMatch
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    public string WcaId { get; set; } = string.Empty;
+
+    /// <summary>Public WCA name of the WCA ID.</summary>
+    public string WcaName { get; set; } = string.Empty;
+
+    public string CompetitionId { get; set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public string Status { get; set; } = WcaMatchStatus.Pending;
+
+    public DateTimeOffset? DismissedAt { get; set; }
+
+    public Guid? DismissedBy { get; set; }
+}

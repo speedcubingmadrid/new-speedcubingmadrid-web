@@ -1,0 +1,9 @@
+Hola, {{ first_name }}.
+
+{{ if competition_name }}Si has competido en {{ competition_name }}, vincula{{ else }}Si has competido en algún torneo oficial de la WCA, vincula{{ end }} tu cuenta de la WCA en la web de la AMS para sumar puntos en la Liga AMS.
+
+Puedes vincularla aunque todavía no tengas WCA ID: la WCA lo asigna al publicar los resultados de tu primera competición y la web lo detecta sola.
+
+Vincular mi cuenta de la WCA: {{ account_url }}
+
+Si aún no has competido, no tienes que hacer nada.

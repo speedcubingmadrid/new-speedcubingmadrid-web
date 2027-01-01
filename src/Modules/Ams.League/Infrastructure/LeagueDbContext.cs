@@ -32,6 +32,12 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
 
     public DbSet<FamilyRequest> FamilyRequests => Set<FamilyRequest>();
 
+    public DbSet<WcaReminder> WcaReminders => Set<WcaReminder>();
+
+    public DbSet<CompetitionReminder> CompetitionReminders => Set<CompetitionReminder>();
+
+    public DbSet<WcaMatch> WcaMatches => Set<WcaMatch>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -61,6 +67,32 @@ internal sealed class LeagueDbContext(DbContextOptions<LeagueDbContext> options)
             b.Property(c => c.Name).HasMaxLength(200).IsRequired();
             b.Property(c => c.RescorePending).HasDefaultValue(false);
             b.HasOne<Season>().WithMany().HasForeignKey(c => c.SeasonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WcaReminder>(b =>
+        {
+            b.ToTable("wca_reminders");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64);
+            b.HasIndex(r => r.AccountId).HasDatabaseName("ix_wca_reminders_account");
+        });
+
+        modelBuilder.Entity<CompetitionReminder>(b =>
+        {
+            b.ToTable("competition_reminders");
+            b.HasKey(r => r.CompetitionId);
+            b.Property(r => r.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<WcaMatch>(b =>
+        {
+            b.ToTable("wca_matches", t => t.HasCheckConstraint("ck_wca_matches_status", "status IN ('pending','dismissed')"));
+            b.HasKey(m => m.Id);
+            b.Property(m => m.WcaId).HasMaxLength(10).IsRequired();
+            b.Property(m => m.WcaName).HasMaxLength(200).IsRequired();
+            b.Property(m => m.CompetitionId).HasColumnName("competition_wca_id").HasMaxLength(64).IsRequired();
+            b.Property(m => m.Status).HasMaxLength(16).IsRequired();
+            b.HasIndex(m => new { m.AccountId, m.WcaId }).IsUnique().HasDatabaseName("ux_wca_matches_account_wca");
         });
 
         modelBuilder.Entity<RemovedCompetition>(b =>

@@ -9,6 +9,7 @@ internal sealed partial class LeagueApi(
     SeasonScoringService scoring,
     LeagueJobService jobs,
     LeagueNightlyService nightly,
+    WcaReminderService reminders,
     LeagueDbContext db,
     ILogger<LeagueApi> logger) : ILeagueApi
 {
@@ -20,6 +21,17 @@ internal sealed partial class LeagueApi(
     public async Task RunNightlyAsync(CancellationToken cancellationToken)
     {
         await nightly.AddMadridCompetitionsAsync(cancellationToken);
+        try
+        {
+            await reminders.RunNightlyAsync(cancellationToken);
+        }
+#pragma warning disable CA1031 // The reminders must not stop the league job of the night.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            LogRemindersFailed(ex);
+        }
+
         var running = await db.Seasons.AsNoTracking()
             .Where(s => s.Status == SeasonStatus.Running)
             .Select(s => (Guid?)s.Id)
@@ -38,4 +50,7 @@ internal sealed partial class LeagueApi(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "League nightly skipped tonight: {Code}")]
     private partial void LogSkipped(string code);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "League nightly: the WCA reminders and matches failed; tried again the next night")]
+    private partial void LogRemindersFailed(Exception ex);
 }

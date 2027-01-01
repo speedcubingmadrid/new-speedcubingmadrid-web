@@ -172,12 +172,36 @@ points, tie and movement. It opens in Excel or LibreOffice. The download is reco
 
 The league results are kept, in every season: they are public WCA data and the history would look wrong without them
 (board decision 2026-12-31). The person no longer takes part in later seasons because they are no longer a member.
-Only the scoring data stays: their Familiares requests (with their comment and the board's reason) are deleted. A
+Only the scoring data stays: their Familiares requests (with their comment and the board's reason), the WCA reminders and the "¿Eres tú?" matches are deleted. A
 "no participa" mark also stays, so they stay out of the public standings.
+
+## Members without a WCA ID
+
+The WCA gives the WCA ID with the results of a person's first competition, so the web helps members link it as soon as it
+exists (Mi cuenta already shows "¿Has competido alguna vez…?" with "Vincular mi cuenta de la WCA" and "Todavía no he
+competido"):
+
+- **Three days after each Madrid competition**, members without a WCA account linked get "Vincula tu cuenta de la WCA para
+  sumar puntos en la Liga AMS" (it names the competition; at most one a day, for the latest competition). Minors: their
+  guardians. Members whose WCA account is linked but who have no ID yet get nothing: the nightly check finds the ID and
+  the league enrols them ("Ya participas en la Liga AMS", with the division).
+- **¿Eres tú?**: once the competition's results are published, each new WCA ID (of that year, not linked to anyone) whose
+  public name looks like the name of one of those members sends that member "¿Eres tú? Vincula tu cuenta de la WCA", with
+  the WCA ID, the name and a link to Mi cuenta → Acceso. **Nothing is linked by the name alone**: the person has to link
+  their WCA account. The same match is never mailed twice.
+- Panel, **Liga → Socios sin WCA**: both lists of members (with the date of the last reminder), "Enviar recordatorio" for
+  one person or for everyone without a WCA account (whoever got one that day is skipped), and the pending matches
+  (member, WCA ID linked to the WCA profile, WCA name, competition, date) with **Descartar**. A match disappears when the
+  member links a WCA ID.
+- Names match when they have the same words, ignoring accents, case, punctuation, "de / del / la / y…" and a part in
+  brackets; or when one name has at least two words, starts with the same first name and all its words are in the other
+  ("Ana García" and "Ana García López").
+- Hazte socio keeps the optional hint "¿Ya has competido alguna vez…?" pointing to Mi cuenta → Acceso, because linking
+  needs the password and a confirmation there (D-072, D-073).
 
 ## Records
 
 Every action (create, edit, add or remove a competition, each background action, start, close, adjustment, "no
-participa", Familiares requests sent, withdrawn, approved or rejected) is in the audit log (Sistema), without personal data beyond the account id.
+participa", Familiares requests sent, withdrawn, approved or rejected, reminders sent from the panel (counts) and matches dismissed) is in the audit log (Sistema), without personal data beyond the account id.
 
 Back to [functional index](README.md).
