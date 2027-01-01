@@ -46,6 +46,12 @@ public sealed class CompetitionsTests : IAsyncLifetime
 
         public Task<string?> GetUserWcaIdAsync(int userId, CancellationToken cancellationToken) =>
             current().GetUserWcaIdAsync(userId, cancellationToken);
+
+        public Task<IReadOnlyList<WcaResult>> GetCompetitionResultsAsync(string competitionId, CancellationToken cancellationToken) =>
+            current().GetCompetitionResultsAsync(competitionId, cancellationToken);
+
+        public Task<WcaPersonRanks?> GetPersonRanksAsync(string wcaId, CancellationToken cancellationToken) =>
+            current().GetPersonRanksAsync(wcaId, cancellationToken);
     }
 
     public async Task InitializeAsync()

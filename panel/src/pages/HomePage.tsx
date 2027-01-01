@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Alert, Anchor, Button, Card, Group, List, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useDashboard } from "../api/client";
+import { useFamilyRequests } from "../api/league";
 import {
   useDismissDuplicate,
   usePendings,
@@ -64,6 +65,25 @@ function DeletionRequests() {
             </Anchor>
           </Text>
         )}
+    </PendingSection>
+  );
+}
+
+/** Familiares requests waiting for the board (PR 4b). */
+function FamilyRequests() {
+  const list = useFamilyRequests();
+  if (!list.data) return null; // a failure here must not hide the rest of the home page
+  const pending = list.data.items.filter((r) => r.status === "pending").length;
+  return (
+    <PendingSection title="Solicitudes de Familiares" count={pending}>
+      {pending > 0 && (
+        <Text>
+          Hay solicitudes para entrar o salir de la División Familiares.{" "}
+          <Anchor component={Link} to="/liga/familiares">
+            Ir a Familiares
+          </Anchor>
+        </Text>
+      )}
     </PendingSection>
   );
 }
@@ -277,6 +297,7 @@ export function HomePage({ me }: { me: Me }) {
             Pendientes
           </Title>
           <DeletionRequests />
+          <FamilyRequests />
           <AccountPendings />
         </>
       ) : (

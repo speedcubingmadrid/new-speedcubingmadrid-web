@@ -66,4 +66,35 @@ public sealed class FakeWcaClient : IWcaClient
 
         return Task.FromResult(UserWcaIds.TryGetValue(userId, out var id) ? id : null);
     }
+
+    /// <summary>Results per competition id (missing = not published yet).</summary>
+    public Dictionary<string, List<WcaResult>> Results { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Name and world ranks per WCA ID (missing = the person does not exist).</summary>
+    public Dictionary<string, WcaPersonRanks> PersonRanks { get; } = new(StringComparer.Ordinal);
+
+    public Task<IReadOnlyList<WcaResult>> GetCompetitionResultsAsync(string competitionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        CallCount++;
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        IReadOnlyList<WcaResult> result = Results.TryGetValue(competitionId, out var r) ? r.ToList() : [];
+        return Task.FromResult(result);
+    }
+
+    public Task<WcaPersonRanks?> GetPersonRanksAsync(string wcaId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        CallCount++;
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        return Task.FromResult(PersonRanks.TryGetValue(wcaId, out var r) ? r : null);
+    }
 }

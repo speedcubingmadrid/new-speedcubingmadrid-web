@@ -106,6 +106,36 @@
 .banner--eventos {
   --overlay: var(--overlay-eventos);
 }
+/* Liga: the league background with the crest as its own layer (never cropped), no overlay; the <h1> is only for screen
+   readers and search (the crest says it). */
+.banner--liga::before {
+  content: none;
+}
+.banner--liga h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Same proportion as the background (2910 x 750, 3.88), so its top and bottom are never cut; phones keep a minimum height
+   and only lose the sides. */
+.banner--liga {
+  height: max(13rem, calc(100vw / 3.88));
+  min-height: 0;
+  padding-block: 0;
+}
+.banner--liga .banner__inner {
+  display: flex;
+  justify-content: center;
+}
+/* About 85 % of the banner height: max(13rem, 100vw / 3.88) x 0.85. */
+.banner--liga .banner__crest img {
+  display: block;
+  width: auto;
+  height: max(11rem, 21.9vw);
+}
 .banner + .section,
 .banner + .placeholder-notice {
   margin-top: 0;

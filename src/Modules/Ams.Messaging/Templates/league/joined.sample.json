@@ -1,0 +1,8 @@
+{
+  "first_name": "Luis",
+  "season_name": "Liga AMS 2027",
+  "family": false,
+  "division": 3,
+  "league_url": "https://localhost/liga",
+  "account_url": "https://localhost/cuenta?tab=liga"
+}

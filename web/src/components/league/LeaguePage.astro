@@ -1,0 +1,339 @@
+---
+// Liga AMS and Liga Familiares (same layout): season standings by division, or one competition's results, with the season
+// and competition filters as plain links/forms (works without JavaScript). Data: /api/league/*, cached 5 min by the API.
+import Base from '../../layouts/Base.astro';
+import Banner from '../Banner.astro';
+import { wcaProfileUrl, formatDate } from '../../lib/members';
+import {
+  categoryLabel,
+  leagueHref,
+  movementMarker,
+  seasonStatusLabel,
+  tieTitle,
+  updatedText,
+  type LeaguePageData,
+  type Track,
+} from '../../lib/league';
+
+interface Props {
+  track: Track;
+  data: LeaguePageData;
+}
+const { track, data } = Astro.props;
+const family = track === 'family';
+
+const text = {
+  title: family ? 'Liga Familiares' : 'Liga AMS',
+  description: family
+    ? 'Clasificación de la División Familiares de la Liga AMS: familiares de competidores en 3x3, 2x2 y Pyraminx.'
+    : 'Clasificación de la Liga AMS por divisiones: los socios de la AMS puntúan en las competiciones de Madrid.',
+  intro: family
+    ? 'División para familiares de competidores habituales. Una sola división, sin ascensos ni descensos, con podio.'
+    : 'Todos los socios con WCA ID participan. Puntúan según su puesto dentro de su división en cada competición de Madrid; al final de la temporada suben los 3 primeros de cada división y bajan al menos 3.',
+  season: 'Temporada',
+  competition: 'Competición',
+  wholeSeason: 'Toda la temporada',
+  show: 'Ver',
+  rank: 'Puesto',
+  name: 'Nombre',
+  wca: 'WCA ID',
+  points: 'Puntos',
+  sor: 'SOR',
+  movement: 'Fin de temporada',
+  none: 'Todavía no hay ninguna temporada de la Liga publicada.',
+  noFamily: 'La División Familiares no se disputa esta temporada: hacen falta al menos 3 participantes.',
+  empty: 'Todavía no hay nadie en esta clasificación.',
+  notFound: 'No existe esa temporada o competición.',
+  notProcessed: 'Esta competición todavía no tiene resultados en la Liga.',
+  error: 'No se ha podido cargar la Liga. Inténtalo de nuevo en unos minutos.',
+  rules: 'Reglamento de la Liga',
+  tied: 'empate',
+  fullTie: 'empate total',
+  zone: 'Las marcas de ascenso y descenso indican la zona en la que está cada persona mientras la temporada está en curso.',
+};
+
+const { failed, notFound, seasons, standings, results, competitionId } = data;
+const season = standings?.season ?? null;
+const showFamilyNotice = family && season !== null && !season.familyHeld;
+const running = season?.status === 'running';
+const other = family ? { href: leagueHref('standard', season), label: 'Liga AMS' } : { href: leagueHref('family', season), label: 'Liga Familiares' };
+---
+
+<Base title={text.title} description={text.description}>
+  <Banner title={text.title} image="liga">
+    <picture class="banner__crest">
+      <source
+        type="image/webp"
+        srcset="/images/liga-crest-320.webp 320w, /images/liga-crest-640.webp 640w, /images/liga-crest-1016.webp 1016w"
+        sizes="max(9.2rem, 18vw)"
+      />
+      <img
+        src="/images/liga-crest-320.png"
+        srcset="/images/liga-crest-320.png 320w, /images/liga-crest-640.png 640w, /images/liga-crest-1016.png 1016w"
+        sizes="max(9.2rem, 18vw)"
+        alt=""
+        width="1016"
+        height="1213"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+  </Banner>
+  <section class="section">
+    <div class="container">
+      <p>{text.intro}</p>
+      <p class="liga-links">
+        <a href="/docs/reglamento-liga-ams.pdf">{text.rules}</a> · <a href={other.href}>{other.label}</a>
+      </p>
+      <aside class="liga-sponsor" aria-label="Patrocinio">
+        <a href="https://www.gancube.com/" rel="noopener noreferrer sponsored" class="liga-sponsor__logo">
+          <img src="/images/gan-logo.png" alt="GAN" width="2000" height="438" loading="lazy" decoding="async" />
+        </a>
+        <div>
+          <p><strong>GAN: patrocinador fabricante exclusivo de la Liga AMS.</strong></p>
+          <p>
+            GAN patrocina todas las competiciones que forman parte de la Liga AMS, con sorteos exclusivos para fomentar la
+            participación de los socios en la misma.
+          </p>
+          <p>
+            Puedes conocer más sobre la marca en su web oficial:
+            <a href="https://www.gancube.com/" rel="noopener noreferrer sponsored">GAN cube</a>
+          </p>
+        </div>
+      </aside>
+      {failed ? (
+        <p role="alert">{text.error}</p>
+      ) : notFound ? (
+        <p role="alert">{text.notFound} <a href={family ? '/liga/familiares' : '/liga'}>{text.title}</a></p>
+      ) : seasons.length === 0 ? (
+        <p>{text.none}</p>
+      ) : standings && season ? (
+        <>
+          <form class="liga-filters" method="get" data-public-filter action={family ? '/liga/familiares' : '/liga'}>
+            <label>
+              <span>{text.season}</span>
+              <select name="temporada">
+                {seasons.map((s) => (
+                  <option value={s.code} selected={s.code === season.code}>
+                    {s.name} ({seasonStatusLabel(s.status)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{text.competition}</span>
+              <select name="competicion">
+                <option value="">{text.wholeSeason}</option>
+                {standings.competitions.filter((c) => c.processed).map((c) => (
+                  <option value={c.id} selected={c.id === competitionId}>
+                    {c.name} ({formatDate(c.startDate)}, {categoryLabel(c.category)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" class="btn">{text.show}</button>
+          </form>
+          <p class="liga-meta">
+            {season.name} · {formatDate(season.startsOn)} – {formatDate(season.endsOn)} · {seasonStatusLabel(season.status)}
+            {standings.updatedAt ? <> · {updatedText(standings.updatedAt)}</> : null}
+          </p>
+          {showFamilyNotice ? (
+            <p>{text.noFamily}</p>
+          ) : results ? (
+            <>
+              <h2>
+                {results.competition.name} <small>({categoryLabel(results.competition.category)})</small>
+              </h2>
+              {!results.competition.processed || results.divisions.length === 0 ? (
+                <p>{text.notProcessed}</p>
+              ) : (
+                results.divisions.map((d) => (
+                  <div class="liga-division">
+                    <h3>{d.title}</h3>
+                    <div class="liga-scroll">
+                      <table class="liga-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{text.rank}</th>
+                            <th scope="col">{text.name}</th>
+                            <th scope="col">{text.wca}</th>
+                            <th scope="col">{text.sor}</th>
+                            <th scope="col">{text.points}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {d.rows.map((r) => (
+                            <tr>
+                              <td>
+                                {r.position}
+                                {r.tied ? (
+                                  <span class="liga-tie" title={tieTitle(r.tieBreakSorAms, r.fullTie)}>
+                                    {r.fullTie ? text.fullTie : text.tied}
+                                    <span class="visually-hidden">: {tieTitle(r.tieBreakSorAms, r.fullTie)}</span>
+                                  </span>
+                                ) : null}
+                              </td>
+                              <th scope="row">{r.name}</th>
+                              <td>
+                                <a href={wcaProfileUrl(r.wcaId) ?? '#'} rel="noopener noreferrer">{r.wcaId}</a>
+                              </td>
+                              <td>{r.sor}</td>
+                              <td>{r.points}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))
+              )}
+            </>
+          ) : standings.divisions.length === 0 ? (
+            <p>{text.empty}</p>
+          ) : (
+            <>
+              {running && !family ? <p class="liga-note">{text.zone}</p> : null}
+              {standings.divisions.map((d) => (
+                <div class="liga-division">
+                  <h2>{d.title}</h2>
+                  <div class="liga-scroll">
+                    <table class="liga-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{text.rank}</th>
+                          <th scope="col">{text.name}</th>
+                          <th scope="col">{text.wca}</th>
+                          <th scope="col">{text.points}</th>
+                          {family ? null : <th scope="col">{text.movement}</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.rows.map((r) => {
+                          const marker = family ? null : movementMarker(r.movement);
+                          return (
+                            <tr class={marker?.className}>
+                              <td>
+                                {r.rank}
+                                {r.tied ? (
+                                  <span class="liga-tie" title={tieTitle(r.sorAms)}>
+                                    {text.tied}
+                                    <span class="visually-hidden">: {tieTitle(r.sorAms)}</span>
+                                  </span>
+                                ) : null}
+                              </td>
+                              <th scope="row">{r.name}</th>
+                              <td>
+                                <a href={wcaProfileUrl(r.wcaId) ?? '#'} rel="noopener noreferrer">{r.wcaId}</a>
+                              </td>
+                              <td>{r.points}</td>
+                              {family ? null : <td>{marker ? <span class="liga-marker">{marker.label}</span> : null}</td>}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </>
+      ) : null}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .liga-links {
+    font-weight: 600;
+  }
+  .liga-sponsor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .liga-sponsor__logo {
+    flex: 0 0 12rem;
+  }
+  .liga-sponsor__logo img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .liga-sponsor div {
+    flex: 1 1 20rem;
+  }
+  .liga-sponsor p {
+    margin-block: var(--space-1);
+  }
+  .liga-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: end;
+    margin-block: var(--space-4);
+  }
+  .liga-filters label {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .liga-meta,
+  .liga-note {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  .liga-division {
+    margin-block: var(--space-5);
+  }
+  .liga-scroll {
+    overflow-x: auto;
+  }
+  .liga-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .liga-table th,
+  .liga-table td {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, #ddd);
+  }
+  .liga-table thead th {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+  .liga-tie {
+    margin-left: var(--space-2);
+    font-size: var(--text-sm);
+    text-decoration: underline dotted;
+    cursor: help;
+  }
+  .liga-up {
+    background: var(--color-success-bg, #e8f5e9);
+  }
+  .liga-up .liga-marker {
+    color: var(--color-success, #1b5e20);
+    font-weight: 600;
+  }
+  .liga-down {
+    background: var(--color-danger-bg, #fdecea);
+  }
+  .liga-down .liga-marker {
+    color: var(--color-danger, #b71c1c);
+    font-weight: 600;
+  }
+</style>

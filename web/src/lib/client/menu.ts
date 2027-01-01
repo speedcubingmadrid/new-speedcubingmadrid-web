@@ -22,10 +22,8 @@ export const MAIN_MENU: MenuItem[] = [
   { label: 'Speedcubing', href: '/speedcubing' },
   {
     label: 'Liga AMS',
-    // The WordPress league page is retired with the old site: toast until the league is rebuilt (Phase 2).
-    href: '#',
-    unavailable: true,
-    children: [{ label: 'Liga Familiares', href: '#', unavailable: true }],
+    href: '/liga',
+    children: [{ label: 'Liga Familiares', href: '/liga/familiares' }],
   },
   { label: 'Eventos', href: '/eventos' },
   {

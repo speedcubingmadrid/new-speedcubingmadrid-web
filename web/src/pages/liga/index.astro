@@ -1,0 +1,11 @@
+---
+import LeaguePage from '../../components/league/LeaguePage.astro';
+import { leaguePageStatus, loadLeaguePage } from '../../lib/league';
+
+const data = await loadLeaguePage(Astro.url.searchParams, 'standard');
+Astro.response.status = leaguePageStatus(data);
+// 503 is never stored by the web micro-cache, so an API outage does not stick.
+if (data.failed) Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<LeaguePage track="standard" data={data} />

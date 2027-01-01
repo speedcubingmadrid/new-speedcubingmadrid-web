@@ -13,6 +13,7 @@ Personal Google accounts and association accounts outside both groups are refuse
 
 - **Home** (Inicio): active members, scheduled cancellations, payment pending, joined and ended in the last 30 days, minors. Below, **Pendientes**, each with its count ("Nada pendiente" when empty) and newest first:
   - **Peticiones de borrado**: open data-deletion requests, with a link to Privacidad.
+  - **Solicitudes de Familiares**: pending requests to join or leave the División Familiares, with a link to Familiares.
   - **Conflictos de WCA ID**: someone tried to use a WCA ID that another account already has (the same cases as the mail "WCA ID ya vinculado"): date, WCA ID, what happened and both people (links to their files). After fixing it on the files, **Marcar como revisado** removes it from the list (it stays in the audit log).
   - **Posibles personas repetidas**: accounts with the same name, surnames and birth date (case, accents and spaces ignored), for example the same child created by two guardians; the birth date itself is not shown, only the age. If they are the same person, keep one (add the other guardian on its file) and erase the other from its file; otherwise **No es la misma persona** (with a confirmation) hides that group for good.
   - **Mayores de 18 sin acceso propio**: tutored accounts already 18 or older that still cannot sign in by themselves, with their age and guardians (who were mailed at the birthday and must give them own access).
@@ -47,6 +48,14 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 ## Informe de IVA
 
 - **Informe de IVA** (board): pick a year and a quarter (or the whole year; by default the quarter that has just ended). The screen shows the totals (per quarter for a whole year: number of charges and refunds, amount, taxable base, VAT, Stripe fee and net) and every movement of the period: each payment on the day it was paid and each refund, in negative, on the day it was made. Failed payments are left out. The VAT rate is the one Stripe calculated, or else the configured one, which is 0 % because the board treats the fee as VAT-exempt. **Descargar** gives an Excel or CSV file with the same data and who generated it; ticking "Incluir el NIF del pagador" adds the payer's NIF and asks a reason, which is recorded. **Guardar en Drive** (when set up) creates it as a Google Sheet in the board's export folder instead. It asks to confirm your sign-in like the member export. Payments of erased accounts no longer appear (their legal copy is in Registros legales).
+
+## Liga AMS
+
+The menu entry **Liga** opens three pages:
+
+- **Gestionar** (board): seasons, competitions and categories, start and close, standings, adjustments and "no participa". See [Liga AMS](league.md).
+- **Familiares** (board): requests to join or leave the División Familiares, each with the member's WCA profile; approve from a season or reject with a reason. See [Liga AMS](league.md#familiares-requests).
+- **Socios sin WCA** (board): members without a WCA ID, in two lists (no WCA account linked, with "Enviar recordatorio" per person and "Enviar recordatorio a todos"; WCA account linked and waiting for the ID), and the pending "¿Eres tú?" matches with **Descartar**. See [Liga AMS](league.md#members-without-a-wca-id).
 
 ## Confirming identity, signing out, system and history
 

@@ -18,7 +18,7 @@ namespace Ams.Competitions.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("competitions")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -94,6 +94,47 @@ namespace Ams.Competitions.Infrastructure.Migrations
                         .HasDatabaseName("ix_competitions_start_date");
 
                     b.ToTable("competitions", "competitions");
+                });
+
+            modelBuilder.Entity("Ams.Competitions.Domain.ResultsSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CompetitionId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_wca_id");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("result_count");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_results_snapshots");
+
+                    b.HasIndex("CompetitionId", "FetchedAt")
+                        .HasDatabaseName("ix_results_snapshots_competition");
+
+                    b.ToTable("results_snapshots", "competitions");
                 });
 
             modelBuilder.Entity("Ams.SharedKernel.Outbox.OutboxMessage", b =>

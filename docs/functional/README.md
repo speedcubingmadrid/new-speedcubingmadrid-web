@@ -15,6 +15,7 @@ What the system does, from the point of view of the people who use it. Files are
 | [emails.md](emails.md) | Every automatic e-mail: when, to whom (account, contact; membership in membership.md) | done | M2 (extended later) |
 | [membership.md](membership.md) | "Hazte socio" wizard, thank-you page, Mi cuenta → Socio (states, receipts, portal) | web done (M3.7/M3.8); renewal/cancellation e-mails later | M3 |
 | [admin-panel.md](admin-panel.md) | Screens and what each role sees (member parts) | partial (members) | M4 |
+| [league.md](league.md) | Liga AMS: public standings, Mi cuenta, the board's screens (seasons, competitions, start, close, adjustments, "no participa", CSV) | done except Familiares requests (PR 4b) | P2 |
 | [public-members-list.md](public-members-list.md) | Public `/socios` list rules | done (API) | M4 |
 | [mvp-review-notes.md](mvp-review-notes.md) | Board walk-through script for staging (Spanish) and the review notes | script ready, review pending | E1 |
 
