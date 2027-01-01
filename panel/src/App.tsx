@@ -19,6 +19,7 @@ import { LeagueSeasonsPage } from './pages/league/LeagueSeasonsPage';
 import { LeagueSeasonPage } from './pages/league/LeagueSeasonPage';
 import { FamilyRequestsPage } from './pages/league/FamilyRequestsPage';
 import { FamilyRequestPage } from './pages/league/FamilyRequestPage';
+import { WcaPendingPage } from './pages/league/WcaPendingPage';
 
 /** Login screen: Google (Workspace account of the association) and, in local development only, the dev form. */
 function LoginGate({ expired }: { expired: boolean }) {
@@ -109,6 +110,7 @@ export function App() {
             <Route path="liga/:id" element={<LeagueSeasonPage />} />
             <Route path="liga/familiares" element={<FamilyRequestsPage />} />
             <Route path="liga/familiares/:id" element={<FamilyRequestPage />} />
+            <Route path="liga/sin-wca" element={<WcaPendingPage />} />
             <Route path="privacidad" element={<PrivacyPage />} />
             <Route path="registros-legales" element={<LegalRecordsPage />} />
             <Route path="sistema" element={<SystemPage />} />

@@ -7,8 +7,8 @@ describe('panel menu', () => {
   const links = liga && 'children' in liga ? liga.children : [];
   const [manage, family] = links as [MenuLink, MenuLink];
 
-  it('groups the league under "Liga" with Gestionar and Familiares', () => {
-    expect(links.map((l) => l.label)).toEqual(['Gestionar', 'Familiares']);
+  it('groups the league under "Liga" with Gestionar, Familiares and Socios sin WCA', () => {
+    expect(links.map((l) => l.label)).toEqual(['Gestionar', 'Familiares', 'Socios sin WCA']);
   });
 
   it('marks only the most specific link', () => {

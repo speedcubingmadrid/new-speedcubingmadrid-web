@@ -9,7 +9,7 @@ The rules come from the **Reglamento Liga AMS** ([PDF](../../web/public/docs/reg
 older notes and the reglamento differ, the reglamento wins.
 
 Status: engine (PR 1), data layer with the WCA import (PR 2), panel (PR 3), public pages and "Mi cuenta" (PR 4a) and
-Familiares requests (PR 4b) and the nightly job with mid-season joins (PR 5a) done. Members without a WCA ID (PR 5b) and the history import (PR 6) come next.
+Familiares requests (PR 4b), the nightly job with mid-season joins (PR 5a) and members without a WCA ID (PR 5b) done. The history import (PR 6) comes next.
 
 ## Pieces
 
@@ -142,6 +142,9 @@ competitions and results snapshots are referenced by id only.
 | `seasons` | code (URL), name, dates, N, X, Familiares maximum, `events` and `family_events` (`text[]`), status `draft` → `running` → `closing` → `closed`, `rebalanced`, `family_held`, proposal/start/close instants |
 | `season_competitions` | competition WCA id, name and dates (copied), category 1-3, `rescore_pending` (the category changed after processing: points to recompute), `results_snapshot_id` used, `processed_at` |
 | `removed_competitions` | competitions the board took out of a season: the nightly job does not add them again (adding one by hand deletes the row) |
+| `wca_reminders` | "Vincula tu cuenta de la WCA" sent: account, competition (null = from the panel), when, who (panel) |
+| `competition_reminders` | per Madrid competition: when the reminders went out and when its new WCA IDs were matched |
+| `wca_matches` | "¿Eres tú?": account, new WCA ID, its public WCA name, competition, status (`pending`, `dismissed`), dismissed by and when; unique per account and WCA ID |
 | `participants` | account id, WCA ID, public WCA name, track (`standard`, `family`), division, season SOR AMS, `start` or `mid_season_join` |
 | `sor_ams_snapshots` | value and the WCA ranks used, per account, track and kind (`start`, `mid_season_join`, `close`) |
 | `max_rankings_snapshots` | worst member rank per event, per track and kind |
@@ -166,6 +169,7 @@ when the board asks for a refresh, which stores a new snapshot.
 | `OptOutService` | "No participa" list; removes the person from draft and running seasons |
 | `FamilyRequestService` | Familiares requests: member state, create and withdraw, board inbox and card (WCA profile, level in Familiares), approve and reject, the e-mail. `RequestedTracksAsync` gives the track decided by approved requests for a season |
 | `LeagueNightlyService` | The nightly job (see "Nightly job") |
+| `WcaReminderService` | Members without a WCA ID: reminders, "¿Eres tú?" matches, the panel list (see "Members without a WCA ID") |
 | `ILeagueApi` | Public entry for Hangfire: `RunJobAsync` (league jobs), `RunNightlyAsync` (`league-nightly`), `ProcessCompetitionAsync` |
 
 **Start proposal.** Only for a draft season. It can be recomputed; each run replaces the previous one.
@@ -253,6 +257,27 @@ queue), after `sync-competitions` (01:15) and `wca-id-check` (01:30). Functional
 and returns true; the endpoint then queues a `process_competition` job (from the stored snapshot). If another action of
 the season is running, the job is not queued and the nightly job picks it up. Processing clears the flag.
 
+## Members without a WCA ID
+
+Functional spec "Socios que aún no tienen WCA ID" (PR 5b, D-087). `WcaReminderService.RunNightlyAsync` runs inside
+`ILeagueApi.RunNightlyAsync` after the Madrid competitions are added and before the `nightly` job is queued (a failure is
+logged and does not stop the night):
+
+1. Pending matches of accounts that have a WCA ID now are deleted.
+2. Madrid competitions (stored, not cancelled) that ended at least `ReminderDelayDays` (3) days ago and at most
+   `MatchWindowDays` + 7 ago, newest first, without a finished `competition_reminders` row.
+3. **Reminder** (once per competition): if it ended within `ReminderWindowDays` (10), `league/link-wca-reminder` to every
+   member now (48-hour gap rule) with no WCA ID and no WCA account linked (`IIdentityApi.GetAccountsWithoutWcaIdAsync`),
+   skipping who got one in the last day (`Cooldown`, so only the newest competition is named). Recorded in `wca_reminders`.
+   Older competitions (first deployment) are only marked.
+4. **Matches** (once its results are published, within `MatchWindowDays`, 30): WCA IDs of the results snapshot that start
+   with the competition's year and are not linked to any account (at most 200), names from `PersonRanksProvider` (cache,
+   1 request per second); `NameMatching.Matches` (pure, unit tested) against the same members; each new (account, WCA ID)
+   pair is stored and mailed `league/is-it-you`. Unpublished results or a WCA failure: tried again the next night.
+
+E-mails go to the member with own access and every guardian (`LeagueMail`), category `league`, deduplicated per account and
+competition (or day) and per match.
+
 ## Familiares requests
 
 Functional spec "División Familiares" (PR 4b, D-085). Track of a person:
@@ -315,6 +340,9 @@ mutation audited (`league.*`). Errors are problem details with a Spanish `title`
 | `GET /family-requests/{id}` | Request card with the WCA profile (see "Familiares requests") |
 | `POST /family-requests/{id}/approve` | `{seasonId}` → `{accountId, kind, rescoreSeasonId, proposalReset}` |
 | `POST /family-requests/{id}/reject` | `{reason}` → 204 |
+| `GET /wca-pending` | Members without a WCA ID: `withoutWcaAccount`, `waitingWcaId` (name, username, last reminder) and pending `matches` |
+| `POST /wca-pending/remind` | `{accountIds}` (null = all without a WCA account) → `{sent, skipped}`; audited `league.wca_reminders_sent` (counts) |
+| `DELETE /wca-pending/matches/{matchId}` | Dismiss a pending match (404 otherwise); audited `league.wca_match_dismissed` |
 
 Code: `Admin/LeagueAdminEndpoints.cs`, `Admin/LeagueAdminQueries.cs` (read models), `Admin/LeagueAdminModels.cs`,
 `Application/LeagueJobService.cs`, `Application/OptOutService.cs`, `Application/FamilyRequestService.cs`. Panel: `panel/src/api/league.ts`,
@@ -348,7 +376,7 @@ data-protection question 16). The rows keep the account id, which then points to
 shown are the stored WCA names. An erased person is no longer a member, so they do not enter later seasons.
 
 Only the scoring data stays (board decision 2026-12-31, data-protection question 17): the **Familiares requests** of the
-account (with the member's comment and the board's reason) are deleted. `AccountErasureService` (Membership) writes
+account (with the member's comment and the board's reason), its **WCA reminders** and **"¿Eres tú?" matches** are deleted. `AccountErasureService` (Membership) writes
 `AccountErased` (Membership contracts) to its outbox inside the erasure transaction; `LeagueErasureHandler` deletes the
 rows (idempotent: running the erasure again publishes it again). The "no participa" mark stays, so the person stays out
 of the public standings. Requests that this account sent or resolved for someone else stay (they belong to that person).
@@ -357,7 +385,7 @@ of the public standings. Requests that this account sent or resolved for someone
 
 `tests/Ams.League.Tests` has one or more tests per rule. `tests/Ams.Api.IntegrationTests/League` runs a whole season against
 PostgreSQL and the fake WCA (start proposal, competition with a late member, snapshot reuse and refresh, adjustment,
-close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", `The_standings_export_lists_both_tracks_as_csv` checks the CSV export, and `Familiares_requests_go_from_mi_cuenta_to_the_board_and_back` covers a request from "Mi cuenta", the inbox and card (WCA profile, level), approval for the running season (track change, rescore, e-mail), a rejected leave request with its reason, a withdrawn request, an approval for a draft season applied by its start proposal, a non-member refused, and the erasure of a requester deleting their requests and keeping their scores. `The_nightly_job_adds_madrid_competitions_follows_the_accounts_and_scores_finished_competitions` covers the added competitions (Bronce, by start date: one starting the day before the season is left out, a removed one is not added again), a mid-season join that scores an earlier competition, a recent member who does not, a participant who lost the WCA ID, the e-mails, a category changed after processing recomputed by the next night, and the recurring entry point queuing the job. The panel API test checks that a category change recomputes the points at once. They include both reglamento examples:
+close, next season and rebalance) and the validations. `The_board_runs_a_season_through_the_panel_api` drives the same through HTTP: validation titles, jobs (including a failed one before the results are published), adjustment, "no participa" with its rescore, close, and 403 for a content editor. They also check the public standings (cache header, WCA names, 400 and 404), the competition results and "Mi cuenta", `The_standings_export_lists_both_tracks_as_csv` checks the CSV export, and `Familiares_requests_go_from_mi_cuenta_to_the_board_and_back` covers a request from "Mi cuenta", the inbox and card (WCA profile, level), approval for the running season (track change, rescore, e-mail), a rejected leave request with its reason, a withdrawn request, an approval for a draft season applied by its start proposal, a non-member refused, and the erasure of a requester deleting their requests and keeping their scores. `The_nightly_job_adds_madrid_competitions_follows_the_accounts_and_scores_finished_competitions` covers the added competitions (Bronce, by start date: one starting the day before the season is left out, a removed one is not added again), a mid-season join that scores an earlier competition, a recent member who does not, a participant who lost the WCA ID, the e-mails, a category changed after processing recomputed by the next night, and the recurring entry point queuing the job. The panel API test checks that a category change recomputes the points at once. `Members_without_a_wca_id_are_reminded_after_a_madrid_competition_and_told_about_name_matches` covers the reminder (not to a member waiting for the ID), the match of a new WCA ID (not of an older one), nothing repeated the next night, the panel list, the cooldown, dismissing and the match forgotten once the member links an ID; `NameMatchingTests` the name rule. They include both reglamento examples:
 
 - Overall position against division position.
 - Pepe returning to his resulting division.

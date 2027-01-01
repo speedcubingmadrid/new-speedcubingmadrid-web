@@ -23,6 +23,7 @@ const BOARD_MENU: MenuItem[] = [
     children: [
       { to: '/liga', label: 'Gestionar', end: false },
       { to: '/liga/familiares', label: 'Familiares', end: false },
+      { to: '/liga/sin-wca', label: 'Socios sin WCA', end: false },
     ],
   },
   { to: '/privacidad', label: 'Privacidad', end: false },

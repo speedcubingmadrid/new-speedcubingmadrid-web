@@ -51,10 +51,11 @@ A refund alone does not end the membership (D-033), so step 3 is needed. A manua
 
 ## Liga AMS
 
-The menu entry **Liga** opens two pages:
+The menu entry **Liga** opens three pages:
 
 - **Gestionar** (board): seasons, competitions and categories, start and close, standings, adjustments and "no participa". See [Liga AMS](league.md).
 - **Familiares** (board): requests to join or leave the División Familiares, each with the member's WCA profile; approve from a season or reject with a reason. See [Liga AMS](league.md#familiares-requests).
+- **Socios sin WCA** (board): members without a WCA ID, in two lists (no WCA account linked, with "Enviar recordatorio" per person and "Enviar recordatorio a todos"; WCA account linked and waiting for the ID), and the pending "¿Eres tú?" matches with **Descartar**. See [Liga AMS](league.md#members-without-a-wca-id).
 
 ## Confirming identity, signing out, system and history
 

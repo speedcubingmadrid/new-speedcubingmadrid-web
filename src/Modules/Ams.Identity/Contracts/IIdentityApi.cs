@@ -88,6 +88,12 @@ public interface IIdentityApi
 
     /// <summary>Every live account with a WCA ID (League, phase 2): account id to WCA ID. No personal data beyond the public WCA ID.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetWcaIdsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Every live account without a WCA ID (League, PR 5b): account id to whether a WCA account is linked (it is waiting for
+    /// the WCA to assign the ID; <c>wca-id-check</c> picks it up) or not (the person has to link it).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, bool>> GetAccountsWithoutWcaIdAsync(CancellationToken ct = default);
 }
 
 /// <summary>Identity facts of a person for admin lists. <see cref="Email"/> is the login e-mail. Personal data: never log it.</summary>

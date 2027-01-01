@@ -24,6 +24,27 @@ namespace Ams.League.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Ams.League.Infrastructure.CompetitionReminder", b =>
+                {
+                    b.Property<string>("CompetitionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_wca_id");
+
+                    b.Property<DateTimeOffset?>("MatchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("matched_at");
+
+                    b.Property<DateTimeOffset?>("RemindedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminded_at");
+
+                    b.HasKey("CompetitionId")
+                        .HasName("pk_competition_reminders");
+
+                    b.ToTable("competition_reminders", "league");
+                });
+
             modelBuilder.Entity("Ams.League.Infrastructure.CompetitionResultRow", b =>
                 {
                     b.Property<Guid>("SeasonId")
@@ -756,6 +777,99 @@ namespace Ams.League.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_standings_movement", "movement IN ('up','down','stay')");
                         });
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.WcaMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("CompetitionId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_wca_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DismissedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dismissed_at");
+
+                    b.Property<Guid?>("DismissedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dismissed_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("WcaId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("wca_id");
+
+                    b.Property<string>("WcaName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("wca_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_wca_matches");
+
+                    b.HasIndex("AccountId", "WcaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_wca_matches_account_wca");
+
+                    b.ToTable("wca_matches", "league", t =>
+                        {
+                            t.HasCheckConstraint("ck_wca_matches_status", "status IN ('pending','dismissed')");
+                        });
+                });
+
+            modelBuilder.Entity("Ams.League.Infrastructure.WcaReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("CompetitionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("competition_wca_id");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid?>("SentBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sent_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_wca_reminders");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_wca_reminders_account");
+
+                    b.ToTable("wca_reminders", "league");
                 });
 
             modelBuilder.Entity("Ams.League.Infrastructure.CompetitionResultRow", b =>

@@ -175,6 +175,11 @@ internal sealed class RegistrationService(
             .Where(a => a.DeletedAt == null && a.WcaId != null)
             .ToDictionaryAsync(a => a.Id, a => a.WcaId!, ct);
 
+    public async Task<IReadOnlyDictionary<Guid, bool>> GetAccountsWithoutWcaIdAsync(CancellationToken ct = default) =>
+        await db.Accounts.AsNoTracking()
+            .Where(a => a.DeletedAt == null && a.WcaId == null)
+            .ToDictionaryAsync(a => a.Id, a => a.WcaUserId != null, ct);
+
     public async Task<AccountContact?> GetContactAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var account = await db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, cancellationToken);

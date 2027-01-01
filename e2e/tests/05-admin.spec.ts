@@ -194,6 +194,11 @@ test.describe('Admin panel (board)', () => {
     await expect(nav.locator('[aria-current="page"]')).toHaveText('Familiares');
     await expect(page.getByRole('heading', { name: 'Familiares', level: 2 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pendientes', level: 3 })).toBeVisible();
+
+    // Members without a WCA ID (reminders and "¿Eres tú?" matches).
+    await nav.getByRole('link', { name: 'Socios sin WCA' }).click();
+    await expect(page.getByRole('heading', { name: 'Socios sin WCA', level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar recordatorio a todos' })).toBeVisible();
   });
 
   test('"Salir" returns to the gate', async ({ page }) => {

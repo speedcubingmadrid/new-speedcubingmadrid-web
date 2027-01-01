@@ -68,6 +68,8 @@ Welcome, receipt, renewal notice, payment failed, cancellation, reactivation, en
 | Solicitud de la División Familiares aprobada | The board approved a request to join or leave Familiares; says from which season | The member (if they have their own sign-in) and every guardian |
 | Solicitud de la División Familiares rechazada | The board rejected it; carries the reason | Same |
 | Ya participas en la Liga AMS / Ya participas en la División Familiares | The nightly job added the member to the running season; says the season and the division, and that competitions already held count when they were a member | Same |
+| Vincula tu cuenta de la WCA para sumar puntos en la Liga AMS | Three days after a Madrid competition (naming it), or from the panel; members without a WCA account linked, at most one a day | Same |
+| ¿Eres tú? Vincula tu cuenta de la WCA | A new WCA ID of a Madrid competition has a name like the member's; gives the WCA ID, the name and the link to Mi cuenta → Acceso (nothing is linked automatically) | Same |
 
 ## Web analytics
 

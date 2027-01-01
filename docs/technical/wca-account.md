@@ -109,6 +109,8 @@ Rows linked before migration `AddWcaNameAndUnlink` got `had_password = false`. M
 
 A guardian can also link the WCA account of a child without own access (`/api/me/ward-wca`, flow mode `LinkWard`): see [guardianships](guardianships.md#wca-for-a-child). A WCA sign-in for such a child answers `wca_no_own_access` until it has own access.
 
+The league adds two e-mails for members without a WCA ID: "Vincula tu cuenta de la WCA" after each Madrid competition and "¿Eres tú?" for name matches of new WCA IDs: see [league](league.md#members-without-a-wca-id).
+
 ## Nightly WCA ID check
 
 Hangfire job `wca-id-check` (`IIdentityJobs.CheckWcaIdsAsync`, 01:30 Madrid, default queue): up to 500 accounts with `wca_user_id` and no `wca_id` (oldest first), one `GET /api/v0/users/{id}` each through the rate-limited `IWcaClient` (only `wca_id` is read; the payload's e-mail is ignored). A new ID is saved with event `WcaLinked`, audit `identity.wca_id_assigned` and mail `wca-id-assigned`; an ID already on another account is not saved and the board is mailed (kind `nightly`, repeated every night until fixed). A WCA failure ends the run; the next night retries.

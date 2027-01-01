@@ -132,3 +132,18 @@ export const useApproveFamilyRequest = (id: string) =>
   useLeagueMutation((seasonId: string) => http.post<FamilyApproval>(`${familyUrl}/${id}/approve`, { seasonId }));
 export const useRejectFamilyRequest = (id: string) =>
   useLeagueMutation((reason: string) => http.post(`${familyUrl}/${id}/reject`, { reason }));
+
+// Members without a WCA ID (PR 5b): reminders and "¿Eres tú?" matches.
+export type UnlinkedMembersView = components["schemas"]["UnlinkedMembersView"];
+export type UnlinkedMember = components["schemas"]["UnlinkedMember"];
+export type WcaMatchItem = components["schemas"]["WcaMatchItem"];
+export type RemindersSent = components["schemas"]["RemindersSent"];
+const wcaPendingUrl = `${base}/wca-pending`;
+
+export function useWcaPending() {
+  return useQuery({ queryKey: ["league", "wca-pending"], queryFn: () => http.get<UnlinkedMembersView>(wcaPendingUrl), staleTime: 0 });
+}
+
+export const useSendWcaReminders = () =>
+  useLeagueMutation((accountIds: string[] | null) => http.post<RemindersSent>(`${wcaPendingUrl}/remind`, { accountIds }));
+export const useDismissWcaMatch = () => useLeagueMutation((id: string) => http.delete(`${wcaPendingUrl}/matches/${id}`));
