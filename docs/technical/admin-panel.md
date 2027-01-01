@@ -17,7 +17,7 @@ CI job `panel` mirrors the `web` job (see [CI/CD](ci-cd.md)).
 
 ## Serving
 
-The build is **not** served by the API. It is baked into the Caddy image (`deploy/docker/caddy.Dockerfile`: Node build stage, then `caddy:2` with the build copied to `/srv/admin`). `deploy/Caddyfile`:
+The build is **not** served by the API. It is baked into the Caddy image (`deploy/docker/caddy.Dockerfile`: Node build stage, a stage that builds the Caddy binary with patched Go dependencies, see [CI/CD](ci-cd.md), then `caddy:2` with that binary and the build copied to `/srv/admin`). `deploy/Caddyfile`:
 
 - `/admin/hangfire*` stays on the API (board role, Hangfire dashboard).
 - `/admin/assets/*` (hashed files): `Cache-Control: public, max-age=31536000, immutable`.
