@@ -9,7 +9,7 @@ The rules come from the **Reglamento Liga AMS** ([PDF](../../web/public/docs/reg
 older notes and the reglamento differ, the reglamento wins.
 
 Status: engine (PR 1), data layer with the WCA import (PR 2), panel (PR 3), public pages and "Mi cuenta" (PR 4a) and
-Familiares requests (PR 4b), the nightly job with mid-season joins (PR 5a) and members without a WCA ID (PR 5b) done. The history import (PR 6) comes next.
+Familiares requests (PR 4b), the nightly job with mid-season joins (PR 5a) and members without a WCA ID (PR 5b) done. The history import of the seasons played on WordPress is done with the rest of the data migration at the production cutover (phase 5).
 
 ## Pieces
 
