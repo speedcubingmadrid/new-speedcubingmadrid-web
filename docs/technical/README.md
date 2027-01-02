@@ -35,7 +35,7 @@ How the system is built and operated. Files are added as the work lands.
 | [payments-fiscal-data.md](payments-fiscal-data.md) | `membership.payments` columns: Stripe source of each, rounding, refunds, manual payments, advisor questions | done (M3.11) | M3 |
 | [google-groups-and-drive.md](google-groups-and-drive.md) | Members' Google Group sync, "Guardar en Drive" for exports, the Google Admin setup they need | done (phase 1) | P1 |
 | [league.md](league.md) | Liga AMS: pure engine (SOR AMS, eligibility, scoring, standings, promotions and relegations, divisions), `league` schema, WCA results and ranks, season services | engine + data done (panel and web pending) | P2 |
-| [galleries.md](galleries.md) | Galleries: Drive sync (`sync-galleries`), SkiaSharp processing, `content` tables, members' and panel API, storage volume, deviations (D-090) | server and panel done; web pages next PR | P3 |
+| [galleries.md](galleries.md) | Galleries: Drive sync (`sync-galleries`), SkiaSharp processing, `content` tables, members' and panel API, storage volume, deviations (D-090) | done (server, panel, web pages) | P3 |
 | [membership-admin.md](membership-admin.md) | Member admin API (list, file, reveal, manual membership, termination, export) and `GET /api/members/public` | done (M4, Membership side) | M4 |
 | [member-documents.md](member-documents.md) | Members-only documents: endpoints, storage (`MemberDocuments:Path`), manifest, magic-byte checks, path safety, audit | done | menu round |
 | [admin-panel.md](admin-panel.md) | Admin SPA (`panel/`): stack, serving through Caddy, screens, client | partial (scaffold, M4.1) | M4 |

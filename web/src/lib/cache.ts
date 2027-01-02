@@ -75,6 +75,7 @@ const PERSONAL_PREFIXES = [
   '/cuenta',
   '/hazte-socio',
   '/area-socios',
+  '/galerias',
 ];
 
 export function isPersonalPath(path: string): boolean {

@@ -49,7 +49,7 @@ describe('robots', () => {
   it('production allows everything except personal paths and points to the sitemap', () => {
     const txt = buildRobots({ staging: false, site });
     expect(txt).toContain('User-agent: *');
-    for (const p of ['/admin/', '/api/', '/cuenta', '/area-socios/']) {
+    for (const p of ['/admin/', '/api/', '/cuenta', '/area-socios/', '/galerias']) {
       expect(txt).toContain(`Disallow: ${p}\n`);
     }
     expect(txt).not.toContain('Disallow: /\n');

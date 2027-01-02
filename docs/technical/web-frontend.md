@@ -91,6 +91,7 @@ Dependencies are pinned to exact versions (`yaml` 2.9.1 was added for Markdown f
 | `/hazte-socio/gracias` | island `membership/ThankYou` | polls the session status after Stripe |
 | `/area-socios/documentos` | island `account/MembersDocuments` | `GET /api/members/documents` (401 -> login, 403 -> join invitation); files are plain links to `/api/members/documents/{id}/file`; the `links` of the same answer (Google Drive) open in a new tab with `rel="noopener noreferrer"`, only `https:` addresses are rendered |
 | `/area-socios/cancelar` | island `account/CancelMembership` | `cancelView()` decides the screen; `POST /api/membership/cancel` / `reactivate` |
+| `/galerias`, `/galerias/[slug]` | islands `galleries/GalleryList`, `galleries/GalleryView` | Members-only galleries, see [galleries](galleries.md#web-pages-pr-g2) |
 
 Account pages and `/area-socios/*` are personal: see "Middleware" for the cache rules.
 

@@ -1,0 +1,102 @@
+/* Members' galleries (phase 3): cards with covers, the photo grid and the viewer dialog. */
+.gallery-cards,
+.gallery-grid {
+  list-style: none;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gallery-cards {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.gallery-card a {
+  display: block;
+  color: var(--color-heading);
+  text-decoration: none;
+}
+
+.gallery-card img,
+.gallery-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+.gallery-card__title {
+  display: block;
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+.gallery-card a:hover .gallery-card__title,
+.gallery-card a:focus-visible .gallery-card__title {
+  text-decoration: underline;
+}
+
+.gallery-card__meta {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.gallery-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius);
+}
+
+.gallery-grid button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.gallery-description {
+  white-space: pre-line;
+  max-width: 60rem;
+}
+
+.gallery-viewer {
+  max-width: min(96vw, 1600px);
+  max-height: 96vh;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-dark);
+  color: var(--color-dark-text);
+}
+
+.gallery-viewer::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
+
+.gallery-viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(96vh - 6rem);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+.gallery-viewer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}

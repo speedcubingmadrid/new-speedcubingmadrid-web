@@ -71,6 +71,7 @@ export const DISALLOWED_PATHS = [
   '/api/',
   '/cuenta',
   '/area-socios/',
+  '/galerias',
   '/hazte-socio',
   '/acceder',
   '/registro',
