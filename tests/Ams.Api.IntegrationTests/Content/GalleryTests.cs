@@ -71,20 +71,43 @@ public sealed class GalleryTests(ApiFixture fixture)
     }
 
     [Theory]
-    [InlineData("Open de Madrid", 2027, "open-de-madrid-2027")]
-    [InlineData("Campeonato de España 2026", 2026, "campeonato-de-espana-2026")]
-    [InlineData("¡Quedada  en el Retiro!", 2027, "quedada-en-el-retiro-2027")]
-    public void Slugs_are_plain_and_carry_the_year(string title, int year, string slug) =>
-        Assert.Equal(slug, GalleryService.Slugify(title, new DateOnly(year, 5, 1)));
+    [InlineData("Open de Madrid", "open-de-madrid")]
+    [InlineData("Campeonato de España 2026", "campeonato-de-espana-2026")]
+    [InlineData("¡Quedada  en el Retiro!", "quedada-en-el-retiro")]
+    [InlineData("???", "galeria")]
+    public void Slugs_are_plain(string title, string slug) => Assert.Equal(slug, GalleryService.Slugify(title));
+
+    [Fact]
+    public void Photographers_get_unique_slugs()
+    {
+        var slugs = GalleryService.PhotographerSlugs(["Bryant", null, "José Luis", "jose luis", "Bryant"]);
+        Assert.Equal(3, slugs.Count);
+        Assert.Equal("bryant", slugs["Bryant"]);
+        Assert.Equal(["jose-luis", "jose-luis-2"], new[] { slugs["José Luis"], slugs["jose luis"] }.Order());
+    }
+
+    [Theory]
+    [InlineData("2027", 2027)]
+    [InlineData(" 2026 ", 2026)]
+    [InlineData("Open 2027", null)]
+    [InlineData("1999", null)]
+    [InlineData("-2027", null)]
+    public void Only_year_folders_count(string name, int? year) => Assert.Equal(year, GalleryService.YearOf(name));
 
     // ---- sync, panel and members ----
 
     [Fact]
     public async Task A_drive_folder_becomes_a_members_gallery_once_published()
     {
+        // Galerías/2027/<gallery>/ with two photos and a HEIC, and a photographer folder Bryant/ with one more.
         var folder = "folder-" + Guid.NewGuid().ToString("N")[..8];
         var name = "Open de Madrid " + folder;
-        Host.Drive.AddFolder(AdminMembersHost.GalleriesFolderId, folder, name);
+        Host.Drive.AddFolder(AdminMembersHost.GalleriesFolderId, folder + "-year", "2027");
+        Host.Drive.AddFolder(AdminMembersHost.GalleriesFolderId, folder + "-loose", "Sin año " + folder);
+        Host.Drive.AddFolder(folder + "-year", folder, name);
+        Host.Drive.AddFolder(folder, folder + "-bryant", "Bryant");
+        Host.Drive.AddFolder(folder, folder + "-ana", "Ana López");
+        Host.Drive.PutImage(folder + "-bryant", folder + "-e", "e.jpg", Jpeg(640, 480, SKColors.Red, SKColors.Blue));
         Host.Drive.PutImage(folder, folder + "-a", "a.jpg", Jpeg(800, 600, SKColors.Red, SKColors.Blue));
         Host.Drive.PutImage(folder, folder + "-b", "b.jpg", Jpeg(600, 800, SKColors.Green, SKColors.Blue));
         Host.Drive.PutImage(folder, folder + "-c", "c.heic", Encoding.ASCII.GetBytes("not decodable"), "image/heic");
@@ -94,22 +117,28 @@ public sealed class GalleryTests(ApiFixture fixture)
         var view = await ApiClient.JsonAsync(await editor.GetAsync("/api/admin/galleries"));
         Assert.True(view.GetProperty("driveConfigured").GetBoolean());
         var folders = await ApiClient.JsonAsync(await editor.GetAsync("/api/admin/galleries/folders"));
-        Assert.Contains(folders.EnumerateArray(), f => f.GetProperty("id").GetString() == folder && f.GetProperty("name").GetString() == name);
+        Assert.Contains(folders.EnumerateArray(), f => f.GetProperty("id").GetString() == folder && f.GetProperty("name").GetString() == name && f.GetProperty("year").GetInt32() == 2027);
+        Assert.DoesNotContain(folders.EnumerateArray(), f => f.GetProperty("id").GetString() is { } id && id.StartsWith(folder + "-", StringComparison.Ordinal));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await editor.PostAsync("/api/admin/galleries", new { title = "Open", date = "2027-03-01", driveFolderId = "not-a-gallery-folder" })).StatusCode);
+        var wrongYear = await editor.PostAsync("/api/admin/galleries", new { title = name, date = "2026-12-31", driveFolderId = folder });
+        Assert.Equal("date_not_in_year", (await ApiClient.JsonAsync(wrongYear)).GetProperty("code").GetString());
         var created = await editor.PostAsync("/api/admin/galleries", new { title = name, date = "2027-03-01", description = "Fotos del open", driveFolderId = folder });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var galleryId = (await ApiClient.JsonAsync(created)).GetProperty("id").GetGuid();
-        var slug = (await ApiClient.JsonAsync(created)).GetProperty("slug").GetString()!;
+        var slug = "2027/" + (await ApiClient.JsonAsync(created)).GetProperty("slug").GetString()!;
+        Assert.Equal(2027, (await ApiClient.JsonAsync(created)).GetProperty("year").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict, (await editor.PostAsync("/api/admin/galleries", new { title = "Otra", date = "2027-03-01", driveFolderId = folder })).StatusCode);
         Assert.DoesNotContain((await ApiClient.JsonAsync(await editor.GetAsync("/api/admin/galleries/folders"))).EnumerateArray(), f => f.GetProperty("id").GetString() == folder);
 
         // The night: two photos in, the HEIC reported.
         await SyncAsync();
         var detail = await ApiClient.JsonAsync(await editor.GetAsync($"/api/admin/galleries/{galleryId}"));
-        Assert.Equal(name, detail.GetProperty("driveFolderName").GetString());
+        Assert.Equal("2027 / " + name, detail.GetProperty("driveFolderName").GetString());
         var photos = detail.GetProperty("photos").EnumerateArray().ToList();
-        Assert.Equal(["a.jpg", "b.jpg"], photos.Select(p => p.GetProperty("fileName").GetString()));
+        Assert.Equal(["a.jpg", "b.jpg", "e.jpg"], photos.Select(p => p.GetProperty("fileName").GetString()));
+        Assert.Equal([null, null, "Bryant"], photos.Select(p => p.GetProperty("photographer").GetString()));
+        var e = photos[2].GetProperty("id").GetGuid();
         Assert.Equal((800, 600), (photos[0].GetProperty("width").GetInt32(), photos[0].GetProperty("height").GetInt32()));
         Assert.Contains("c.heic", detail.GetProperty("lastSyncError").GetString(), StringComparison.Ordinal);
         var a = photos[0].GetProperty("id").GetGuid();
@@ -119,7 +148,7 @@ public sealed class GalleryTests(ApiFixture fixture)
 
         // Nothing for members until it is published.
         var (member, _) = await MemberAsync();
-        Assert.DoesNotContain((await ApiClient.JsonAsync(await member.GetAsync("/api/members/galleries"))).EnumerateArray(), g => g.GetProperty("slug").GetString() == slug);
+        Assert.DoesNotContain((await ApiClient.JsonAsync(await member.GetAsync("/api/members/galleries"))).EnumerateArray(), g => "2027/" + g.GetProperty("slug").GetString() == slug);
         Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/members/galleries/{slug}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/members/galleries/{slug}/photos/{a}/s")).StatusCode);
 
@@ -128,15 +157,23 @@ public sealed class GalleryTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, (await editor.PutAsync($"/api/admin/galleries/{galleryId}/cover", new { photoId = b })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await editor.PutAsync($"/api/admin/galleries/{galleryId}/cover", new { photoId = a })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await editor.PutAsync($"/api/admin/galleries/{galleryId}/order", new { photoIds = new[] { a } })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await editor.PutAsync($"/api/admin/galleries/{galleryId}/order", new { photoIds = new[] { b, a } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await editor.PutAsync($"/api/admin/galleries/{galleryId}/order", new { photoIds = new[] { e, b, a } })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await editor.PutAsync($"/api/admin/galleries/{galleryId}", new { title = name, date = "2027-03-01", description = "Fotos del open", published = true })).StatusCode);
 
         var list = await ApiClient.JsonAsync(await member.GetAsync("/api/members/galleries"));
-        var item = list.EnumerateArray().Single(g => g.GetProperty("slug").GetString() == slug);
-        Assert.Equal(1, item.GetProperty("photos").GetInt32());
+        var item = list.EnumerateArray().Single(g => "2027/" + g.GetProperty("slug").GetString() == slug);
+        Assert.Equal(2027, item.GetProperty("year").GetInt32());
+        Assert.Equal(2, item.GetProperty("photos").GetInt32());
+        Assert.Equal(1, item.GetProperty("photographers").GetInt32());
         Assert.Equal(a, item.GetProperty("cover").GetProperty("id").GetGuid());
         var gallery = await ApiClient.JsonAsync(await member.GetAsync($"/api/members/galleries/{slug}"));
-        Assert.Equal([a], gallery.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("id").GetGuid()));
+        // Photos without a photographer first (even though e was put first in the panel), then each photographer's.
+        Assert.Equal([a, e], gallery.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("id").GetGuid()));
+        Assert.Equal([null, "bryant"], gallery.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("photographer").GetString()));
+        var photographer = Assert.Single(gallery.GetProperty("photographers").EnumerateArray());
+        Assert.Equal(("bryant", "Bryant", 1), (photographer.GetProperty("slug").GetString(), photographer.GetProperty("name").GetString(), photographer.GetProperty("photos").GetInt32()));
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/members/galleries/2026/{slug[5..]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/members/galleries/2026/{slug[5..]}/photos/{a}/s")).StatusCode);
         var file = await member.GetAsync($"/api/members/galleries/{slug}/photos/{a}/l");
         Assert.Equal(HttpStatusCode.OK, file.StatusCode);
         Assert.Equal("image/webp", file.Content.Headers.ContentType!.MediaType);
@@ -158,13 +195,19 @@ public sealed class GalleryTests(ApiFixture fixture)
         Host.Drive.DeleteFile(folder + "-b");
         Host.Drive.DeleteFile(folder + "-c");
         Host.Drive.PutImage(folder, folder + "-d", "d.jpg", Jpeg(500, 500, SKColors.Red, SKColors.Blue));
+        // e moved from Bryant/ to Ana López/ (same file): only its photographer changes.
+        Host.Drive.PutImage(folder + "-ana", folder + "-e", "e.jpg", Jpeg(640, 480, SKColors.Red, SKColors.Blue));
         await SyncAsync();
         detail = await ApiClient.JsonAsync(await editor.GetAsync($"/api/admin/galleries/{galleryId}"));
         photos = detail.GetProperty("photos").EnumerateArray().ToList();
-        Assert.Equal(["a.jpg", "d.jpg"], photos.Select(p => p.GetProperty("fileName").GetString()));
-        Assert.Equal(a, photos[0].GetProperty("id").GetGuid()); // same photo, same cover
-        Assert.NotEqual(oldVersion, photos[0].GetProperty("version").GetString());
-        Assert.Equal((1000, 500), (photos[0].GetProperty("width").GetInt32(), photos[0].GetProperty("height").GetInt32()));
+        Assert.Equal(["e.jpg", "a.jpg", "d.jpg"], photos.Select(p => p.GetProperty("fileName").GetString()));
+        Assert.Equal(e, photos[0].GetProperty("id").GetGuid());
+        Assert.Equal("Ana López", photos[0].GetProperty("photographer").GetString());
+        Assert.Equal(a, photos[1].GetProperty("id").GetGuid()); // same photo, same cover
+        Assert.NotEqual(oldVersion, photos[1].GetProperty("version").GetString());
+        Assert.Equal((1000, 500), (photos[1].GetProperty("width").GetInt32(), photos[1].GetProperty("height").GetInt32()));
+        gallery = await ApiClient.JsonAsync(await member.GetAsync($"/api/members/galleries/{slug}"));
+        Assert.Equal(["ana-lopez"], gallery.GetProperty("photographers").EnumerateArray().Select(p => p.GetProperty("slug").GetString()));
         Assert.Equal(JsonValueKindNull, detail.GetProperty("lastSyncError").ValueKind);
         Assert.False(File.Exists(Path.Combine(Host.GalleriesPath, galleryId.ToString("N"), $"{b:N}-s.webp")));
 
@@ -181,7 +224,7 @@ public sealed class GalleryTests(ApiFixture fixture)
 
         detail = await ApiClient.JsonAsync(await editor.GetAsync($"/api/admin/galleries/{galleryId}"));
         Assert.Contains("Drive", detail.GetProperty("lastSyncError").GetString(), StringComparison.Ordinal);
-        Assert.Equal(2, detail.GetProperty("photos").GetArrayLength());
+        Assert.Equal(3, detail.GetProperty("photos").GetArrayLength());
 
         // Deleting the gallery removes the web versions only.
         Assert.Equal(HttpStatusCode.NoContent, (await editor.DeleteAsync($"/api/admin/galleries/{galleryId}")).StatusCode);

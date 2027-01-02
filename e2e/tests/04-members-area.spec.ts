@@ -35,7 +35,7 @@ test.describe('Members area', () => {
     await expect(page.getByRole('heading', { name: 'Galerías', level: 1 })).toBeVisible();
     // The dev stack has no Drive folder, so nothing is published.
     await expect(page.getByText('Todavía no hay galerías publicadas.')).toBeVisible();
-    await page.goto('/galerias/no-existe-2027');
+    await page.goto('/galerias/2027/no-existe');
     await expect(page.getByText('No hemos encontrado esta galería.')).toBeVisible();
   });
 

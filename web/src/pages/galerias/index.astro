@@ -1,22 +1,18 @@
 ---
 import Base from '../../layouts/Base.astro';
-import GalleryList from '../../components/galleries/GalleryList.tsx';
+import GalleryBrowser from '../../components/galleries/GalleryBrowser.tsx';
 import '../../styles/galleries.css';
 
-// Personal path (see lib/cache.ts): never micro-cached, `private, no-store`, noindex. The shell holds no personal data:
-// the island checks the session and the membership through the API (members only, D-090).
-const text = {
-  title: 'Galerías',
-  intro: 'Fotos de las competiciones y actividades de la AMS, solo para socios y socias.',
-};
+// Members' galleries as folders (D-090, D-092): /galerias, /galerias/<year>, /galerias/<year>/<gallery>,
+// /galerias/<year>/<gallery>/<photographer>. Personal path (see lib/cache.ts): never micro-cached, `private, no-store`,
+// noindex. The shell is the same at every level and holds no personal data: the island reads the address and asks the API,
+// which checks the membership. The title is generic here and set by the island.
 ---
 
-<Base title={text.title} noindex>
+<Base title="Galerías" noindex>
   <section class="section">
     <div class="container">
-      <h1>{text.title}</h1>
-      <p>{text.intro}</p>
-      <GalleryList client:load />
+      <GalleryBrowser client:only="react" />
     </div>
   </section>
 </Base>

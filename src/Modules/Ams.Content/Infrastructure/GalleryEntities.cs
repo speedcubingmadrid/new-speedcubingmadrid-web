@@ -1,14 +1,18 @@
 namespace Ams.Content.Infrastructure;
 
 /// <summary>
-/// A photo gallery (content.galleries, phase 3, D-090): members only, fed from one subfolder of the Drive folder "Galerías".
+/// A photo gallery (content.galleries, phase 3, D-090, D-092): members only, fed from a Drive folder
+/// <c>Galerías/&lt;year&gt;/&lt;gallery&gt;</c> (photos directly in it, or in one subfolder per photographer).
 /// Members see it once the board publishes it.
 /// </summary>
 internal sealed class Gallery
 {
     public Guid Id { get; set; }
 
-    /// <summary>URL part of <c>/galerias/{slug}</c>; fixed when created.</summary>
+    /// <summary>The year folder it lives in (<c>Galerías/2027/...</c>); first part of <c>/galerias/{year}/{slug}</c>.</summary>
+    public int Year { get; set; }
+
+    /// <summary>URL part of <c>/galerias/{year}/{slug}</c>, unique within the year; fixed when created.</summary>
     public string Slug { get; set; } = string.Empty;
 
     public string Title { get; set; } = string.Empty;
@@ -48,6 +52,9 @@ internal sealed class GalleryPhoto
 
     /// <summary>MD5 of the Drive file when it was processed: a different one means the file changed.</summary>
     public string Md5 { get; set; } = string.Empty;
+
+    /// <summary>Name of the photographer subfolder the file is in; null when it is directly in the gallery folder.</summary>
+    public string? Photographer { get; set; }
 
     /// <summary>File name in Drive (panel only).</summary>
     public string FileName { get; set; } = string.Empty;

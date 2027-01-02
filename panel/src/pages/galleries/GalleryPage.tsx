@@ -86,7 +86,15 @@ function GalleryView({ gallery }: { gallery: GalleryDetail }) {
       <Card withBorder>
         <Stack>
           <TextInput label="Título" value={title} onChange={(e) => setTitle(e.currentTarget.value)} maxLength={150} />
-          <TextInput label="Fecha" type="date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
+          <TextInput
+            label="Fecha"
+            description={`Del año de la carpeta (${gallery.year}).`}
+            type="date"
+            value={date}
+            min={`${gallery.year}-01-01`}
+            max={`${gallery.year}-12-31`}
+            onChange={(e) => setDate(e.currentTarget.value)}
+          />
           <Textarea label="Descripción" value={description} onChange={(e) => setDescription(e.currentTarget.value)} maxLength={2000} autosize minRows={2} />
           <Text size="sm">
             Carpeta de Drive: <strong>{gallery.driveFolderName ?? "no encontrada"}</strong> · {photosText(gallery.photos.length, hidden)} ·
@@ -131,6 +139,11 @@ function GalleryView({ gallery }: { gallery: GalleryDetail }) {
               <Text size="xs" mt="xs" truncate title={photo.fileName}>
                 {photo.fileName}
               </Text>
+              {photo.photographer ? (
+                <Text size="xs" c="dimmed" truncate title={photo.photographer}>
+                  Fotógrafo: {photo.photographer}
+                </Text>
+              ) : null}
               <Group gap={4} mt={4}>
                 {gallery.coverPhotoId === photo.id ? <Badge size="xs">Portada</Badge> : null}
                 {photo.hidden ? (

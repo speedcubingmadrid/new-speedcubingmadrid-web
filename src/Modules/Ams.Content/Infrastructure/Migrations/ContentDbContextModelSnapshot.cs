@@ -82,6 +82,10 @@ namespace Ams.Content.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
                     b.HasKey("Id")
                         .HasName("pk_galleries");
 
@@ -89,9 +93,9 @@ namespace Ams.Content.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_galleries_drive_folder");
 
-                    b.HasIndex("Slug")
+                    b.HasIndex("Year", "Slug")
                         .IsUnique()
-                        .HasDatabaseName("ux_galleries_slug");
+                        .HasDatabaseName("ux_galleries_year_slug");
 
                     b.ToTable("galleries", "content");
                 });
@@ -136,6 +140,11 @@ namespace Ams.Content.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("md5");
+
+                    b.Property<string>("Photographer")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("photographer");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
