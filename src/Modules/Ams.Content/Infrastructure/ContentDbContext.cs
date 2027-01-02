@@ -21,7 +21,7 @@ internal sealed class ContentDbContext(DbContextOptions<ContentDbContext> option
             b.ToTable("galleries");
             b.HasKey(g => g.Id);
             b.Property(g => g.Slug).HasMaxLength(120).IsRequired();
-            b.HasIndex(g => g.Slug).IsUnique().HasDatabaseName("ux_galleries_slug");
+            b.HasIndex(g => new { g.Year, g.Slug }).IsUnique().HasDatabaseName("ux_galleries_year_slug");
             b.Property(g => g.Title).HasMaxLength(150).IsRequired();
             b.Property(g => g.Description).HasMaxLength(2000);
             b.Property(g => g.DriveFolderId).HasMaxLength(200).IsRequired();
@@ -37,6 +37,7 @@ internal sealed class ContentDbContext(DbContextOptions<ContentDbContext> option
             b.Property(p => p.DriveFileId).HasMaxLength(200).IsRequired();
             b.Property(p => p.Md5).HasMaxLength(64).IsRequired();
             b.Property(p => p.FileName).HasMaxLength(300).IsRequired();
+            b.Property(p => p.Photographer).HasMaxLength(150);
             b.HasIndex(p => new { p.GalleryId, p.DriveFileId }).IsUnique().HasDatabaseName("ux_gallery_photos_drive_file");
             b.HasIndex(p => new { p.GalleryId, p.Position }).HasDatabaseName("ix_gallery_photos_order");
         });

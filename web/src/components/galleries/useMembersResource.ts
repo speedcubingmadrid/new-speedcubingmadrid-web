@@ -25,8 +25,10 @@ export function useMembersResource<T>(url: string | null): MembersView<T> {
       .then((data) => setView({ kind: 'ready', data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted || handleUnauthorized(error)) return;
-        if (error instanceof ApiRequestError && error.status === 403) setView({ kind: 'not_member' });
-        else if (error instanceof ApiRequestError && error.status === 404) setView({ kind: 'not_found' });
+        if (error instanceof ApiRequestError && error.status === 403)
+          setView({ kind: 'not_member' });
+        else if (error instanceof ApiRequestError && error.status === 404)
+          setView({ kind: 'not_found' });
         else setView({ kind: 'error', message: describeRequestError(error) });
       });
     return () => controller.abort();

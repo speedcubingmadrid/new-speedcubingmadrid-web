@@ -24,18 +24,19 @@ internal static class GalleryEndpoints
         ["description_invalid"] = $"La descripción puede tener como mucho {GalleryService.DescriptionMax} caracteres.",
         ["galleries_not_configured"] = "Falta configurar la carpeta «Galerías» de Drive en el servidor.",
         ["drive_unavailable"] = "Google Drive no responde. Inténtalo de nuevo en un rato.",
-        ["drive_folder_invalid"] = "Elige una carpeta de «Galerías» en Drive.",
+        ["drive_folder_invalid"] = "Elige una carpeta de Drive de la forma «Galerías/año/galería».",
         ["drive_folder_in_use"] = "Esa carpeta ya es de otra galería.",
         ["photo_invalid"] = "Elige una foto visible de esta galería.",
         ["order_invalid"] = "El orden enviado no coincide con las fotos de la galería. Recarga la página.",
+        ["date_not_in_year"] = "La fecha tiene que ser del año de la carpeta de Drive.",
     };
 
     public static IEndpointRouteBuilder Map(IEndpointRouteBuilder endpoints)
     {
         var members = endpoints.MapGroup("/api/members/galleries").RequireAuthorization();
         members.MapGet("/", ListForMembers).AddEndpointFilter(NoStore).Produces<IReadOnlyList<MemberGalleryItem>>();
-        members.MapGet("/{slug}", GetForMembers).AddEndpointFilter(NoStore).Produces<MemberGalleryDetail>().ProducesProblem(404);
-        members.MapGet("/{slug}/photos/{photoId:guid}/{size}", PhotoForMembers).Produces(200, null, "image/webp").ProducesProblem(404);
+        members.MapGet("/{year:int}/{slug}", GetForMembers).AddEndpointFilter(NoStore).Produces<MemberGalleryDetail>().ProducesProblem(404);
+        members.MapGet("/{year:int}/{slug}/photos/{photoId:guid}/{size}", PhotoForMembers).Produces(200, null, "image/webp").ProducesProblem(404);
 
         var admin = endpoints.MapGroup("/api/admin/galleries")
             .RequireAuthorization(AdminAuth.PolicyContentEditor)
@@ -59,25 +60,25 @@ internal static class GalleryEndpoints
     private static async Task<IResult> ListForMembers(ICurrentUser user, IMembershipApi membership, GalleryService s, CancellationToken ct) =>
         await RequireMemberAsync(user, membership, ct) ?? TypedResults.Ok(await s.ListPublishedAsync(ct));
 
-    private static async Task<IResult> GetForMembers(string slug, ICurrentUser user, IMembershipApi membership, GalleryService s, CancellationToken ct)
+    private static async Task<IResult> GetForMembers(int year, string slug, ICurrentUser user, IMembershipApi membership, GalleryService s, CancellationToken ct)
     {
         if (await RequireMemberAsync(user, membership, ct) is { } denied)
         {
             return denied;
         }
 
-        return await s.GetPublishedAsync(slug, ct) is { } gallery ? TypedResults.Ok(gallery) : Problem(Error.NotFound("gallery_not_found", "No such gallery."));
+        return await s.GetPublishedAsync(year, slug, ct) is { } gallery ? TypedResults.Ok(gallery) : Problem(Error.NotFound("gallery_not_found", "No such gallery."));
     }
 
     private static async Task<IResult> PhotoForMembers(
-        string slug, Guid photoId, string size, ICurrentUser user, IMembershipApi membership, GalleryService s, HttpContext http, CancellationToken ct)
+        int year, string slug, Guid photoId, string size, ICurrentUser user, IMembershipApi membership, GalleryService s, HttpContext http, CancellationToken ct)
     {
         if (await RequireMemberAsync(user, membership, ct) is { } denied)
         {
             return denied;
         }
 
-        return Photo(await s.OpenForMemberAsync(slug, photoId, SizeOf(size), ct), http);
+        return Photo(await s.OpenForMemberAsync(year, slug, photoId, SizeOf(size), ct), http);
     }
 
     private static async Task<IResult?> RequireMemberAsync(ICurrentUser user, IMembershipApi membership, CancellationToken ct)
@@ -118,7 +119,7 @@ internal static class GalleryEndpoints
             return Problem(result.Error);
         }
 
-        await audit.RecordAsync("content.gallery_created", "content_gallery", result.Value.Id.ToString(), new { result.Value.Slug }, ct);
+        await audit.RecordAsync("content.gallery_created", "content_gallery", result.Value.Id.ToString(), new { result.Value.Year, result.Value.Slug }, ct);
         return TypedResults.Created($"/api/admin/galleries/{result.Value.Id}", result.Value);
     }
 

@@ -8,7 +8,7 @@ import { errorMessage } from "../../lib/errors";
 import { formatDate, formatDateTime } from "../../lib/format";
 import { photosText } from "../../lib/galleries";
 
-/** Galleries (phase 3): each one reads a subfolder of "Galerías" in Drive every night; members see it once published. */
+/** Galleries (phase 3, D-092): each one reads a folder "Galerías/<year>/<gallery>" in Drive every night (and its photographer subfolders); members see it once published. */
 export function GalleriesPage() {
   const list = useGalleries();
   const [creating, setCreating] = useState(false);
@@ -87,6 +87,7 @@ function CreateGalleryModal({ onClose }: { onClose: () => void }) {
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
   const [folder, setFolder] = useState<string | null>(null);
+  const year = folders.data?.find((f) => f.id === folder)?.year;
   const submit = () =>
     create.mutate(
       { title, date: date || null, description: description || null, driveFolderId: folder },
@@ -104,21 +105,31 @@ function CreateGalleryModal({ onClose }: { onClose: () => void }) {
         {folders.isError ? <ErrorNotice error={folders.error} onRetry={() => void folders.refetch()} /> : null}
         <Select
           label="Carpeta de Drive"
-          description="Una carpeta dentro de «Galerías» que no sea ya de otra galería."
+          description="Una carpeta «Galerías/año/galería» de Drive que no sea ya de otra galería. Dentro, las fotos sueltas o una subcarpeta por fotógrafo."
           placeholder={folders.isPending ? "Cargando…" : "Elige una carpeta"}
-          data={(folders.data ?? []).map((f) => ({ value: f.id, label: f.name }))}
+          data={(folders.data ?? []).map((f) => ({ value: f.id, label: `${f.year} / ${f.name}` }))}
           value={folder}
           onChange={(value) => {
             setFolder(value);
-            const name = folders.data?.find((f) => f.id === value)?.name;
-            if (name && title === "") setTitle(name);
+            const picked = folders.data?.find((f) => f.id === value);
+            if (picked && title === "") setTitle(picked.name);
+            if (picked && !date.startsWith(`${picked.year}-`)) setDate("");
           }}
           nothingFoundMessage="No hay carpetas libres"
           searchable
           required
         />
         <TextInput label="Título" value={title} onChange={(e) => setTitle(e.currentTarget.value)} maxLength={150} required />
-        <TextInput label="Fecha" type="date" value={date} onChange={(e) => setDate(e.currentTarget.value)} required />
+        <TextInput
+          label="Fecha"
+          description={year ? `Del año de la carpeta (${year}).` : undefined}
+          type="date"
+          value={date}
+          min={year ? `${year}-01-01` : undefined}
+          max={year ? `${year}-12-31` : undefined}
+          onChange={(e) => setDate(e.currentTarget.value)}
+          required
+        />
         <Textarea label="Descripción (opcional)" value={description} onChange={(e) => setDescription(e.currentTarget.value)} maxLength={2000} autosize minRows={2} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

@@ -60,8 +60,8 @@ The menu entry **Liga** opens three pages:
 ## Galerías
 
 Board and content editors: the list of galleries (date, photos, published or not, last reading of Drive, "Revisar" when
-something could not be read), **Nueva galería** (a Drive folder of «Galerías», title, date, description) and each gallery's
-page: its data, the **Publicada** switch, **Borrar galería**, and the photos with arrows to reorder, **Ocultar / Mostrar**
+something could not be read), **Nueva galería** (a Drive folder «Galerías/año/galería», title, a date within that year, description) and each gallery's
+page: its data, the **Publicada** switch, **Borrar galería**, and the photos (with their photographer) with arrows to reorder, **Ocultar / Mostrar**
 and **Portada**. See [galleries](galleries.md).
 
 ## Confirming identity, signing out, system and history

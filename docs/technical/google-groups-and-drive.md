@@ -42,7 +42,8 @@ Galleries (phase 3, [galleries](galleries.md)) read photos from Drive with the s
 scope; nothing new in the Admin console.
 
 1. In the shared drive **«Web AMS»** (members: the board and `no-reply@` as Content manager), create the folder
-   **`Galerías`**. One subfolder per album; content editors who upload photos need access to it too (Contributor).
+   **`Galerías`**. Inside it, one folder per year (`2027`), one folder per gallery inside the year and, optionally, one
+   folder per photographer inside the gallery (see [galleries](../functional/galleries.md#folders-in-drive)); content editors who upload photos need access to it too (Contributor).
 2. Copy the id of `Galerías` (last part of its URL) to the server `.env`: `Google__GalleriesFolderId=<folder id>`, and
    recreate the api container (`up -d api`). Staging and production can use different folders.
-3. In the panel, **Galerías → Nueva galería** lists its subfolders.
+3. In the panel, **Galerías → Nueva galería** lists the gallery folders as «2027 / Getafe Open».

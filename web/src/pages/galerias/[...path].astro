@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import GalleryBrowser from '../../components/galleries/GalleryBrowser.tsx';
+import '../../styles/galleries.css';
+
+// Same shell as /galerias (see index.astro): the island reads year / gallery / photographer from the address.
+---
+
+<Base title="Galerías" noindex>
+  <section class="section">
+    <div class="container">
+      <GalleryBrowser client:only="react" />
+    </div>
+  </section>
+</Base>

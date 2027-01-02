@@ -371,6 +371,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "photographer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "position": {
             "format": "int32",
             "type": "integer"
@@ -386,6 +392,7 @@
         "required": [
           "id",
           "fileName",
+          "photographer",
           "width",
           "height",
           "position",
@@ -1165,11 +1172,16 @@
           },
           "name": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "year"
         ],
         "type": "object"
       },
@@ -1784,10 +1796,15 @@
           },
           "slug": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "id",
+          "year",
           "slug"
         ],
         "type": "object"
@@ -1855,10 +1872,15 @@
           },
           "title": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "id",
+          "year",
           "slug",
           "title",
           "date",
@@ -1920,10 +1942,15 @@
           },
           "title": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "id",
+          "year",
           "slug",
           "title",
           "date",
@@ -2690,6 +2717,12 @@
               "string"
             ]
           },
+          "photographers": {
+            "items": {
+              "$ref": "#/components/schemas/MemberPhotographer"
+            },
+            "type": "array"
+          },
           "photos": {
             "items": {
               "$ref": "#/components/schemas/MemberPhotoItem"
@@ -2701,13 +2734,19 @@
           },
           "title": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
+          "year",
           "slug",
           "title",
           "date",
           "description",
+          "photographers",
           "photos"
         ],
         "type": "object"
@@ -2734,6 +2773,10 @@
               "string"
             ]
           },
+          "photographers": {
+            "format": "int32",
+            "type": "integer"
+          },
           "photos": {
             "format": "int32",
             "type": "integer"
@@ -2743,14 +2786,20 @@
           },
           "title": {
             "type": "string"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
+          "year",
           "slug",
           "title",
           "date",
           "description",
           "photos",
+          "photographers",
           "cover"
         ],
         "type": "object"
@@ -2819,6 +2868,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "photographer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "version": {
             "type": "string"
           },
@@ -2831,7 +2886,28 @@
           "id",
           "width",
           "height",
-          "version"
+          "version",
+          "photographer"
+        ],
+        "type": "object"
+      },
+      "MemberPhotographer": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "photos": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "photos"
         ],
         "type": "object"
       },
@@ -13473,9 +13549,19 @@
         ]
       }
     },
-    "/api/members/galleries/{slug}": {
+    "/api/members/galleries/{year}/{slug}": {
       "get": {
         "parameters": [
+          {
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
           {
             "in": "path",
             "name": "slug",
@@ -13512,9 +13598,19 @@
         ]
       }
     },
-    "/api/members/galleries/{slug}/photos/{photoId}/{size}": {
+    "/api/members/galleries/{year}/{slug}/photos/{photoId}/{size}": {
       "get": {
         "parameters": [
+          {
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
           {
             "in": "path",
             "name": "slug",

@@ -8934,7 +8934,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/members/galleries/{slug}": {
+    "/api/members/galleries/{year}/{slug}": {
         parameters: {
             query?: never;
             header?: never;
@@ -8946,6 +8946,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    year: number;
                     slug: string;
                 };
                 cookie?: never;
@@ -8980,7 +8981,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/members/galleries/{slug}/photos/{photoId}/{size}": {
+    "/api/members/galleries/{year}/{slug}/photos/{photoId}/{size}": {
         parameters: {
             query?: never;
             header?: never;
@@ -8992,6 +8993,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    year: number;
                     slug: string;
                     photoId: string;
                     size: string;
@@ -9516,6 +9518,7 @@ export interface components {
             hidden: boolean;
             /** Format: uuid */
             id: string;
+            photographer: null | string;
             /** Format: int32 */
             position: number;
             version: string;
@@ -9750,6 +9753,8 @@ export interface components {
         DriveFolderItem: {
             id: string;
             name: string;
+            /** Format: int32 */
+            year: number;
         };
         DuplicateGroup: {
             /** Format: int32 */
@@ -9904,6 +9909,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             slug: string;
+            /** Format: int32 */
+            year: number;
         };
         GalleryDetail: {
             /** Format: uuid */
@@ -9924,6 +9931,8 @@ export interface components {
             published: boolean;
             slug: string;
             title: string;
+            /** Format: int32 */
+            year: number;
         };
         GalleryListItem: {
             /** Format: uuid */
@@ -9942,6 +9951,8 @@ export interface components {
             published: boolean;
             slug: string;
             title: string;
+            /** Format: int32 */
+            year: number;
         };
         GuardianBody: {
             /** @default  */
@@ -10141,9 +10152,12 @@ export interface components {
             /** Format: date */
             date: string;
             description: null | string;
+            photographers: components["schemas"]["MemberPhotographer"][];
             photos: components["schemas"]["MemberPhotoItem"][];
             slug: string;
             title: string;
+            /** Format: int32 */
+            year: number;
         };
         MemberGalleryItem: {
             cover: null | components["schemas"]["MemberPhotoItem"];
@@ -10151,9 +10165,13 @@ export interface components {
             date: string;
             description: null | string;
             /** Format: int32 */
+            photographers: number;
+            /** Format: int32 */
             photos: number;
             slug: string;
             title: string;
+            /** Format: int32 */
+            year: number;
         };
         MemberListItem: {
             /** Format: uuid */
@@ -10176,9 +10194,16 @@ export interface components {
             height: number;
             /** Format: uuid */
             id: string;
+            photographer: null | string;
             version: string;
             /** Format: int32 */
             width: number;
+        };
+        MemberPhotographer: {
+            name: string;
+            /** Format: int32 */
+            photos: number;
+            slug: string;
         };
         MyCompetitionResult: {
             category: string;

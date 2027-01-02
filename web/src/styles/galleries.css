@@ -1,4 +1,4 @@
-/* Members' galleries (phase 3): cards with covers, the photo grid and the viewer dialog. */
+/* Members' galleries (phase 3, D-092): folder cards with covers, breadcrumbs, the photo grid and the viewer dialog. */
 .gallery-cards,
 .gallery-grid {
   list-style: none;
@@ -99,4 +99,26 @@
   justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.gallery-card__empty {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+.gallery-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  color: var(--color-muted);
+}
+
+.gallery-crumbs li + li::before {
+  content: '›';
+  margin-right: var(--space-2);
 }
