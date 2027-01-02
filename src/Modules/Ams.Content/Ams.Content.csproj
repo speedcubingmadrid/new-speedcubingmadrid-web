@@ -4,10 +4,14 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Ams.SharedKernel\Ams.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Integrations\Ams.Google\Ams.Google.csproj" />
+    <ProjectReference Include="..\Ams.Membership\Ams.Membership.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ams.Api.IntegrationTests" />
   </ItemGroup>
 </Project>
-
-

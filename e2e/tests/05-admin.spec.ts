@@ -199,6 +199,12 @@ test.describe('Admin panel (board)', () => {
     await nav.getByRole('link', { name: 'Socios sin WCA' }).click();
     await expect(page.getByRole('heading', { name: 'Socios sin WCA', level: 2 })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enviar recordatorio a todos' })).toBeVisible();
+
+    // Galleries: without the Drive folder configured (dev stack) the page says so and cannot create one.
+    await nav.getByRole('link', { name: 'Galerías' }).click();
+    await expect(page.getByRole('heading', { name: 'Galerías', level: 2 })).toBeVisible();
+    await expect(page.getByText('Falta configurar en el servidor la carpeta «Galerías» de Drive')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nueva galería' })).toBeDisabled();
   });
 
   test('"Salir" returns to the gate', async ({ page }) => {
@@ -215,7 +221,8 @@ test.describe('Admin roles', () => {
     await adminLogin(page, { email: uniqueEmail('editor'), name: 'Editora E2E', role: 'content_editor' });
     await expect(page.getByText('Tu rol no da acceso a datos de socios.')).toBeVisible();
     const menu = page.getByRole('navigation', { name: 'Principal' });
-    await expect(menu.getByRole('link')).toHaveCount(1);
+    await expect(menu.getByRole('link')).toHaveCount(2); // Inicio and Galerías (content, no member data)
+    await expect(menu.getByRole('link', { name: 'Galerías' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Personas' })).toHaveCount(0);
     await expect(page.getByText('Socios activos')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Pendientes' })).toHaveCount(0);

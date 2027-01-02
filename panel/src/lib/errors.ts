@@ -27,7 +27,7 @@ const BY_CODE: Record<string, string> = {
   file_required: "Elige un archivo.",
   title_invalid: "El título debe tener entre 3 y 150 caracteres.",
   category_invalid: "Elige una categoría válida.",
-  date_invalid: "La fecha del documento no es válida.",
+  date_invalid: "La fecha no es válida.",
   competition_not_found: "La WCA no tiene ninguna competición con ese identificador.",
   wca_id_not_linked: "Ninguna cuenta tiene vinculado ese WCA ID.",
   season_not_found: "No existe esa temporada.",

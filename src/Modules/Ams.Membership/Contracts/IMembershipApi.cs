@@ -66,6 +66,9 @@ public sealed record MembershipSpan(DateTimeOffset StartsAt, DateTimeOffset Ends
 
 public interface IMembershipApi
 {
+    /// <summary>Whether the account is a member now (same rule as the members-only pages: <c>isMember</c> of <c>/api/me/membership</c>).</summary>
+    Task<bool> IsMemberAsync(Guid accountId, CancellationToken cancellationToken = default);
+
     Task<MemberProfile?> GetProfileAsync(Guid accountId, CancellationToken cancellationToken = default);
 
     /// <summary>

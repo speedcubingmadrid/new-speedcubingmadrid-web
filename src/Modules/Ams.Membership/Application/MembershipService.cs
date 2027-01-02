@@ -16,9 +16,13 @@ internal sealed class MembershipService(
     IAuditLog audit,
     ICurrentUser currentUser,
     PublicList.PublicMembersCache publicList,
+    Status.MembershipStateReader state,
     TimeProvider time) : IMembershipApi
 {
     private static readonly string[] NifField = ["nif"];
+
+    public async Task<bool> IsMemberAsync(Guid accountId, CancellationToken cancellationToken = default) =>
+        (await state.ReadAsync(accountId, cancellationToken)).IsMember;
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MembershipSpan>>> GetMembershipSpansAsync(
         IReadOnlyCollection<Guid> accountIds, DateTimeOffset endsAfter, CancellationToken cancellationToken = default)

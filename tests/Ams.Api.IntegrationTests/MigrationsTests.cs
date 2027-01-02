@@ -48,6 +48,13 @@ public class MigrationsTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Content_schema_has_the_gallery_tables()
+    {
+        Assert.True(await TableExists("content", "galleries"));
+        Assert.True(await TableExists("content", "gallery_photos"));
+    }
+
+    [Fact]
     public async Task League_schema_has_its_tables()
     {
         foreach (var table in new[] { "seasons", "season_competitions", "participants", "sor_ams_snapshots", "max_rankings_snapshots", "competition_results", "standings", "manual_adjustments", "opt_outs", "person_ranks", "jobs", "family_requests", "removed_competitions", "wca_reminders", "competition_reminders", "wca_matches" })

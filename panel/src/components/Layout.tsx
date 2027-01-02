@@ -26,15 +26,16 @@ const BOARD_MENU: MenuItem[] = [
       { to: '/liga/sin-wca', label: 'Socios sin WCA', end: false },
     ],
   },
+  { to: '/galerias', label: 'Galerías', end: false },
   { to: '/privacidad', label: 'Privacidad', end: false },
   { to: '/registros-legales', label: 'Registros legales', end: false },
   { to: '/sistema', label: 'Sistema', end: false },
 ];
 
-/** Menu per role: `board` sees everything built; `content_editor` has nothing in the MVP (no member data ever). */
+/** Menu per role: `board` sees everything built; `content_editor` only the content (galleries), never member data. */
 export function menuFor(roles: readonly string[]): MenuItem[] {
   if (roles.includes('board')) return BOARD_MENU;
-  return BOARD_MENU.slice(0, 1);
+  return BOARD_MENU.filter((item) => 'to' in item && (item.to === '/' || item.to === '/galerias'));
 }
 
 /** Whether `link` is the current page: the longest matching link of the menu wins, so /liga/familiares is not also "Gestionar". */

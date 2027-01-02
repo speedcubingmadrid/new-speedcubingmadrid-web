@@ -26,6 +26,6 @@ describe('panel menu', () => {
   });
 
   it('gives a content editor only Inicio', () => {
-    expect(menuFor(['content_editor']).map((item) => item.label)).toEqual(['Inicio']);
+    expect(menuFor(['content_editor']).map((item) => item.label)).toEqual(['Inicio', 'Galerías']);
   });
 });

@@ -1,3 +1,4 @@
+using Ams.Content.Contracts;
 using Ams.Audit.Contracts;
 using Ams.Competitions.Contracts;
 using Ams.Identity.Contracts;
@@ -81,6 +82,8 @@ internal static class HangfireSetup
             IdentityJobs.WcaIdCheckJobId, DefaultQueue, api => api.CheckWcaIdsAsync(CancellationToken.None), IdentityJobs.WcaIdCheckCron, options);
         jobs.AddOrUpdate<IIdentityJobs>(
             IdentityJobs.WardAdultJobId, DefaultQueue, api => api.NotifyAdultWardsAsync(CancellationToken.None), IdentityJobs.WardAdultCron, options);
+        jobs.AddOrUpdate<IContentJobs>(
+            ContentJobs.GallerySyncJobId, HeavyQueue, api => api.SyncGalleriesAsync(CancellationToken.None), ContentJobs.GallerySyncCron, options);
         jobs.AddOrUpdate<ILeagueApi>(
             LeagueJobs.NightlyJobId, DefaultQueue, api => api.RunNightlyAsync(CancellationToken.None), LeagueJobs.NightlyCron, options);
         jobs.AddOrUpdate<IMembershipJobs>(

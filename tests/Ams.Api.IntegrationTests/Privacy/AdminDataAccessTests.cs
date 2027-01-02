@@ -25,6 +25,14 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
         "POST /api/admin/reauth",
     ];
 
+    /// <summary>
+    /// Content management (phase 3): content editors and the board. No member data: galleries hold photos and Drive file
+    /// names only (D-090). Every route under it must use the content editor policy.
+    /// </summary>
+    private const string ContentPrefix = "/api/admin/galleries";
+
+    private static bool IsContent(string key) => key.Split(' ')[1].StartsWith(ContentPrefix, StringComparison.Ordinal);
+
     private PrivacyHost Host => PrivacyHost.Default(fixture);
 
     private sealed record Route(string Method, string Pattern, IReadOnlyList<string?> Policies, bool Anonymous)
@@ -55,7 +63,7 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
     }
 
     [Fact]
-    public void Every_admin_endpoint_requires_the_board_policy_except_the_panel_session_ones()
+    public void Every_admin_endpoint_requires_the_board_policy_except_the_panel_session_and_content_ones()
     {
         var routes = AdminRoutes();
 
@@ -65,7 +73,7 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
         foreach (var route in routes)
         {
             Assert.False(route.Anonymous, $"{route.Key} allows anonymous access");
-            if (ContentEditorRoutes.Contains(route.Key))
+            if (ContentEditorRoutes.Contains(route.Key) || IsContent(route.Key))
             {
                 Assert.Contains(AdminAuth.PolicyContentEditor, route.Policies);
                 continue;
@@ -101,6 +109,7 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
     public async Task A_content_editor_gets_403_from_every_other_admin_endpoint_and_anonymous_callers_401()
     {
         var routes = AdminRoutes().Where(r => !ContentEditorRoutes.Contains(r.Key)).ToList();
+        Assert.Contains(routes, r => IsContent(r.Key));
         using var editor = await Host.AdminAsync(AdminAuth.RoleContentEditor);
         using var anonymous = Host.NewClient();
 
@@ -108,8 +117,11 @@ public sealed class AdminDataAccessTests(ApiFixture fixture)
         {
             var url = route.Url;
             var body = route.Method == "GET" ? null : new { };
-            var forEditor = await editor.SendAsync(new HttpMethod(route.Method), url, body);
-            Assert.True(forEditor.StatusCode == HttpStatusCode.Forbidden, $"{route.Key}: a content editor got {(int)forEditor.StatusCode}");
+            if (!IsContent(route.Key))
+            {
+                var forEditor = await editor.SendAsync(new HttpMethod(route.Method), url, body);
+                Assert.True(forEditor.StatusCode == HttpStatusCode.Forbidden, $"{route.Key}: a content editor got {(int)forEditor.StatusCode}");
+            }
 
             var forAnonymous = await anonymous.SendAsync(new HttpMethod(route.Method), url, body, csrf: false);
             Assert.True(forAnonymous.StatusCode == HttpStatusCode.Unauthorized, $"{route.Key}: an anonymous caller got {(int)forAnonymous.StatusCode}");
