@@ -1,7 +1,7 @@
 # Galleries
 
 Phase 3, D-090. Module `Ams.Content` (schema `content`), folder `src/Modules/Ams.Content/Galleries/`. Functional side:
-[galleries](../functional/galleries.md).
+[galleries](../functional/galleries.md). PR G1 (server, panel) and PR G2 (web pages).
 
 ## Flow
 
@@ -52,6 +52,19 @@ Panel (`/api/admin/galleries`, policy `content_editor`, which the board also pas
 | `PUT /{id}/photos/{photoId}` | `{hidden}` → 204 (hiding the cover clears it). Audited `content.gallery_photo_hidden` / `_shown` |
 | `GET /{id}/photos/{photoId}/{s\|l}` | The WebP, hidden ones too (panel thumbnails) |
 
+## Web pages (PR G2)
+
+| Route | Island | Notes |
+| --- | --- | --- |
+| `/galerias` | `galleries/GalleryList` (`client:load`) | `GET /api/members/galleries`; cards with the cover (small version, `width`/`height` from `smallSize` so nothing jumps) |
+| `/galerias/[slug]` | `galleries/GalleryView` (`client:only`) | Same shell for every slug (nothing known before the member check); the island reads the slug (`slugFromPath`), sets the title, shows the grid and a modal `<dialog>` viewer (arrows, Escape, previous/next, click outside) with the large version |
+
+Both are personal paths (`lib/cache.ts`: never micro-cached, `private, no-store`) and `noindex`, and `/galerias` is in the
+robots `Disallow` list. 401 → login (`handleUnauthorized`), 403 → "solo para socios" with Hazte socio, 404 → "no hemos
+encontrado esta galería". Pure helpers in `lib/client/galleries.ts` (URLs with the version, small size, wrap-around, keys,
+slug), unit tested. Styles in `styles/galleries.css`, imported by the two pages only. The menu item **Galería** (members only)
+now links to `/galerias` instead of the "no disponible" toast.
+
 ## Data
 
 `content.galleries`: id, slug (unique), title, date, description, drive_folder_id (unique), published, cover_photo_id,
@@ -86,5 +99,5 @@ Drive folder and `.env`: see [google-groups-and-drive](google-groups-and-drive.m
 orientations 1/3/6/8 checked by pixel colour, non-images refused), slugs, and the whole flow against `FakeGoogleDrive`
 (content editor role, folders, create, sync with an unreadable HEIC, unpublished invisible, hide, cover, order, publish,
 members' list/detail/photo, 401/403, replaced/deleted/new files on the next night, Drive failure, delete, audit).
-`MigrationsTests` checks the tables. Panel: `lib/galleries.test.ts`, `Layout.test.ts`; e2e `05-admin` opens Galerías (dev
+`MigrationsTests` checks the tables. Web: `lib/client/galleries.test.ts`, `menu.test.ts`, `cache.test.ts`, `seo.test.ts`; e2e `04-members-area` (non-member invitation, member through the menu to `/galerias`, unknown gallery). Panel: `lib/galleries.test.ts`, `Layout.test.ts`; e2e `05-admin` opens Galerías (dev
 stack without Drive: the "falta configurar" notice).

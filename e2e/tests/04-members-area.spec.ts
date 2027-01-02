@@ -15,6 +15,30 @@ test.describe('Members area', () => {
     await expect(page.getByRole('link', { name: 'Hazte socio' }).last()).toBeVisible();
   });
 
+  test('Galería: only members, from the menu; a non-member is invited to join', async ({ page, browser }) => {
+    // A non-member (own browser context, so the two sessions do not mix).
+    const other = await browser.newContext();
+    try {
+      const visitor = await other.newPage();
+      const account = await createCompleteAccount(other.request, { birthDate: '1990-05-05' });
+      await loginViaApi(other.request, account.email);
+      await visitor.goto('/galerias');
+      await expect(visitor.getByText('Las galerías son solo para socios y socias.')).toBeVisible();
+    } finally {
+      await other.close();
+    }
+
+    await becomeMember(page);
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Galería' }).click();
+    await expect(page).toHaveURL(/\/galerias$/);
+    await expect(page.getByRole('heading', { name: 'Galerías', level: 1 })).toBeVisible();
+    // The dev stack has no Drive folder, so nothing is published.
+    await expect(page.getByText('Todavía no hay galerías publicadas.')).toBeVisible();
+    await page.goto('/galerias/no-existe-2027');
+    await expect(page.getByText('No hemos encontrado esta galería.')).toBeVisible();
+  });
+
   test('Mi cuenta > Liga explains how to take part without a WCA ID', async ({ page }) => {
     const account = await createCompleteAccount(page.context().request, { birthDate: '1990-05-05' });
     await loginViaApi(page.context().request, account.email);

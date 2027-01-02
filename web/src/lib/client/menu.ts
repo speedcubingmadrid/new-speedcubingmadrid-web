@@ -31,7 +31,7 @@ export const MAIN_MENU: MenuItem[] = [
     href: '/contacto',
     children: [{ label: 'Colaboración', href: '#', unavailable: true }],
   },
-  { label: 'Galería', href: '#', unavailable: true, membersOnly: true },
+  { label: 'Galería', href: '/galerias', membersOnly: true },
   { label: 'Blog', href: '/blog' },
   { label: 'Documentos', href: '/documentos' },
 ];

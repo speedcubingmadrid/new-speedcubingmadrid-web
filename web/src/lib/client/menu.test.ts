@@ -49,7 +49,8 @@ describe('main menu', () => {
     const unavailable = [...MAIN_MENU, ...MAIN_MENU.flatMap((i) => i.children ?? [])]
       .filter((i) => i.unavailable)
       .map((i) => i.label);
-    expect(unavailable.sort()).toEqual(['Colaboración', 'Galería']);
+    expect(unavailable.sort()).toEqual(['Colaboración']);
+    expect(MAIN_MENU.find((i) => i.label === 'Galería')?.href).toBe('/galerias');
   });
   it('Área socios has the three entries, /socios stays the public list', () => {
     expect(MEMBERS_MENU.children.map((c) => [c.label, c.href])).toEqual([

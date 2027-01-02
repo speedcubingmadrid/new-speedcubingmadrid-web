@@ -39,6 +39,8 @@ describe('micro-cache', () => {
     '/hazte-socio/gracias',
     '/area-socios/documentos',
     '/area-socios/cancelar',
+    '/galerias',
+    '/galerias/open-de-madrid-2027',
   ])('never caches personal page %s', (path) => {
     expect(isPersonalPath(path)).toBe(true);
     expect(isCacheableRequest('GET', path, false)).toBe(false);

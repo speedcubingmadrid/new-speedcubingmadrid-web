@@ -16,7 +16,7 @@ What the system does, from the point of view of the people who use it. Files are
 | [membership.md](membership.md) | "Hazte socio" wizard, thank-you page, Mi cuenta → Socio (states, receipts, portal) | web done (M3.7/M3.8); renewal/cancellation e-mails later | M3 |
 | [admin-panel.md](admin-panel.md) | Screens and what each role sees (member parts) | partial (members) | M4 |
 | [league.md](league.md) | Liga AMS: public standings, Mi cuenta, the board's screens (seasons, competitions, start, close, adjustments, "no participa", CSV) | done except Familiares requests (PR 4b) | P2 |
-| [galleries.md](galleries.md) | Members-only photo galleries fed from Drive: how the board makes one, the nightly reading, hide, cover, order, publish, privacy | server and panel done; web pages next PR | P3 |
+| [galleries.md](galleries.md) | Members-only photo galleries fed from Drive: how the board makes one, the nightly reading, hide, cover, order, publish, privacy | done (server, panel, web pages) | P3 |
 | [public-members-list.md](public-members-list.md) | Public `/socios` list rules | done (API) | M4 |
 | [mvp-review-notes.md](mvp-review-notes.md) | Board walk-through script for staging (Spanish) and the review notes | script ready, review pending | E1 |
 

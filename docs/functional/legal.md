@@ -7,7 +7,7 @@ Every legal text of the public site, where it lives, its status and what is stil
 | Text | Route | Source | Status |
 | --- | --- | --- | --- |
 | Aviso legal (LSSI-CE art. 10) | `/legal/aviso-legal` | `content/pages/legal-aviso-legal.json` | draft written, legal data filled; liability clause extended with the advisor's model (availability, viruses and downloads, informative content, signed opinions, access limited on misuse), wording pending (L2) |
-| Politica de privacidad (RGPD art. 13/14, LOPDGDD) | `/legal/privacidad` | `content/pages/legal-privacidad.json` | draft written, needs legal data + advisor |
+| Politica de privacidad (RGPD art. 13/14, LOPDGDD) | `/legal/privacidad` | `content/pages/legal-privacidad.json` | draft written, needs legal data + advisor; section 2.7 "Galería de socios", Google Drive as a processor and the galleries retention row added 2027-01-02 (D-090) |
 | Politica de cookies | `/legal/cookies` | `content/pages/legal-cookies.json` | draft written (no banner needed, technical cookies only) |
 | Tratamiento de datos de socios (incl. minors and guardians) | `/legal/datos-socios` | `content/pages/legal-datos-socios.json` | draft written |
 | Condiciones de la cuota de socio (price, renewal, cancellation, non-payment, 14-day withdrawal) | `/legal/condiciones-cuota` | `content/pages/legal-condiciones-cuota.json` | draft written; 14-day withdrawal granted on join and renewal with the model form (advisor 2026-12-14); price-change notice still open |

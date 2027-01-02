@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import GalleryView from '../../components/galleries/GalleryView.tsx';
+import '../../styles/galleries.css';
+
+// Personal path (see lib/cache.ts): the shell is the same for every gallery and holds no personal data; the island reads the
+// slug from the address and asks the API, which checks the membership and answers 404 for unknown or unpublished galleries.
+// The title is generic on the server (it is not known without the member check) and set by the island.
+---
+
+<Base title="Galería" noindex>
+  <section class="section">
+    <div class="container">
+      <GalleryView client:only="react" />
+    </div>
+  </section>
+</Base>

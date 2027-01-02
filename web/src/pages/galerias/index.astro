@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import GalleryList from '../../components/galleries/GalleryList.tsx';
+import '../../styles/galleries.css';
+
+// Personal path (see lib/cache.ts): never micro-cached, `private, no-store`, noindex. The shell holds no personal data:
+// the island checks the session and the membership through the API (members only, D-090).
+const text = {
+  title: 'Galerías',
+  intro: 'Fotos de las competiciones y actividades de la AMS, solo para socios y socias.',
+};
+---
+
+<Base title={text.title} noindex>
+  <section class="section">
+    <div class="container">
+      <h1>{text.title}</h1>
+      <p>{text.intro}</p>
+      <GalleryList client:load />
+    </div>
+  </section>
+</Base>
