@@ -47,6 +47,8 @@ services:
       # Key ring must live on the persistent volume (ModeGuard refuses to start without it outside Development).
       DataProtection__KeysPath: ${DataProtection__KeysPath:-/keys/dataprotection}
       MemberDocuments__Path: ${MemberDocuments__Path:-/data/member-documents}
+      # Web versions of the gallery photos (phase 3, D-090). Not backed up: the nightly sync rebuilds them from Drive.
+      Galleries__Path: ${Galleries__Path:-/data/galleries}
       # Host status directory (read-only mount below): backup heartbeat for the Sistema page, analytics report for the weekly mail.
       # INFRA-REVIEW (IR-05, IR-08): the paths must match the scripts (STATUS_DIR in backup-db.sh and analytics-report.sh).
       Backup__HeartbeatFile: ${Backup__HeartbeatFile:-/data/status/backup-last-success}
@@ -68,6 +70,8 @@ services:
       - ams_keys:/keys
       # Members-only documents (files + manifest.json). INFRA-REVIEW: back this volume up with the database.
       - ams_member_docs:/data/member-documents
+      # Gallery photos (WebP). INFRA-REVIEW: size grows with the galleries (about 300 KB per photo).
+      - ams_galleries:/data/galleries
       # Written by the host scripts (backup heartbeat, analytics report); the API only reads. INFRA-REVIEW (IR-05, IR-08).
       - ${STATUS_DIR:-/opt/ams/status}:/data/status:ro
     healthcheck:
@@ -147,6 +151,7 @@ volumes:
   db_data: {}
   ams_keys: {}
   ams_member_docs: {}
+  ams_galleries: {}
   caddy_data: {}
   caddy_config: {}
   caddy_logs: {}

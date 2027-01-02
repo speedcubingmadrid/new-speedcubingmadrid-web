@@ -302,8 +302,11 @@ export function HomePage({ me }: { me: Me }) {
         </>
       ) : (
         <Alert color="blue" role="status">
-          Tu rol no da acceso a datos de socios. De momento no hay nada más que
-          ver aquí.
+          Tu rol no da acceso a datos de socios. Puedes gestionar las{" "}
+          <Anchor component={Link} to="/galerias">
+            galerías
+          </Anchor>
+          .
         </Alert>
       )}
     </Stack>

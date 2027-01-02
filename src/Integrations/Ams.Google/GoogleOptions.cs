@@ -51,6 +51,15 @@ public sealed class GoogleOptions
     /// </summary>
     public string? ExportFolderId { get; set; }
 
+    /// <summary>
+    /// Drive folder "Galerías" (id, in the shared drive "Web AMS"): each gallery is one of its subfolders, read every night by
+    /// <c>sync-galleries</c>. Empty: galleries cannot be created. Server <c>.env</c> only (public repo).
+    /// </summary>
+    public string? GalleriesFolderId { get; set; }
+
+    /// <summary>True when galleries can read Drive (a folder is configured and the service account key is present).</summary>
+    public bool GalleriesEnabled => !string.IsNullOrWhiteSpace(GalleriesFolderId) && !string.IsNullOrWhiteSpace(ServiceAccountKeyPath);
+
     /// <summary>Base URL of the Drive API (tests point it to a fake).</summary>
     public string DriveBaseUrl { get; set; } = "https://www.googleapis.com";
 

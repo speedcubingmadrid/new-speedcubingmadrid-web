@@ -11,8 +11,10 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /repo
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
-RUN dotnet restore src/Ams.Api/Ams.Api.csproj
-RUN dotnet publish src/Ams.Api/Ams.Api.csproj -c Release -o /out --no-restore /p:UseAppHost=false
+# linux-x64 only (the Lightsail server and the CI runners): without a runtime identifier every native library of every
+# platform (SkiaSharp, QuestPDF, ...) is copied, about 550 MB more. Framework-dependent: the aspnet image has the runtime.
+RUN dotnet restore src/Ams.Api/Ams.Api.csproj -r linux-x64
+RUN dotnet publish src/Ams.Api/Ams.Api.csproj -c Release -r linux-x64 --self-contained false -o /out --no-restore /p:UseAppHost=false
 
 # ---- Runtime --------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
@@ -32,7 +34,7 @@ EXPOSE 8080
 # so a new named volume inherits that ownership (otherwise it is root-owned and the non-root API cannot write keys,
 # which breaks field encryption and antiforgery). If /keys is ever a bind mount, the host directory must be owned
 # by the `app` UID (1654). INFRA-REVIEW (IR-08).
-RUN mkdir -p /keys/dataprotection /data/member-documents && chown -R app:app /keys /data
+RUN mkdir -p /keys/dataprotection /data/member-documents /data/galleries && chown -R app:app /keys /data
 # Non-root user `app` is provided by the official image.
 USER app
 # No HEALTHCHECK here: the runtime image has no curl/wget. The healthcheck is

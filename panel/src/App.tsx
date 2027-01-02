@@ -20,6 +20,8 @@ import { LeagueSeasonPage } from './pages/league/LeagueSeasonPage';
 import { FamilyRequestsPage } from './pages/league/FamilyRequestsPage';
 import { FamilyRequestPage } from './pages/league/FamilyRequestPage';
 import { WcaPendingPage } from './pages/league/WcaPendingPage';
+import { GalleriesPage } from './pages/galleries/GalleriesPage';
+import { GalleryPage } from './pages/galleries/GalleryPage';
 
 /** Login screen: Google (Workspace account of the association) and, in local development only, the dev form. */
 function LoginGate({ expired }: { expired: boolean }) {
@@ -116,6 +118,8 @@ export function App() {
             <Route path="sistema" element={<SystemPage />} />
           </>
         ) : null}
+        <Route path="galerias" element={<GalleriesPage />} />
+        <Route path="galerias/:id" element={<GalleryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

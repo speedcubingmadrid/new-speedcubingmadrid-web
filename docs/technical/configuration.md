@@ -147,6 +147,13 @@ Password length, lockout and hashing parameters are fixed in code, see [identity
 | --- | --- | --- |
 | `MemberDocuments:Path` / `MemberDocuments__Path` | empty (`App_Data/member-documents` under the working directory) | Directory holding the members-only files and `manifest.json`. Containers set `/data/member-documents` (named volume `ams_member_docs`). Never a public or static folder. See [member-documents](member-documents.md). |
 
+## Galleries
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Galleries:Path` / `Galleries__Path` | `/data/galleries` | Directory of the WebP versions of the gallery photos (named volume `ams_galleries`). Not backed up: rebuilt from Drive. Never a public folder. |
+| `Galleries:MaxFileBytes` | `41943040` (40 MB) | Larger Drive files are skipped and reported in the panel. |
+
 ## Development defaults
 
 `appsettings.Development.json` points `ConnectionStrings:Default` to `localhost:5432` database `ams` with a throw-away development password (not a secret), uses the SMTP transport on `localhost:1025` (Mailpit) and enables OpenAPI. Override with environment variables when your local database differs.
@@ -180,6 +187,7 @@ Read late (options), so a host without them starts and simply does not offer Goo
 | `Google:MembersGroupProduction` | `notificaciones-socios@speedcubingmadrid.org` | Members' group used when `App:Mode=Production`. |
 | `Google:MembersGroupStaging` | `socios-dev@speedcubingmadrid.org` | Members' group used otherwise (staging, local). Cannot be the production group (startup fails), and the sync refuses the production group outside production. |
 | `Google:ExportFolderId` (`Google__ExportFolderId`) | empty | Drive folder (board-only shared drive) for "Guardar en Drive". Empty = the option is hidden. Server `.env` only (kept out of the public repo). |
+| `Google:GalleriesFolderId` (`Google__GalleriesFolderId`) | empty | Drive folder «Galerías» (shared drive «Web AMS»); its subfolders are the galleries. Empty = galleries cannot be created and `sync-galleries` does nothing. Server `.env` only. See [galleries](galleries.md). |
 | `Google:DriveBaseUrl` | `https://www.googleapis.com` | Tests only. |
 | `Google:DirectoryBaseUrl` | `https://admin.googleapis.com` | Tests only. |
 

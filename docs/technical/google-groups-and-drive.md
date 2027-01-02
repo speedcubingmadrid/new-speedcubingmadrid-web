@@ -35,3 +35,14 @@ The members' group holds the addresses of the current members, so the board can 
 6. **Server `.env`.** `Google__ExportFolderId=<folder id>`; `Google__SyncGroups=true` on both servers (the group follows `App__Mode`). Recreate the api container (`up -d api`).
 
 Before turning `SyncGroups` on in production, check the group: the first run adds every current member and adopts the ones already there; members who left long ago and were added by hand stay until someone removes them in Google.
+
+## Galleries folder
+
+Galleries (phase 3, [galleries](galleries.md)) read photos from Drive with the same service account, impersonation and `drive`
+scope; nothing new in the Admin console.
+
+1. In the shared drive **«Web AMS»** (members: the board and `no-reply@` as Content manager), create the folder
+   **`Galerías`**. One subfolder per album; content editors who upload photos need access to it too (Contributor).
+2. Copy the id of `Galerías` (last part of its URL) to the server `.env`: `Google__GalleriesFolderId=<folder id>`, and
+   recreate the api container (`up -d api`). Staging and production can use different folders.
+3. In the panel, **Galerías → Nueva galería** lists its subfolders.

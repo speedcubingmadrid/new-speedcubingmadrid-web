@@ -1,3 +1,5 @@
+using Ams.Google;
+using Ams.Google.Testing;
 using System.Globalization;
 using System.Net;
 using System.Security.Claims;
@@ -68,11 +70,13 @@ internal sealed class AdminMembersHost : IDisposable
 {
     private static readonly Lock Gate = new();
     private static AdminMembersHost? _shared;
+    private static AdminMembersHost? _galleries;
 
     private readonly WebApplicationFactory<Program> _factory;
 
-    private AdminMembersHost(ApiFixture fixture)
+    private AdminMembersHost(ApiFixture fixture, bool galleries = false)
     {
+        GalleriesPath = Path.Combine(Path.GetTempPath(), "ams-it-galleries-" + Guid.NewGuid().ToString("N"));
         Fake = new FakeStripeGateway
         {
             CheckoutBaseUrl = "https://localhost/api/dev/stripe/checkout",
@@ -84,6 +88,13 @@ internal sealed class AdminMembersHost : IDisposable
             builder.UseSetting("MemberDocuments:Path", DocumentsPath);
             builder.UseSetting("Identity:RateLimits:AuthIpPerMinute", "100000");
             builder.UseSetting("Identity:RateLimits:AuthAccountPerMinute", "100000");
+            builder.UseSetting("Galleries:Path", GalleriesPath);
+            if (galleries)
+            {
+                builder.UseSetting("Google:GalleriesFolderId", GalleriesFolderId);
+                builder.UseSetting("Google:ServiceAccountKeyPath", "/keys/not-used-by-the-fake.json");
+            }
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveOutboxDispatcher();
@@ -94,6 +105,8 @@ internal sealed class AdminMembersHost : IDisposable
                 services.RemoveAll<IStripeGateway>();
                 services.AddSingleton<IStripeGateway>(Fake);
                 services.AddTransient<IStartupFilter, TestAdminLoginFilter>();
+                services.RemoveAll<IGoogleDrive>();
+                services.AddSingleton<IGoogleDrive>(Drive);
             });
         });
     }
@@ -105,6 +118,21 @@ internal sealed class AdminMembersHost : IDisposable
             return _shared ??= new AdminMembersHost(fixture);
         }
     }
+
+    /// <summary>A host whose Drive has a "Galerías" folder (<see cref="GalleriesFolderId"/>) in <see cref="Drive"/>.</summary>
+    public static AdminMembersHost WithGalleries(ApiFixture fixture)
+    {
+        lock (Gate)
+        {
+            return _galleries ??= new AdminMembersHost(fixture, galleries: true);
+        }
+    }
+
+    public const string GalleriesFolderId = "galleries-root";
+
+    public string GalleriesPath { get; }
+
+    public FakeGoogleDrive Drive { get; } = new();
 
     public string DocumentsPath { get; }
 

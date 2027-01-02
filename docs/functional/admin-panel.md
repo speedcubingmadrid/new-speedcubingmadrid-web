@@ -57,6 +57,13 @@ The menu entry **Liga** opens three pages:
 - **Familiares** (board): requests to join or leave the División Familiares, each with the member's WCA profile; approve from a season or reject with a reason. See [Liga AMS](league.md#familiares-requests).
 - **Socios sin WCA** (board): members without a WCA ID, in two lists (no WCA account linked, with "Enviar recordatorio" per person and "Enviar recordatorio a todos"; WCA account linked and waiting for the ID), and the pending "¿Eres tú?" matches with **Descartar**. See [Liga AMS](league.md#members-without-a-wca-id).
 
+## Galerías
+
+Board and content editors: the list of galleries (date, photos, published or not, last reading of Drive, "Revisar" when
+something could not be read), **Nueva galería** (a Drive folder of «Galerías», title, date, description) and each gallery's
+page: its data, the **Publicada** switch, **Borrar galería**, and the photos with arrows to reorder, **Ocultar / Mostrar**
+and **Portada**. See [galleries](galleries.md).
+
 ## Confirming identity, signing out, system and history
 
 - **Confirming identity.** Viewing sensitive data (birth date, NIF, phone, guardian) and exporting members require having signed in within the last 15 minutes. When the sign-in is older, the panel shows "Por seguridad, confirma que sigues siendo tú" with "Continuar" and "Cancelar". "Continuar" confirms and the action the board was doing is repeated automatically, with nothing else to press. "Cancelar" leaves things as they were. (With Google sign-in "Continuar" sends the person to Google to type the password again and back to the same panel page; the action is then repeated by hand. It must be the same Google account. With the development login it is instant.)
